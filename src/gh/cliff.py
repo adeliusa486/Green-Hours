@@ -198,12 +198,19 @@ def social_cliff(inst: Instance, cl: Cliff, x) -> float:
 
 
 def planner_cliff(inst: Instance, cl: Cliff) -> float:
-    """C(x*) under the cliff.
+    """C(x*) under the cliff, by the aggregate relaxation.
 
-    With lam = 0 the cost depends on x only through y and the Minkowski sum of
-    the feasible sets is a polytope of the same form, so the planner collapses
-    to one separable problem in y -- the same reduction core/baselines already
-    validate for the quadratic case.
+    With lam = 0 the cost depends on x only through y, and this routine
+    solves one separable problem over the set with summed parameters.  That
+    set is a strict relaxation of the product of the feasible sets when the
+    operators' staircases or E/u ratios differ (gh.baselines.planner_aggregate
+    explains why), so in general this is a LOWER bound on C(x*).  On the
+    instances V10 and V11 build (gh.instances.make_instance) it is exact: on
+    all 48 of V10's instances an exact planner (gh.measured_cliff.planner,
+    Gauss-Seidel with a Frank-Wolfe certificate, the jump replaced by a ramp
+    of 1e-4 of the headroom) agrees with it to 1.5e-13, certificates at most
+    1.2e-9 (checked 24 December 2026).  For other instance families use
+    gh.measured_cliff.
     """
     if not np.allclose(inst.lam, 0.0):
         raise NotImplementedError("cliff planner assumes lam = 0")

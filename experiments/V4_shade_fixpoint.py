@@ -1,4 +1,4 @@
-"""V4 -- REVIEW.md B3/B4: what Algorithm 1 has to say to make Theorem 3 true,
+"""V4 -- what Algorithm 1 has to say to make Theorem 3 true,
 and what damping constant makes it converge.
 
 Part 1: the variant taxonomy

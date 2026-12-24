@@ -1,4 +1,4 @@
-"""V3 -- the exact two-slot proposition (REVIEW.md Move 3 / PLAN.md 7.2).
+"""V3 -- the exact two-slot proposition.
 
 Setting: two slots with intensities a_1 = 0 and a_2 = Delta, common curvature
 beta, aggregate deferrable energy D split equally over n operators, no deferral
@@ -24,7 +24,7 @@ Optimum and saving:
     q*     = 1/2 - Delta / (4*b*D*(1 - 1/n))
     saving = (2*b*D*(1-1/n) - Delta)^2 / (8*b*(1 - 1/n))
 
-PLAN.md section 7.2 gives the saving as .../(8*b), dropping the (1-1/n).  This
+An earlier draft gave the saving as .../(8*b), dropping the (1-1/n).  This
 experiment checks all four formulas against simulation and quantifies that
 error.  (i) and (ii) are compatible only for n >= 4.
 """
@@ -117,7 +117,7 @@ for n in (8, 16, 32, 64):
             saving_correct=sav_correct, saving_sim=sav_sim, saving_plan=sav_plan,
             plan_error_pct=err)
 print(f"   corrected formula worst relative error: {worst3:.2e}")
-print(f"   PLAN.md's /(8b) understates the saving by exactly a factor (1-1/n)")
+print(f"   the earlier draft's /(8b) understates the saving by exactly a factor (1-1/n)")
 res.scalar("SavingWorstRelErr", worst3, "{:.1e}")
 
 # ---- 4. the window is non-empty only for n >= 4 -----------------------------

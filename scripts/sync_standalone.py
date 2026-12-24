@@ -5,11 +5,16 @@ Takes the tikzpicture body verbatim, swaps \columnwidth for an explicit length
 (the standalone class does not set it up like an article class), and strips
 blank lines inside the picture -- they end the paragraph and pgfplots' float
 parser dies on that under standalone.
+
+Usage:  python scripts/sync_standalone.py [MANUSCRIPT_DIR]
+MANUSCRIPT_DIR is the folder holding fig_threshold.tex (default: the current
+working directory).
 """
 import os
-import re
+import sys
 
-os.chdir(r"C:\Users\adeel\OneDrive\Desktop\AAMAS CONFERNCE PAPER")
+if len(sys.argv) > 1:
+    os.chdir(sys.argv[1])
 src = open("fig_threshold.tex", encoding="utf8").read()
 
 i = src.index("\\begin{tikzpicture}")

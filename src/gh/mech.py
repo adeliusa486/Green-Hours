@@ -1,4 +1,4 @@
-"""SHADE, in the corrected form of REVIEW.md B3, plus the two readings of the
+"""SHADE, in its corrected form, plus the two readings of the
 published Algorithm 1 that motivated the correction, plus the privacy layer.
 
 Corrected operator step
@@ -173,8 +173,8 @@ def shade(inst: Instance, eps=2.0, K=25, gamma=0.55, theta=None, seed=0,
 
 def settlement(inst: Instance, x_cmt, x_real, yhat, signed=False):
     """Eq. (14).  `signed=False` is the published rule, which charges an
-    operator for reducing its load in a dirty slot as well as for increasing it
-    (REVIEW.md B6).  `signed=True` is the repair."""
+    operator for reducing its load in a dirty slot as well as for increasing it.
+    `signed=True` is the repair."""
     d = x_real - x_cmt
     price = inst.b * yhat + (inst.m - inst.a)
     return np.sum(price * (d if signed else np.abs(d)), axis=1)

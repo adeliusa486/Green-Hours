@@ -191,3 +191,27 @@ more than two points.
 
 Azure Public Dataset is CC BY 4.0. Cite Microsoft Azure and Hadary et al.,
 *Protean: VM Allocation Service at Scale*, OSDI 2020.
+
+# CAISO curtailment (R11)
+
+`experiments/R11_measured_cliff.py` reads `data/caiso_curtailment_hourly.json`,
+which is committed (424 kB). It holds hourly wind and solar curtailment in
+MWh for every 2024 hour with any curtailment, split by CAISO's reason code
+(System or Local). It was derived from CAISO's public workbook:
+
+```bash
+curl -o data/production-and-curtailments-data-2024.xlsx \
+  https://www.caiso.com/documents/production-and-curtailments-data-2024.xlsx
+sha256sum data/production-and-curtailments-data-2024.xlsx
+# 82ee1deb136bbd63e36a0771db377e8ba298d676dcf301ea8a7b032af17578a4
+python scripts/derive_caiso_curtailment.py data/production-and-curtailments-data-2024.xlsx
+```
+
+Retrieved 24 December 2026, 22,596,818 bytes, listed on
+<https://www.caiso.com/library/production-curtailments-data> as posted on
+22 January 2025. The workbook is not committed (22.6 MB). An older copy at
+`.../productionandcurtailmentsdata-2024.xlsx` stops on 30 April 2024, so use
+the URL above. Summed over 2024 the derived file gives 3.42 TWh (0.27 TWh
+System, 3.15 TWh Local), against the 3.4 TWh EIA reports for CAISO's 2024
+wind and solar curtailment. CAISO describes the data as raw, not settlement
+quality.

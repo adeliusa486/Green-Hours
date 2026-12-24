@@ -1,0 +1,455 @@
+{
+ "provenance": "REPLAY-GRID, derived from results/R0_profiles.json",
+ "regions": {
+  "CISO": {
+   "specs": {
+    "consumption|netload|ols|full": {
+     "eta_all": 0.6710677024208037,
+     "bound_all": 4.560208927610243,
+     "eta_target": 0.6710677024208037,
+     "bound_target": 4.560208927610243,
+     "argmax_hour": 11
+    },
+    "production|netload|ols|full": {
+     "eta_all": 0.629571135133902,
+     "bound_all": 4.049360463694473,
+     "eta_target": 0.629571135133902,
+     "bound_target": 4.049360463694473,
+     "argmax_hour": 9
+    },
+    "consumption_fixed|netload|ols|full": {
+     "eta_all": 0.6653590992631793,
+     "bound_all": 4.482416813656855,
+     "eta_target": 0.6653590992631793,
+     "bound_target": 4.482416813656855,
+     "argmax_hour": 11
+    },
+    "consumption_gas|netload|ols|full": {
+     "eta_all": 0.6714370107414585,
+     "bound_all": 4.565334651309954,
+     "eta_target": 0.6714370107414585,
+     "bound_target": 4.565334651309954,
+     "argmax_hour": 11
+    },
+    "consumption|demand|ols|full": {
+     "eta_all": 0.6752884324041702,
+     "bound_all": 4.619484335301101,
+     "eta_target": 0.6752884324041702,
+     "bound_target": 4.619484335301101,
+     "argmax_hour": 11
+    },
+    "consumption|decomposed|ols|full": {
+     "eta_all": 0.6626287804990239,
+     "bound_all": 4.446140966673833,
+     "eta_target": 0.6626287804990239,
+     "bound_target": 4.446140966673833,
+     "argmax_hour": 13
+    },
+    "consumption|netload_lag|ols|full": {
+     "eta_all": 0.6699660235028551,
+     "bound_all": 4.544986597805563,
+     "eta_target": 0.6699660235028551,
+     "bound_target": 4.544986597805563,
+     "argmax_hour": 11
+    },
+    "consumption|netload_interchange|ols|full": {
+     "eta_all": 0.719478943663866,
+     "bound_all": 5.347192184399259,
+     "eta_target": 0.719478943663866,
+     "bound_target": 5.347192184399259,
+     "argmax_hour": 12
+    },
+    "consumption|netload|ols_int|full": {
+     "eta_all": 0.6710674623887287,
+     "bound_all": 4.56020559988712,
+     "eta_target": 0.6710674623887287,
+     "bound_target": 4.56020559988712,
+     "argmax_hour": 11
+    },
+    "consumption|netload|huber|full": {
+     "eta_all": 0.6796418731801106,
+     "bound_all": 4.682259866138263,
+     "eta_target": 0.6796418731801106,
+     "bound_target": 4.682259866138263,
+     "argmax_hour": 12
+    },
+    "consumption|netload|theilsen|full": {
+     "eta_all": 0.6782506311047508,
+     "bound_all": 4.66201380643065,
+     "eta_target": 0.6782506311047508,
+     "bound_target": 4.66201380643065,
+     "argmax_hour": 12
+    },
+    "consumption|netload|binlocal|full": {
+     "eta_all": 0.6898716820901685,
+     "bound_all": 4.836707625119608,
+     "eta_target": 0.6898716820901685,
+     "bound_target": 4.836707625119608,
+     "argmax_hour": 12
+    },
+    "consumption|netload|ols|summer": {
+     "eta_all": 0.6765127767243395,
+     "bound_all": 4.63696830066692,
+     "eta_target": 0.6765127767243395,
+     "bound_target": 4.63696830066692,
+     "argmax_hour": 11
+    },
+    "consumption|netload|ols|autumn": {
+     "eta_all": 0.670044558062771,
+     "bound_all": 4.546068375757722,
+     "eta_target": 0.670044558062771,
+     "bound_target": 4.546068375757722,
+     "argmax_hour": 11
+    },
+    "consumption|netload|ols|weekday": {
+     "eta_all": 0.6564505497091542,
+     "bound_all": 4.366183670880899,
+     "eta_target": 0.6564505497091542,
+     "bound_target": 4.366183670880899,
+     "argmax_hour": 13
+    },
+    "consumption|netload|ols|weekend": {
+     "eta_all": 0.7105422422682939,
+     "bound_all": 5.182103294637992,
+     "eta_target": 0.7105422422682939,
+     "bound_target": 5.182103294637992,
+     "argmax_hour": 13
+    },
+    "consumption|netload|ols|highvre": {
+     "eta_all": 0.6704055109829008,
+     "bound_all": 4.5510469682707,
+     "eta_target": 0.6704055109829008,
+     "bound_target": 4.5510469682707,
+     "argmax_hour": 11
+    },
+    "consumption|netload|ols|lowvre": {
+     "eta_all": 0.29760506671920917,
+     "bound_all": 2.1355507121808306,
+     "eta_target": 0.2339871474508073,
+     "bound_target": 1.9581916870039346,
+     "argmax_hour": 6
+    },
+    "consumption|netload|ols|highload": {
+     "eta_all": 0.6671967699458456,
+     "bound_all": 4.507167793281084,
+     "eta_target": 0.6671967699458456,
+     "bound_target": 4.507167793281084,
+     "argmax_hour": 11
+    },
+    "consumption|netload|ols|lowload": {
+     "eta_all": 0.6901268103915573,
+     "bound_all": 4.840689837979877,
+     "eta_target": 0.6901268103915573,
+     "bound_target": 4.840689837979877,
+     "argmax_hour": 13
+    }
+   },
+   "primary_eta_all": 0.6710677024208037,
+   "primary_bound_all": 4.560208927610243,
+   "bound_all_min": 2.1355507121808306,
+   "bound_all_median": 4.560207263748682,
+   "bound_all_max": 5.347192184399259,
+   "realised_nash_ratio": 1.0138494039316523
+  },
+  "ERCO": {
+   "specs": {
+    "consumption|netload|ols|full": {
+     "eta_all": 0.49203743595419447,
+     "bound_all": 2.952973518467273,
+     "eta_target": 0.49203743595419447,
+     "bound_target": 2.952973518467273,
+     "argmax_hour": 11
+    },
+    "production|netload|ols|full": {
+     "eta_all": 0.49203743595419447,
+     "bound_all": 2.952973518467273,
+     "eta_target": 0.49203743595419447,
+     "bound_target": 2.952973518467273,
+     "argmax_hour": 11
+    },
+    "consumption_fixed|netload|ols|full": {
+     "eta_all": 0.49203743595419447,
+     "bound_all": 2.952973518467273,
+     "eta_target": 0.49203743595419447,
+     "bound_target": 2.952973518467273,
+     "argmax_hour": 11
+    },
+    "consumption_gas|netload|ols|full": {
+     "eta_all": 0.49203743595419447,
+     "bound_all": 2.952973518467273,
+     "eta_target": 0.49203743595419447,
+     "bound_target": 2.952973518467273,
+     "argmax_hour": 11
+    },
+    "consumption|demand|ols|full": {
+     "eta_all": 0.27981738155371794,
+     "bound_all": 2.0828050574673567,
+     "eta_target": 0.27981738155371794,
+     "bound_target": 2.0828050574673567,
+     "argmax_hour": 13
+    },
+    "consumption|decomposed|ols|full": {
+     "eta_all": 0.5050253011821686,
+     "bound_all": 3.0304579276122845,
+     "eta_target": 0.5050253011821686,
+     "bound_target": 3.0304579276122845,
+     "argmax_hour": 11
+    },
+    "consumption|netload_lag|ols|full": {
+     "eta_all": 0.48907469956990524,
+     "bound_all": 2.93584991531503,
+     "eta_target": 0.48907469956990524,
+     "bound_target": 2.93584991531503,
+     "argmax_hour": 11
+    },
+    "consumption|netload_interchange|ols|full": {
+     "eta_all": 0.4924984736381324,
+     "bound_all": 2.955656135170801,
+     "eta_target": 0.4924984736381324,
+     "bound_target": 2.955656135170801,
+     "argmax_hour": 11
+    },
+    "consumption|netload|ols_int|full": {
+     "eta_all": 0.4920541502018275,
+     "bound_all": 2.953070687743607,
+     "eta_target": 0.4920541502018275,
+     "bound_target": 2.953070687743607,
+     "argmax_hour": 11
+    },
+    "consumption|netload|huber|full": {
+     "eta_all": 0.4900905040712955,
+     "bound_all": 2.941698501354699,
+     "eta_target": 0.4900905040712955,
+     "bound_target": 2.941698501354699,
+     "argmax_hour": 11
+    },
+    "consumption|netload|theilsen|full": {
+     "eta_all": 0.49180658499504715,
+     "bound_all": 2.9516321064203104,
+     "eta_target": 0.49180658499504715,
+     "bound_target": 2.9516321064203104,
+     "argmax_hour": 11
+    },
+    "consumption|netload|binlocal|full": {
+     "eta_all": 0.4805785445941392,
+     "bound_all": 2.8878283412993473,
+     "eta_target": 0.4805785445941392,
+     "bound_target": 2.8878283412993473,
+     "argmax_hour": 11
+    },
+    "consumption|netload|ols|summer": {
+     "eta_all": 0.4664813009053468,
+     "bound_all": 2.8115228248708117,
+     "eta_target": 0.4664813009053468,
+     "bound_target": 2.8115228248708117,
+     "argmax_hour": 11
+    },
+    "consumption|netload|ols|autumn": {
+     "eta_all": 0.5342833609897263,
+     "bound_all": 3.2208426204993503,
+     "eta_target": 0.5342833609897263,
+     "bound_target": 3.2208426204993503,
+     "argmax_hour": 11
+    },
+    "consumption|netload|ols|weekday": {
+     "eta_all": 0.481007783266428,
+     "bound_all": 2.8902167540019867,
+     "eta_target": 0.481007783266428,
+     "bound_target": 2.8902167540019867,
+     "argmax_hour": 11
+    },
+    "consumption|netload|ols|weekend": {
+     "eta_all": 0.48547835486581337,
+     "bound_all": 2.9153292464669813,
+     "eta_target": 0.48547835486581337,
+     "bound_target": 2.9153292464669813,
+     "argmax_hour": 11
+    },
+    "consumption|netload|ols|highvre": {
+     "eta_all": 0.5717424194648476,
+     "bound_all": 3.502564970655263,
+     "eta_target": 0.5717424194648476,
+     "bound_target": 3.502564970655263,
+     "argmax_hour": 13
+    },
+    "consumption|netload|ols|lowvre": {
+     "eta_all": 0.31655349465316096,
+     "bound_all": 2.1947584606329533,
+     "eta_target": 0.31655349465316096,
+     "bound_target": 2.1947584606329533,
+     "argmax_hour": 23
+    },
+    "consumption|netload|ols|highload": {
+     "eta_all": 0.48013731641922464,
+     "bound_all": 2.885377326312618,
+     "eta_target": 0.48013731641922464,
+     "bound_target": 2.885377326312618,
+     "argmax_hour": 11
+    },
+    "consumption|netload|ols|lowload": {
+     "eta_all": 0.5714309616780593,
+     "bound_all": 3.5000195204796882,
+     "eta_target": 0.5714309616780593,
+     "bound_target": 3.5000195204796882,
+     "argmax_hour": 13
+    }
+   },
+   "primary_eta_all": 0.4920374359541946,
+   "primary_bound_all": 2.952973518467274,
+   "bound_all_min": 2.0828050574673567,
+   "bound_all_median": 2.952302812443792,
+   "bound_all_max": 3.502564970655263,
+   "realised_nash_ratio": 1.0423374387602542
+  },
+  "PJM": {
+   "specs": {
+    "consumption|netload|ols|full": {
+     "eta_all": 0.4291481521305064,
+     "bound_all": 2.6276520004239794,
+     "eta_target": 0.4291481521305064,
+     "bound_target": 2.6276520004239794,
+     "argmax_hour": 0
+    },
+    "production|netload|ols|full": {
+     "eta_all": 0.3591174220229829,
+     "bound_all": 2.3405223539307882,
+     "eta_target": 0.3591174220229829,
+     "bound_target": 2.3405223539307882,
+     "argmax_hour": 0
+    },
+    "consumption_fixed|netload|ols|full": {
+     "eta_all": 0.42862909740897914,
+     "bound_all": 2.6252649429606647,
+     "eta_target": 0.42862909740897914,
+     "bound_target": 2.6252649429606647,
+     "argmax_hour": 0
+    },
+    "consumption_gas|netload|ols|full": {
+     "eta_all": 0.4294046318118887,
+     "bound_all": 2.6288331164747323,
+     "eta_target": 0.4294046318118887,
+     "bound_target": 2.6288331164747323,
+     "argmax_hour": 0
+    },
+    "consumption|demand|ols|full": {
+     "eta_all": 0.4124724902880369,
+     "bound_all": 2.5530719416617256,
+     "eta_target": 0.4124724902880369,
+     "bound_target": 2.5530719416617256,
+     "argmax_hour": 0
+    },
+    "consumption|decomposed|ols|full": {
+     "eta_all": 0.4426256119433657,
+     "bound_all": 2.6911893193190397,
+     "eta_target": 0.4426256119433657,
+     "bound_target": 2.6911893193190397,
+     "argmax_hour": 0
+    },
+    "consumption|netload_lag|ols|full": {
+     "eta_all": 0.42848278581293076,
+     "bound_all": 2.6245928604855977,
+     "eta_target": 0.42848278581293076,
+     "bound_target": 2.6245928604855977,
+     "argmax_hour": 0
+    },
+    "consumption|netload_interchange|ols|full": {
+     "eta_all": 0.4640330349349593,
+     "bound_all": 2.798679951884669,
+     "eta_target": 0.4640330349349593,
+     "bound_target": 2.798679951884669,
+     "argmax_hour": 0
+    },
+    "consumption|netload|ols_int|full": {
+     "eta_all": 0.42914052685938076,
+     "bound_all": 2.6276169014900566,
+     "eta_target": 0.42914052685938076,
+     "bound_target": 2.6276169014900566,
+     "argmax_hour": 0
+    },
+    "consumption|netload|huber|full": {
+     "eta_all": 0.42992497684201825,
+     "bound_all": 2.631232625647437,
+     "eta_target": 0.42992497684201825,
+     "bound_target": 2.631232625647437,
+     "argmax_hour": 0
+    },
+    "consumption|netload|theilsen|full": {
+     "eta_all": 0.4268708386768194,
+     "bound_all": 2.617211095204015,
+     "eta_target": 0.4268708386768194,
+     "bound_target": 2.617211095204015,
+     "argmax_hour": 0
+    },
+    "consumption|netload|binlocal|full": {
+     "eta_all": 0.36068490418549815,
+     "bound_all": 2.346260881090202,
+     "eta_target": 0.3591159468824229,
+     "bound_target": 2.3405169666857177,
+     "argmax_hour": 22
+    },
+    "consumption|netload|ols|summer": {
+     "eta_all": 0.4226780528621886,
+     "bound_all": 2.598203666838839,
+     "eta_target": 0.4226780528621886,
+     "bound_target": 2.598203666838839,
+     "argmax_hour": 0
+    },
+    "consumption|netload|ols|autumn": {
+     "eta_all": 0.4366830513675154,
+     "bound_all": 2.6627993417230194,
+     "eta_target": 0.4366830513675154,
+     "bound_target": 2.6627993417230194,
+     "argmax_hour": 0
+    },
+    "consumption|netload|ols|weekday": {
+     "eta_all": 0.43630111935761584,
+     "bound_all": 2.6609951722639913,
+     "eta_target": 0.43630111935761584,
+     "bound_target": 2.6609951722639913,
+     "argmax_hour": 0
+    },
+    "consumption|netload|ols|weekend": {
+     "eta_all": 0.45810806488630607,
+     "bound_all": 2.7680795797141475,
+     "eta_target": 0.45810806488630607,
+     "bound_target": 2.7680795797141475,
+     "argmax_hour": 0
+    },
+    "consumption|netload|ols|highvre": {
+     "eta_all": 0.5064391268437918,
+     "bound_all": 3.0391388004641557,
+     "eta_target": 0.5064391268437918,
+     "bound_target": 3.0391388004641557,
+     "argmax_hour": 0
+    },
+    "consumption|netload|ols|lowvre": {
+     "eta_all": 0.4417019511062653,
+     "bound_all": 2.6867369552378766,
+     "eta_target": 0.4417019511062653,
+     "bound_target": 2.6867369552378766,
+     "argmax_hour": 0
+    },
+    "consumption|netload|ols|highload": {
+     "eta_all": 0.41598628835225626,
+     "bound_all": 2.5684328468382716,
+     "eta_target": 0.41598628835225626,
+     "bound_target": 2.5684328468382716,
+     "argmax_hour": 0
+    },
+    "consumption|netload|ols|lowload": {
+     "eta_all": 0.4343477920061075,
+     "bound_all": 2.6518061430712137,
+     "eta_target": 0.4333912468972895,
+     "bound_target": 2.6473293816696324,
+     "argmax_hour": 22
+    }
+   },
+   "primary_eta_all": 0.4291481521305064,
+   "primary_bound_all": 2.6276520004239794,
+   "bound_all_min": 2.3405223539307882,
+   "bound_all_median": 2.628242558449356,
+   "bound_all_max": 3.0391388004641557,
+   "realised_nash_ratio": 1.0695514442979681
+  }
+ }
+}

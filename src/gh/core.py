@@ -1,7 +1,7 @@
 """
 Core model for the carbon-aware deferral game.
 
-Parameterisation follows REVIEW.md B1: the model is stated in terms of three
+Parameterisation: the model is stated in terms of three
 *measured* primitives per slot rather than a fitted no-intercept quadratic.
 
     a_t   published average emission factor at the forecast operating point,
@@ -75,18 +75,33 @@ class Feasible:
         return True
 
 
-def _waterfill(q, c, E, u):
+def _waterfill_level(q, c, E, u):
     """min sum_t (q_t x_t + c_t x_t^2)  s.t.  sum x = E, 0 <= x_t <= u_t.
 
-    c_t > 0 strictly.  Exact and non-iterative.
+    Returns (nu, x): the optimal x and the smallest equality multiplier nu
+    that supports it.  c_t > 0 strictly.
 
     Stationarity gives x_t(nu) = clip((nu - q_t)/(2 c_t), 0, u_t), so
     S(nu) = sum_t x_t(nu) is a non-decreasing piecewise-linear function of the
     equality multiplier nu, with breakpoints where a slot leaves zero
     (nu = q_t) or reaches its envelope (nu = q_t + 2 c_t u_t).  We sort the 2T
     breakpoints, accumulate the slope and intercept of S across them, locate
-    the segment containing E, and solve one linear equation.  O(T log T), and
-    exact to machine precision rather than to a bisection tolerance.
+    the segment containing E, and solve one linear equation.  O(T log T).
+
+    S is flat on a segment where every slot sits at a bound.  When E equals
+    the capacity of the slots already full (E = u_t for one slot, E = k u for
+    a flat envelope) the search can land on such a segment.  S is constant
+    there, so the equation is solved on the last segment AT OR BEFORE it with
+    positive slope.  An earlier version took the last positive-slope segment
+    of the whole event stream, which is a wrong segment; the residual patch
+    then spread the energy almost evenly over the horizon, and in one E10
+    instance a best response came out 55% above the block optimum.  E10's
+    'capacity loose' and 'capacity tight' cases exposed it (an envelope of 1
+    or 0.05 times E makes such ties certain); tests/test_solver.py now samples
+    that family.  If the linear solve still leaves a residual above rounding
+    (tiny curvature makes the intercepts huge), nu is found by bisection on S,
+    which is monotone and cannot pick a wrong segment.  The last rounding
+    residual goes to the slots with the lowest (or highest) marginal cost.
     """
     q = np.asarray(q, float)
     c = np.asarray(c, float)
@@ -96,14 +111,13 @@ def _waterfill(q, c, E, u):
     if E < -1e-9 or E > tot_u + 1e-9:
         raise ValueError(f"infeasible: E={E}, capacity={tot_u}")
     E = min(max(E, 0.0), tot_u)
-    if E >= tot_u - 1e-15:
-        return u.copy()
-    if E <= 1e-15:
-        return np.zeros_like(u)
-
     inv = 1.0 / (2.0 * c)
     enter = q                      # x_t leaves 0
     leave = q + 2.0 * c * u        # x_t reaches u_t
+    if E >= tot_u - 1e-15:
+        return float(np.max(leave)), u.copy()
+    if E <= 1e-15:
+        return -np.inf, np.zeros_like(u)
 
     # event stream: (nu, dA, dB)
     nu = np.concatenate([enter, leave])
@@ -114,77 +128,87 @@ def _waterfill(q, c, E, u):
 
     A = np.cumsum(dA)              # slope of S on segment ending at nu[k+1]
     B = np.cumsum(dB)              # intercept
-    # S evaluated at the right end of each segment
     nxt = np.append(nu[1:], nu[-1])
-    S_right = A * nxt + B
+    S_right = A * nxt + B          # S at the right end of each segment
     k = int(np.searchsorted(S_right, E, side="left"))
     k = min(k, len(A) - 1)
-    Ak, Bk = A[k], B[k]
-    if Ak <= 1e-300:                        # flat segment: fall back one step
-        j = int(np.max(np.nonzero(A > 1e-300)[0])) if np.any(A > 1e-300) else k
-        Ak, Bk = A[j], B[j]
-    nu_star = (E - Bk) / Ak
+    pos = np.flatnonzero(A[:k + 1] > 1e-10 * float(inv.max()))
+    j = int(pos[-1]) if pos.size else k
+    nu_star = (E - B[j]) / A[j]
     x = np.clip((nu_star - q) * inv, 0.0, u)
 
-    resid = E - x.sum()
-    if abs(resid) > 1e-12 * max(1.0, E):     # only at exact breakpoint ties
-        room = (u - x) if resid > 0 else x.copy()
-        tot = room.sum()
-        if tot > 1e-15:
-            x = x + np.sign(resid) * room * (abs(resid) / tot)
-    return x
+    if abs(E - x.sum()) > 1e-9 * max(1.0, E):
+        lo, hi = float(enter.min()), float(leave.max())
+        for _ in range(400):
+            mid = 0.5 * (lo + hi)
+            if not lo < mid < hi:
+                break
+            if np.clip((mid - q) * inv, 0.0, u).sum() < E:
+                lo = mid
+            else:
+                hi = mid
+        nu_star = hi
+        x = np.clip((nu_star - q) * inv, 0.0, u)
+
+    r = E - x.sum()
+    if abs(r) > 1e-14 * max(1.0, E):
+        mc = q + 2.0 * c * x
+        if r > 0:
+            for t in np.argsort(mc, kind="stable"):
+                a = min(u[t] - x[t], r)
+                if a > 0:
+                    x[t] += a
+                    r -= a
+                if r <= 0:
+                    break
+        else:
+            for t in np.argsort(-mc, kind="stable"):
+                a = min(x[t], -r)
+                if a > 0:
+                    x[t] -= a
+                    r += a
+                if r >= 0:
+                    break
+    return float(nu_star), x
 
 
-def _solve_on_active_set(q, c, u, E, R, A):
-    """Minimise over the box, the total-energy equality, AND the prefix
-    constraints in `A` forced to EQUALITY.  The forced equalities cut the
-    horizon into independent segments, each a plain water-filling problem.
-
-    Raises ValueError if a segment cannot carry the energy the equalities
-    demand of it, which is how an infeasible guess at the active set is
-    detected.
-    """
-    idx = sorted(A)
-    x = np.empty(len(q))
-    lo, carried = 0, 0.0
-    for k in idx:
-        hi = k + 1
-        seg_E = R[k] - carried
-        x[lo:hi] = _waterfill(q[lo:hi], c[lo:hi], seg_E, u[lo:hi])
-        carried = R[k]
-        lo = hi
-    if lo < len(q):
-        x[lo:] = _waterfill(q[lo:], c[lo:], E - carried, u[lo:])
-    return x
+def _waterfill(q, c, E, u):
+    """The allocation of _waterfill_level: min sum_t (q_t x_t + c_t x_t^2)
+    s.t. sum x = E, 0 <= x_t <= u_t."""
+    return _waterfill_level(q, c, E, u)[1]
 
 
 def solve_sep_qp(q, c, X: Feasible, _tol=1e-11):
     """min sum_t (q_t x_t + c_t x_t^2) over X, exactly.
 
-    The deadline staircase is handled by a primal ACTIVE-SET method over the
-    prefix constraints.  Starting from none of them forced, we repeatedly force
-    the most-violated prefix to equality; when the iterate is feasible we test
-    each forced constraint for release and drop any whose removal both keeps
-    feasibility and lowers the objective.  The forced equalities partition the
-    horizon, so every subproblem is one water-filling call.
+    Without a staircase this is one water-filling call.  With one, the optimum
+    is built by a decomposition, the argument of Yao, Demers and Shenker's
+    speed-scaling algorithm with slot-dependent costs and an envelope:
 
-    The release step is the part that matters, and it is here because leaving
-    it out is wrong.  An earlier version forced the most-violated prefix and
-    recursed without ever reconsidering, on the reasoning that a constraint
-    violated by the relaxation must be active at the optimum.  That is true of
-    a single constraint and false of a chain of them: forcing prefix k to carry
-    EXACTLY R_k also forbids it from carrying more, and when a shorter prefix
-    is separately forced, or when the curvature c_t varies enough across slots
-    to move where the relaxation puts its mass, the optimum wants more than
-    R_k there.  E11's trace-derived feasible sets -- envelopes read off
-    measured peak concurrency, staircases from a short deferral horizon
-    against a bursty arrival profile -- hit exactly that case, and the old
-    routine returned a point 1.5% above the block optimum, which showed up as a
-    social cost BELOW the planner's, an impossibility that is what exposed it.
-    Random instances with a flat envelope and a smooth staircase, which is what
-    the synthetic generator produces and what tests/test_solver.py sampled,
-    never triggered it.  `tests/test_solver.py` now carries that instance and
-    samples the family it came from.
+      1. Water-fill the remaining energy over the remaining slots.  If every
+         remaining prefix constraint holds, that is the optimum of the rest.
+      2. Otherwise, for each violated prefix k find the smallest level nu_k at
+         which water-filling that prefix alone carries R_k.  Take the prefix
+         with the largest nu_k (the latest, on ties), fill it at that level,
+         fix its energy at R_k, and repeat from step 1 on the slots after it.
+
+    Why this is exact.  The KKT conditions of the nested problem ask for one
+    level nu_t per slot, non-increasing in t and falling only across a tight
+    prefix, with x_t = clip((nu_t - q_t)/(2 c_t), 0, u_t); for a strictly
+    convex objective they are sufficient.  The chosen prefix k* has
+    nu_k* > nu_free, so water-filling every remaining slot at nu_k* carries at
+    least the remaining energy.  Hence the slots after k* can carry what is
+    left to them, and their free level and required levels are all <= nu_k*.
+    Every prefix j < k* has nu_j <= nu_k*, so filling [.., k*] at the single
+    level nu_k* meets its inner constraints.  The levels are constant on each
+    block and fall only across chosen prefixes, which are tight: KKT holds.
+
+    This replaces a primal active-set routine that forced prefixes to equality
+    and released one only when the release stayed feasible.  That routine can
+    stop short of the optimum whenever a release must be combined with
+    another change (a block between two forced prefixes with every slot at a
+    bound is one such case), and its water-filling call had the flat-segment
+    error described in _waterfill_level, which is the one seen in practice.
     """
     q = np.asarray(q, float)
     c = np.asarray(c, float)
@@ -199,54 +223,31 @@ def solve_sep_qp(q, c, X: Feasible, _tol=1e-11):
     if R is None:
         return _waterfill(q, c, X.E, X.u)
 
-    u, E = X.u, X.E
-    obj = lambda z: float(q @ z + c @ (z * z))          # noqa: E731
-    # Seed with the greedy set the old recursion would have chosen.  It is
-    # usually the right active set and always a feasible one, so the loop below
-    # normally has only release steps left to do; seeding cuts the number of
-    # water-filling calls by about half against starting from the empty set.
-    A = set()
-    x = _waterfill(q, c, E, u)
-    for _ in range(len(q)):
-        viol = R - np.cumsum(x)
-        k = int(np.argmax(viol))
-        if viol[k] <= _tol * max(1.0, E) or k in A:
+    u, E, T = np.asarray(X.u, float), float(X.E), len(q)
+    tolE = _tol * max(1.0, E)
+    x = np.empty(T)
+    lo, carried = 0, 0.0
+    while lo < T:
+        xs = _waterfill(q[lo:], c[lo:], E - carried, u[lo:])
+        if lo >= T - 1:
+            x[lo:] = xs
             break
-        A.add(k)
-        try:
-            x = _solve_on_active_set(q, c, u, E, R, A)
-        except ValueError:
-            A.discard(k)
-            x = _solve_on_active_set(q, c, u, E, R, A)
+        Rs = R[lo:T - 1] - carried          # prefixes ending at lo .. T-2
+        viol = np.flatnonzero(np.cumsum(xs)[:-1] < Rs - tolE)
+        if viol.size == 0:
+            x[lo:] = xs
             break
-    for _ in range(4 * len(q) + 8):
-        viol = R - np.cumsum(x)
-        k = int(np.argmax(viol))
-        if viol[k] > _tol * max(1.0, E):
-            if k in A:                                   # cannot make progress
-                break
-            A.add(k)
-            try:
-                x = _solve_on_active_set(q, c, u, E, R, A)
-            except ValueError:
-                A.discard(k)
-                break
-            continue
-        # feasible: try to release each forced constraint
-        improved = False
-        for k in sorted(A):
-            try:
-                z = _solve_on_active_set(q, c, u, E, R, A - {k})
-            except ValueError:
-                continue
-            if np.all(np.cumsum(z) >= R - _tol * max(1.0, E)) \
-                    and obj(z) < obj(x) - 1e-13 * max(1.0, abs(obj(x))):
-                A.discard(k)
-                x = z
-                improved = True
-                break
-        if not improved:
-            return x
+        best_k, best_nu, best_x = -1, -np.inf, None
+        for k in viol:
+            hi = lo + int(k) + 1
+            nu_k, xk = _waterfill_level(q[lo:hi], c[lo:hi], float(Rs[k]),
+                                        u[lo:hi])
+            if best_x is None or nu_k >= best_nu:
+                best_k, best_nu, best_x = int(k), nu_k, xk
+        hi = lo + best_k + 1
+        x[lo:hi] = best_x
+        carried = float(R[hi - 1])
+        lo = hi
     return x
 
 
@@ -265,9 +266,39 @@ def solve_sep_lp(q, X: Feasible):
         A_ub, b_ub = None, None
     res = linprog(q, A_ub=A_ub, b_ub=b_ub, A_eq=A_eq, b_eq=b_eq,
                   bounds=[(0.0, ui) for ui in X.u], method="highs")
-    if not res.success:
-        raise RuntimeError(f"LP failed: {res.message}")
-    return res.x
+    if res.success:
+        return res.x
+    # HiGHS occasionally ends with model status 'Unknown' on these small
+    # LPs (it did inside an R1b certificate on CAISO).  The greedy below is
+    # exact, so it is the fallback; HiGHS stays first so that results where
+    # the LP has several optimal vertices are unchanged.
+    x = _lp_greedy(np.asarray(q, float), X)
+    if not X.check(x, tol=1e-9):
+        raise RuntimeError(f"LP failed: {res.message}; greedy infeasible")
+    return x
+
+
+def _lp_greedy(q, X: Feasible):
+    """min q.x over X by Edmonds' greedy algorithm, exactly.
+
+    With the total fixed at E, the staircase sum_{tau<=k} x_tau >= R_k is the
+    chain of suffix capacities x(k+1 .. T-1) <= E - R_k.  Suffixes and
+    singletons form a laminar family, so X is the base polytope of a
+    polymatroid, and on a polymatroid base the greedy rule (cheapest slot
+    first, each raised as far as every set containing it allows) minimises a
+    linear objective.
+    """
+    T, u, E = X.T, np.asarray(X.u, float), float(X.E)
+    cap = np.full(T, E)                  # cap[j] bounds x(j .. T-1)
+    if X.R is not None:
+        cap[1:] = E - np.maximum(np.asarray(X.R, float)[:-1], 0.0)
+    used = np.zeros(T)                   # used[j] = x(j .. T-1)
+    x = np.zeros(T)
+    for t in np.argsort(q, kind="stable"):
+        room = max(0.0, min(u[t], float(np.min(cap[:t + 1] - used[:t + 1]))))
+        x[t] = room
+        used[:t + 1] += room
+    return x
 
 
 # --------------------------------------------------------------------------
@@ -444,8 +475,7 @@ def planner(inst: Instance, **kw):
 
 
 def wedge_fixed(inst: Instance, **kw):
-    """The intermediate regime that makes the gap decomposition exact
-    (REVIEW.md Move 1).
+    """The intermediate regime that makes the gap decomposition exact.
 
     Agents are charged the marginal factor level m_t but still see only their
     own congestion, i.e. the perceived per-unit cost is m_t + b_t y_t.  The
@@ -456,7 +486,7 @@ def wedge_fixed(inst: Instance, **kw):
     Comparing Nash -> wedge_fixed -> planner therefore splits the equilibrium
     gap into an accounting component and a strategic component, which is the
     split a reviewer will demand once they notice that eta > 0 holds even at
-    n = 1 (REVIEW.md P2).
+    n = 1.
     """
     def lin(i, s):
         return inst.m + inst.b * s + inst.lam[i] * inst.psi[i]

@@ -1,4 +1,4 @@
-"""V2 -- REVIEW.md B2: Theorem 2's inequality is conditional, not unconditional.
+"""V2 -- Theorem 2's inequality is conditional, not unconditional.
 
 The draft states, unconditionally,
 

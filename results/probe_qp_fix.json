@@ -1,0 +1,827 @@
+{
+  "provenance": "SIM (E10) / REPLAY-GRID (R7)",
+  "threshold": "old block cost above fixed by > 1e-9 of max|gradient| x E",
+  "calibrated": [
+    {
+      "region": "CISO",
+      "seed": 0,
+      "max_change_vs_stored_row": 1.0707656983299785e-11,
+      "calls": 2176,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.527656119560129e-12,
+      "worst_schedule": 1.817919898196193e-10
+    },
+    {
+      "region": "CISO",
+      "seed": 1,
+      "max_change_vs_stored_row": 6.38467057001435e-12,
+      "calls": 3360,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.6504899111412966e-12,
+      "worst_schedule": 1.4198304207715434e-10
+    },
+    {
+      "region": "ERCO",
+      "seed": 0,
+      "max_change_vs_stored_row": 1.0258238702931521e-11,
+      "calls": 544,
+      "cost_changed": 0,
+      "schedule_changed": 6,
+      "worst_cost": 7.392671139132443e-11,
+      "worst_schedule": 1.0326095742181097e-09
+    },
+    {
+      "region": "ERCO",
+      "seed": 1,
+      "max_change_vs_stored_row": 9.390461741531908e-10,
+      "calls": 1920,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 6.02482280511282e-11,
+      "worst_schedule": 7.491561435179277e-10
+    },
+    {
+      "region": "PJM",
+      "seed": 0,
+      "max_change_vs_stored_row": 8.89579965246412e-10,
+      "calls": 3968,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 8.966517924555651e-13,
+      "worst_schedule": 1.3143410717120654e-12
+    },
+    {
+      "region": "PJM",
+      "seed": 1,
+      "max_change_vs_stored_row": 2.1098389701990072e-10,
+      "calls": 3200,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 8.265957779304847e-13,
+      "worst_schedule": 1.3849832100428168e-12
+    }
+  ],
+  "E10": [
+    {
+      "instance": "A n=2",
+      "calls": 48,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 6.436725176159861e-14,
+      "worst_schedule": 1.8048873391150236e-13
+    },
+    {
+      "instance": "A n=4",
+      "calls": 208,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 4.76326961889463e-13,
+      "worst_schedule": 1.2215297675779982e-12
+    },
+    {
+      "instance": "A n=8",
+      "calls": 816,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.5386096238098267e-12,
+      "worst_schedule": 2.8968157047924176e-12
+    },
+    {
+      "instance": "A n=16",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 2.0262131260881992e-12,
+      "worst_schedule": 2.775576576912139e-12
+    },
+    {
+      "instance": "A n=32",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 5.322648225034649e-12,
+      "worst_schedule": 1.2305486597814684e-11
+    },
+    {
+      "instance": "A n=64",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 7.008488747103216e-12,
+      "worst_schedule": 1.8625831176294498e-11
+    },
+    {
+      "instance": "B n=8",
+      "calls": 816,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.6943219656304506e-12,
+      "worst_schedule": 3.5535756145380722e-12
+    },
+    {
+      "instance": "B n=32",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 2.6018781638472752e-12,
+      "worst_schedule": 5.396353950112141e-12
+    },
+    {
+      "instance": "C n = 1 s0",
+      "calls": 122,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 7.932170702820498e-15,
+      "worst_schedule": 3.3639757646142243e-14
+    },
+    {
+      "instance": "C n = 1 s1",
+      "calls": 124,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 7.930745866146756e-15,
+      "worst_schedule": 2.5868196473766147e-14
+    },
+    {
+      "instance": "C n = 1 s2",
+      "calls": 124,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 0.0,
+      "worst_schedule": 6.175615574477433e-14
+    },
+    {
+      "instance": "C n = 2 s0",
+      "calls": 48,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 0.0,
+      "worst_schedule": 2.862361096156522e-13
+    },
+    {
+      "instance": "C n = 2 s1",
+      "calls": 48,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 4.372776223652041e-14,
+      "worst_schedule": 1.3821704741507864e-13
+    },
+    {
+      "instance": "C n = 2 s2",
+      "calls": 48,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.0888021423550681e-13,
+      "worst_schedule": 2.531595571715104e-13
+    },
+    {
+      "instance": "C n = 3 s0",
+      "calls": 117,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 2.1179889900418732e-13,
+      "worst_schedule": 4.4890825845301477e-13
+    },
+    {
+      "instance": "C n = 3 s1",
+      "calls": 117,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 5.717055322882446e-14,
+      "worst_schedule": 1.4418995508402828e-13
+    },
+    {
+      "instance": "C n = 3 s2",
+      "calls": 117,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 9.782377450318765e-14,
+      "worst_schedule": 1.972987218546531e-13
+    },
+    {
+      "instance": "C n = 4 s0",
+      "calls": 208,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 4.777936940354957e-13,
+      "worst_schedule": 6.937067864518139e-13
+    },
+    {
+      "instance": "C n = 4 s1",
+      "calls": 208,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 2.017705250880383e-14,
+      "worst_schedule": 1.600285614227751e-13
+    },
+    {
+      "instance": "C n = 4 s2",
+      "calls": 208,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 9.294758990721716e-14,
+      "worst_schedule": 3.076270946212399e-13
+    },
+    {
+      "instance": "C n = 8 s0",
+      "calls": 816,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 4.428894895509533e-13,
+      "worst_schedule": 1.5267593062712058e-12
+    },
+    {
+      "instance": "C n = 8 s1",
+      "calls": 816,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.0053474585938155e-13,
+      "worst_schedule": 3.294345724558862e-13
+    },
+    {
+      "instance": "C n = 8 s2",
+      "calls": 808,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 5.277162926104009e-13,
+      "worst_schedule": 1.4315598173227446e-12
+    },
+    {
+      "instance": "C n = 16 s0",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.3196759513771277e-12,
+      "worst_schedule": 2.5329016317352325e-12
+    },
+    {
+      "instance": "C n = 16 s1",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.3572141815060494e-12,
+      "worst_schedule": 2.378926279493035e-12
+    },
+    {
+      "instance": "C n = 16 s2",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 9.200387927805141e-13,
+      "worst_schedule": 3.2818692933172184e-12
+    },
+    {
+      "instance": "C n = 32 s0",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 3.081471036415549e-12,
+      "worst_schedule": 5.604316808792577e-12
+    },
+    {
+      "instance": "C n = 32 s1",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.0794195464574417e-12,
+      "worst_schedule": 3.017080360980706e-12
+    },
+    {
+      "instance": "C n = 32 s2",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 3.817458027428967e-12,
+      "worst_schedule": 7.025945176691358e-12
+    },
+    {
+      "instance": "C n = 64 s0",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 7.056834393644528e-12,
+      "worst_schedule": 1.5245567363772978e-11
+    },
+    {
+      "instance": "C n = 64 s1",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 7.017817827707091e-12,
+      "worst_schedule": 2.3592819565016805e-11
+    },
+    {
+      "instance": "C n = 64 s2",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 6.844242325910615e-12,
+      "worst_schedule": 2.3326053954005076e-11
+    },
+    {
+      "instance": "C n = 128 s0",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.5246368113152436e-11,
+      "worst_schedule": 3.234155654890258e-11
+    },
+    {
+      "instance": "C n = 128 s1",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.531786494853996e-11,
+      "worst_schedule": 4.717482305926656e-11
+    },
+    {
+      "instance": "C n = 128 s2",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.7684763779202137e-11,
+      "worst_schedule": 3.568912229644055e-11
+    },
+    {
+      "instance": "C beta scale 1e-09 s0",
+      "calls": 816,
+      "cost_changed": 800,
+      "schedule_changed": 800,
+      "worst_cost": 0.00014782311605241366,
+      "worst_schedule": 0.0005981634937196522
+    },
+    {
+      "instance": "C beta scale 1e-09 s1",
+      "calls": 816,
+      "cost_changed": 800,
+      "schedule_changed": 800,
+      "worst_cost": 7.699221658880329e-05,
+      "worst_schedule": 0.0003437278794092322
+    },
+    {
+      "instance": "C beta scale 1e-09 s2",
+      "calls": 808,
+      "cost_changed": 792,
+      "schedule_changed": 792,
+      "worst_cost": 0.000180632095358906,
+      "worst_schedule": 0.0005468269808087104
+    },
+    {
+      "instance": "C beta scale 1e-06 s0",
+      "calls": 816,
+      "cost_changed": 755,
+      "schedule_changed": 800,
+      "worst_cost": 2.9882992713539746e-07,
+      "worst_schedule": 1.3411816760194055e-06
+    },
+    {
+      "instance": "C beta scale 1e-06 s1",
+      "calls": 816,
+      "cost_changed": 566,
+      "schedule_changed": 800,
+      "worst_cost": 1.4375761942185142e-07,
+      "worst_schedule": 4.313361328447004e-07
+    },
+    {
+      "instance": "C beta scale 1e-06 s2",
+      "calls": 808,
+      "cost_changed": 728,
+      "schedule_changed": 792,
+      "worst_cost": 1.776966898310304e-07,
+      "worst_schedule": 8.134994456165023e-07
+    },
+    {
+      "instance": "C beta scale 0.001 s0",
+      "calls": 816,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.3259869294026952e-10,
+      "worst_schedule": 5.465687755793283e-10
+    },
+    {
+      "instance": "C beta scale 0.001 s1",
+      "calls": 816,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.452640692971973e-10,
+      "worst_schedule": 5.452278770966148e-10
+    },
+    {
+      "instance": "C beta scale 0.001 s2",
+      "calls": 808,
+      "cost_changed": 0,
+      "schedule_changed": 19,
+      "worst_cost": 2.9900528039051476e-10,
+      "worst_schedule": 1.1689267478279898e-09
+    },
+    {
+      "instance": "C beta scale 1 s0",
+      "calls": 816,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 4.428894895509533e-13,
+      "worst_schedule": 1.5267593062712058e-12
+    },
+    {
+      "instance": "C beta scale 1 s1",
+      "calls": 816,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.0053474585938155e-13,
+      "worst_schedule": 3.294345724558862e-13
+    },
+    {
+      "instance": "C beta scale 1 s2",
+      "calls": 808,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 5.277162926104009e-13,
+      "worst_schedule": 1.4315598173227446e-12
+    },
+    {
+      "instance": "C beta scale 100 s0",
+      "calls": 1600,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 0.0,
+      "worst_schedule": 0.0
+    },
+    {
+      "instance": "C beta scale 100 s1",
+      "calls": 1504,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 0.0,
+      "worst_schedule": 0.0
+    },
+    {
+      "instance": "C beta scale 100 s2",
+      "calls": 1496,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 0.0,
+      "worst_schedule": 0.0
+    },
+    {
+      "instance": "C beta scale 10000 s0",
+      "calls": 1680,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 0.0,
+      "worst_schedule": 0.0
+    },
+    {
+      "instance": "C beta scale 10000 s1",
+      "calls": 1616,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 0.0,
+      "worst_schedule": 0.0
+    },
+    {
+      "instance": "C beta scale 10000 s2",
+      "calls": 1672,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 2.7967173573191654e-16,
+      "worst_schedule": 1.7153127917298261e-12
+    },
+    {
+      "instance": "C identical agents s0",
+      "calls": 816,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 2.0463302157308704e-13,
+      "worst_schedule": 6.133977298221322e-13
+    },
+    {
+      "instance": "C identical agents s1",
+      "calls": 816,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.0947875311928605e-13,
+      "worst_schedule": 4.156675705684966e-13
+    },
+    {
+      "instance": "C identical agents s2",
+      "calls": 816,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 3.105817152539941e-13,
+      "worst_schedule": 6.245009602286629e-13
+    },
+    {
+      "instance": "C extreme heterogeneity (sd 2.5) s0",
+      "calls": 816,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 6.2717675630693655e-12,
+      "worst_schedule": 3.083787317351958e-11
+    },
+    {
+      "instance": "C extreme heterogeneity (sd 2.5) s1",
+      "calls": 816,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 2.88008258591341e-13,
+      "worst_schedule": 1.5857292525872522e-12
+    },
+    {
+      "instance": "C extreme heterogeneity (sd 2.5) s2",
+      "calls": 808,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 2.2172290104968657e-11,
+      "worst_schedule": 8.031528639574545e-11
+    },
+    {
+      "instance": "C capacity tight (cap 0.05) s0",
+      "calls": 760,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 3.4342909165722574e-12,
+      "worst_schedule": 4.182595965535876e-12
+    },
+    {
+      "instance": "C capacity tight (cap 0.05) s1",
+      "calls": 760,
+      "cost_changed": 47,
+      "schedule_changed": 47,
+      "worst_cost": 0.05268420237785534,
+      "worst_schedule": 0.04347826086956522
+    },
+    {
+      "instance": "C capacity tight (cap 0.05) s2",
+      "calls": 760,
+      "cost_changed": 11,
+      "schedule_changed": 11,
+      "worst_cost": 0.04469395592971378,
+      "worst_schedule": 0.043478260869565216
+    },
+    {
+      "instance": "C capacity at the feasibility edge s0",
+      "calls": 520,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 3.962621663224524e-12,
+      "worst_schedule": 7.679371436020842e-12
+    },
+    {
+      "instance": "C capacity at the feasibility edge s1",
+      "calls": 520,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 3.662015092544365e-12,
+      "worst_schedule": 3.662054972611016e-12
+    },
+    {
+      "instance": "C capacity at the feasibility edge s2",
+      "calls": 520,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 5.9669058649605676e-12,
+      "worst_schedule": 5.966748392398937e-12
+    },
+    {
+      "instance": "C capacity loose (cap 1.0) s0",
+      "calls": 848,
+      "cost_changed": 110,
+      "schedule_changed": 110,
+      "worst_cost": 0.18784234510172015,
+      "worst_schedule": 0.8910038675871735
+    },
+    {
+      "instance": "C capacity loose (cap 1.0) s1",
+      "calls": 848,
+      "cost_changed": 7,
+      "schedule_changed": 7,
+      "worst_cost": 0.20033927969862997,
+      "worst_schedule": 0.45730769610158667
+    },
+    {
+      "instance": "C capacity loose (cap 1.0) s2",
+      "calls": 824,
+      "cost_changed": 38,
+      "schedule_changed": 38,
+      "worst_cost": 0.16340857610757603,
+      "worst_schedule": 0.6021611798227808
+    },
+    {
+      "instance": "C deadlines tight (1-2 h) s0",
+      "calls": 792,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 6.476067881271299e-13,
+      "worst_schedule": 8.434592822690597e-13
+    },
+    {
+      "instance": "C deadlines tight (1-2 h) s1",
+      "calls": 792,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 3.48584446127355e-13,
+      "worst_schedule": 1.0443415176826553e-12
+    },
+    {
+      "instance": "C deadlines tight (1-2 h) s2",
+      "calls": 792,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.5151164795449155e-12,
+      "worst_schedule": 2.3209130379918096e-12
+    },
+    {
+      "instance": "C deadlines very loose (23-24 h) s0",
+      "calls": 816,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 2.783011361782519e-13,
+      "worst_schedule": 1.3637413780470702e-12
+    },
+    {
+      "instance": "C deadlines very loose (23-24 h) s1",
+      "calls": 816,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.234433209323369e-13,
+      "worst_schedule": 4.409449733711359e-13
+    },
+    {
+      "instance": "C deadlines very loose (23-24 h) s2",
+      "calls": 1448,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 6.872431870851198e-13,
+      "worst_schedule": 1.527409776679005e-12
+    },
+    {
+      "instance": "C flat beta s0",
+      "calls": 816,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 0.0,
+      "worst_schedule": 6.525110022908771e-14
+    },
+    {
+      "instance": "C flat beta s1",
+      "calls": 816,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 3.6985774088044115e-14,
+      "worst_schedule": 1.211096992500805e-13
+    },
+    {
+      "instance": "C flat beta s2",
+      "calls": 808,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 9.857003900581059e-14,
+      "worst_schedule": 3.177326817648153e-13
+    },
+    {
+      "instance": "C2 n=8",
+      "calls": 808,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 4.630943788655098e-13,
+      "worst_schedule": 1.0076928981213785e-12
+    },
+    {
+      "instance": "D n=2 s0",
+      "calls": 48,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.520586471865712e-13,
+      "worst_schedule": 1.2550167983912147e-13
+    },
+    {
+      "instance": "D n=2 s1",
+      "calls": 48,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 6.382857896271024e-14,
+      "worst_schedule": 7.662736743802391e-14
+    },
+    {
+      "instance": "D n=2 s2",
+      "calls": 48,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 3.9804322161759217e-13,
+      "worst_schedule": 5.344572604089675e-13
+    },
+    {
+      "instance": "D n=4 s0",
+      "calls": 208,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 6.079116889039642e-13,
+      "worst_schedule": 7.5013045975474e-13
+    },
+    {
+      "instance": "D n=4 s1",
+      "calls": 208,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.3998521633092164e-13,
+      "worst_schedule": 3.3501180456424694e-13
+    },
+    {
+      "instance": "D n=4 s2",
+      "calls": 208,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 2.696308604513712e-13,
+      "worst_schedule": 1.395714247228405e-12
+    },
+    {
+      "instance": "D n=8 s0",
+      "calls": 808,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 2.553300232876287e-12,
+      "worst_schedule": 3.6050414283087024e-12
+    },
+    {
+      "instance": "D n=8 s1",
+      "calls": 808,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 2.719889032230937e-13,
+      "worst_schedule": 1.2730671041834917e-12
+    },
+    {
+      "instance": "D n=8 s2",
+      "calls": 808,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 2.1281649057432484e-12,
+      "worst_schedule": 2.4035771016146574e-12
+    },
+    {
+      "instance": "D n=16 s0",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 4.283546157261243e-12,
+      "worst_schedule": 5.2399329270019576e-12
+    },
+    {
+      "instance": "D n=16 s1",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 1.7217514413318534e-12,
+      "worst_schedule": 2.0639358088174773e-12
+    },
+    {
+      "instance": "D n=16 s2",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 4.843980345187955e-12,
+      "worst_schedule": 4.544330537314717e-12
+    },
+    {
+      "instance": "D n=32 s0",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 8.859910456408725e-12,
+      "worst_schedule": 1.0431383526223233e-11
+    },
+    {
+      "instance": "D n=32 s1",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 2.997911190263409e-12,
+      "worst_schedule": 6.083596058072126e-12
+    },
+    {
+      "instance": "D n=32 s2",
+      "calls": 3000,
+      "cost_changed": 0,
+      "schedule_changed": 0,
+      "worst_cost": 7.954322626497065e-12,
+      "worst_schedule": 1.5321066152630417e-11
+    }
+  ],
+  "E10_changed": [
+    "C beta scale 1e-09 s0",
+    "C beta scale 1e-09 s1",
+    "C beta scale 1e-09 s2",
+    "C beta scale 1e-06 s0",
+    "C beta scale 1e-06 s1",
+    "C beta scale 1e-06 s2",
+    "C beta scale 0.001 s2",
+    "C capacity tight (cap 0.05) s1",
+    "C capacity tight (cap 0.05) s2",
+    "C capacity loose (cap 1.0) s0",
+    "C capacity loose (cap 1.0) s1",
+    "C capacity loose (cap 1.0) s2"
+  ],
+  "seconds": 1595.64967918396
+}

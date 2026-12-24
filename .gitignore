@@ -12,3 +12,19 @@ data/azure2019/*.csv.gz
 experiments/_probe_*.py
 experiments/_timing_probe.py
 experiments/_bad_block.npz
+
+# The QP-fix replay probe is part of the IJCAI-27 artifact (it backs the
+# claim that the calibrated results did not change), so it is kept.
+!experiments/_probe_qp_fix.py
+
+.pytest_cache/
+
+# CAISO's production and curtailment workbook (22 MB). Fetch it with the
+# command in data/README.md; data/caiso_curtailment_hourly.json is derived
+# from it by scripts/derive_caiso_curtailment.py.
+data/*.xlsx
+
+# Per-run parts written by the parallel rerun scripts. The merged results
+# (results/E10.json, results/R5_convergence_*.json, results/R11_measured_cliff.json)
+# hold every record; the scripts' `merge` command rebuilds them from the parts.
+results/*_parts/

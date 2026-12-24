@@ -80,9 +80,25 @@ inequality rather than restated.  Every failure is recorded.
 
 Convergence vocabulary used throughout, kept distinct on purpose:
     DIVERGED    the iterate leaves every bounded set, or the cost is not finite
-    SLOW        still moving at the round cap, but bounded
-    CONVERGED   the social cost and the published aggregate are both still, and
-                the profile is feasible and within 1e-6 of the planner
+    SLOW        still moving at the round cap, bounded, and not yet within 1e-6
+                of the planner
+    CAP_NEAR_OPT
+                reached the round cap with the cost already within 1e-6 of the
+                planner: the VALUE has converged, the iterate has not stopped
+    CONVERGED   the stopping rule fired (the social cost and the published
+                aggregate are both still), and the profile is feasible and
+                within 1e-6 of the planner
+
+An earlier version labelled every run within 1e-6 of the planner CONVERGED,
+including runs that hit the round cap.  scripts/relabel_E10.py applies the
+corrected labels to a stored results/E10.json without re-running anything.
+After a fix to the QP solver, scripts/rerun_E10_section_C.py recomputed every
+run of sections A, B and C, because the stopping rule reacts to
+rounding-level errors in the best responses.  With both fixes: section C
+converges in 69 of 69 runs; sections A and B converge in 24 of 25 runs with
+gamma <= 2/n and in 38 of 57 above it (10 cap stops within 1e-6, 9 SLOW, all
+at n = 64).  Before the solver fix, section C had 24 cap stops and one SLOW
+run, and section A 35 cap stops.
 """
 import json
 import math
@@ -152,7 +168,7 @@ def classify(inst, res, Cs):
     if not feas:
         return "INFEASIBLE", ratio, False
     if ratio <= 1.0 + 1e-6:
-        return "CONVERGED", ratio, True
+        return ("CAP_NEAR_OPT" if res["hit_cap"] else "CONVERGED"), ratio, True
     return ("SLOW" if res["hit_cap"] else "STALLED"), ratio, False
 
 
@@ -331,7 +347,7 @@ def main():
                                  error=f"{type(e).__name__}: {e}", ok=False))
         out["C"].extend(recs)
         order = {"DIVERGED": 0, "ERROR": 1, "INFEASIBLE": 2, "STALLED": 3,
-                 "SLOW": 4, "CONVERGED": 5}
+                 "SLOW": 4, "CAP_NEAR_OPT": 5, "CONVERGED": 6}
         w = min(recs, key=lambda r: order.get(r["status"], 9))
         n_div += any(r["status"] in ("DIVERGED", "ERROR", "INFEASIBLE")
                      for r in recs)

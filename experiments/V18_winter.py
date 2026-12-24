@@ -2,8 +2,8 @@
 
 Every number in the paper comes from EIA-930 July-December 2024.  That window is
 the solar-heavy half of the year, which is the regime most favourable to a large
-average-to-marginal divergence, and all three reviewers of the draft asked the
-same question: is eta a seasonal artifact?
+average-to-marginal divergence, so the obvious question is whether eta is a
+seasonal artifact.
 
 The honest test needs hours the paper has never seen.  This script reads the
 2025 January-June BALANCE file -- a different half-year AND a different year --

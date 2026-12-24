@@ -1,7 +1,7 @@
-"""V6 -- REVIEW.md Move 1: split the equilibrium gap into an accounting
+"""V6 -- split the equilibrium gap into an accounting
 component and a strategic component.
 
-The objection the paper must answer (REVIEW.md P2) is that eta > 0 holds at
+The objection the paper must answer is that eta > 0 holds at
 n = 1 and with zero flexible load, so the 1/(1-eta) factor is an accounting
 error -- documented since Hawkes 2010 and Callaway 2018, both of which the
 draft cites -- and not a multi-agent effect.  The answer is to measure the
@@ -18,8 +18,8 @@ wedge-fixed -> planner removes exactly the congestion externality b*(y - x_i).
 The two add up to the whole gap, so the split is exhaustive by construction.
 
 Also reported: the two signal-taking baselines the paper's own discussion
-recommends but never tests (REVIEW.md X1), and the naive forecast-taker that
-models deployed practice better than Nash does (X2).
+recommends but never tests, and the naive forecast-taker that
+models deployed practice better than Nash does.
 """
 from common import Result, banner
 import numpy as np

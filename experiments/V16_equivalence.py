@@ -1,7 +1,6 @@
 """V16 -- equivalence, power, and the per-region sign split behind Table 1.
 
-Three things V15 does not supply, each asked for by a reviewer who opened the
-artifact.
+Three things V15 does not supply.
 
 1. An EQUIVALENCE test.  "A paired test cannot separate it from zero" is an
    underpowered non-detection, not evidence of equivalence.  Two one-sided

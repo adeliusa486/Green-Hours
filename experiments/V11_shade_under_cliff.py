@@ -1,7 +1,6 @@
 """V11 -- does SHADE still work when the grid response is a cliff?
 
-This is the experiment the reviewer called "probably the most important
-technical experiment": V10 showed the piecewise response changes the SIZE and
+V10 showed the piecewise response changes the SIZE and
 COMPOSITION of the equilibrium gap, but said nothing about whether the mechanism
 still closes it.  If SHADE only works against the smooth quadratic it was
 derived from, the mechanism contribution is an artefact of the approximation.

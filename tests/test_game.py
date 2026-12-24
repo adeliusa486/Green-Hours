@@ -1,11 +1,11 @@
-"""Analytic oracles for the game layer (PLAN.md section 4.2, restated for the
-(a, m, b) parameterisation of REVIEW.md B1).
+"""Analytic oracles for the game layer, stated for the
+(a, m, b) parameterisation.
 
-The plan's oracle "b_t = 0 implies Nash = planner" was an artefact of the old
+An earlier oracle "b_t = 0 implies Nash = planner" was an artefact of the old
 parameterisation, where m_t - a_t = beta_t * D_t made b=0 imply m=a.  In the
 corrected model the accounting wedge (m-a) and the congestion curvature b are
 independent, so the oracle splits into two sharper ones -- which is itself the
-gap decomposition of REVIEW.md Move 1.
+accounting/strategic gap decomposition.
 """
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))

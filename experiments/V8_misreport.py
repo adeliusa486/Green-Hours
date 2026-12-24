@@ -1,4 +1,4 @@
-"""V8 (E10) -- REVIEW.md X3: can an operator gain by misreporting its intentions?
+"""V8 (E10) -- can an operator gain by misreporting its intentions?
 
 SHADE elicits per-slot intentions and computes the broadcast adder from their
 aggregate.  Theorem 4 bounds what an operator gains by deviating in its ACTION,

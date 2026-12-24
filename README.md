@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  <img src="docs/figures/shade_architecture.jpg" width="100%"
-       alt="SHADE end to end: the public EIA-930 signal reaches a clearinghouse that damps and broadcasts the aggregate; each operator runs five private steps behind a boundary no raw schedule crosses, returns a masked share, and settlement is signed and meter-verifiable without moving money or disclosing a schedule.">
+  <img src="docs/figures/fig3_shade_architecture_web.png" width="100%"
+       alt="One round of SHADE: what stays inside the operator, the local QP, secure aggregation, and the broadcast of the aggregate.">
 </p>
 
 Simulator, solver, analytic oracles, and reproducible experiments for the paper
@@ -50,7 +50,6 @@ public grid data, and measures what the correlation costs.
 - [Correctness evidence](#correctness-evidence)
 - [Implementation notes](#implementation-notes)
 - [Troubleshooting](#troubleshooting)
-- [Citation](#citation)
 - [License](#license)
 
 ---
@@ -61,15 +60,19 @@ public grid data, and measures what the correlation costs.
 |---|---|---|
 | Measured congestion strength | **κ = 0.007–0.052** | `results/E3.json` |
 | Gap closed by publishing a level-correct marginal factor | **99.9%** | `results/E3.json` |
-| Gap closed by SHADE | **100.0%** (Theorem 3, exact) | `results/E3.json` |
-| Flexible-load share where a static signal stops closing 95% of the gap | **1.15% CAISO**, 1.65% PJM, 3.64% ERCOT, against **0.38% today** | `results/E9.json` |
+| The same, when the published factor carries 5% independent hourly error | **−13% CAISO** (worse than the equilibrium), 57% ERCOT, 67% PJM | `results/R1_static_misspecified_*.json` |
+| Gap closed by SHADE | **100.0%** (fixed-point theorem, exact) | `results/E3.json` |
+| Flexible-load share where a static signal stops closing 95% of the gap | **1.16% CAISO**, 1.87% PJM, 3.68% ERCOT (primary specification, median over seeds), against **0.38% today**. Pooled over the alternative estimator specifications the medians are 1.15%, 1.65% and 3.64%, and the 10th percentiles fall to 0.42%, 0.48% and 0.61%. | `results/E9.json` |
 | Ratio the theory uses, across 20 specifications | **η = 0.630–0.719** | `results/E8.json` |
 | Hardware | One CPU core. No GPU anywhere. | — |
 
 The short version: **the accounting error dominates the strategic one at today's
 scale.** Fixing the published signal is worth far more than any mechanism, and
 the mechanism becomes necessary only three to ten times above current flexible
-demand.
+demand. That holds while the published marginal factor is accurate hour by
+hour. With 5% hourly error a static signal closes 57–67% of the gap in ERCOT
+and PJM and does worse than the equilibrium in CAISO (R1), and SHADE fed the
+same wrong factor does only slightly better (R1b).
 
 ---
 
@@ -164,7 +167,7 @@ load-responsive without anyone holding a schedule.
        alt="One round of SHADE: what stays inside the operator, the local quadratic program, secure aggregation, and the damped broadcast.">
 </p>
 
-<sub>Paper Figure S4, exported from the manuscript's own <code>.tex</code> by
+<sub>Supplementary figure, exported from the manuscript's own <code>.tex</code> by
 <code>scripts/export_figures.py</code>.</sub>
 
 Algorithm 1 in the paper's supplement gives the pseudocode; `src/gh/mech.py` is
@@ -186,7 +189,7 @@ the implementation.
 
 | | |
 |---|---|
-| Python | 3.9+ (developed and measured on 3.11.9) |
+| Python | 3.9+ (checked on 3.11) |
 | Runtime dependencies | `numpy`, `scipy` — nothing else |
 | Test runner | `pytest` (not a runtime dependency) |
 | Figure rebuilds only | `pdflatex` and `pdftocairo` on `PATH`; `Pillow` for `--web-only` |
@@ -215,9 +218,9 @@ pip install -r requirements.txt
 pip install pytest
 ```
 
-`requirements.txt` floats (`numpy>=1.24`, `scipy>=1.10`). The numbers in the
-paper were produced with **numpy 1.26.4 and scipy 1.17.1**; pin those to
-reproduce the published digits exactly.
+`requirements.txt` pins **numpy 1.26.2, scipy 1.11.4 and pytest 8.4.2**. With
+those versions on Python 3.11, `python tests/test_claims.py` reports
+57 agree, 0 disagree, 0 skipped.
 
 ---
 
@@ -267,7 +270,7 @@ Run each stage from the directory shown. Every script writes
 
 ```bash
 cd tests
-python test_solver.py             # QP primitive vs SLSQP and trust-constr
+python test_solver.py             # QP primitive: LP certificate, SLSQP, trust-constr
 python test_game.py               # 9 analytic oracles for the game layer
 python test_planner_reduction.py  # the planner denominator, vs SLSQP
 python test_theorems.py           # every theorem, re-derived and attacked
@@ -319,7 +322,7 @@ python V15_paired_tests.py        # paired Wilcoxon and Cohen's d over 60 pairs
 python V16_equivalence.py         # TOST equivalence, power, per-region split
 python V17_beta_identification.py # how much worse beta and kappa are than eta
 python V18_winter.py              # out of sample on EIA-930 2025 H1
-python V19_local_smoothness.py    # the two inequalities behind Theorem 4.3
+python V19_local_smoothness.py    # the two inequalities behind the PoA bound
 python V20_tightness.py           # how much of the PoA bound is reachable
 python V21_concentration.py       # the misreporting bound at real market share
 python V22_iv_identification.py   # instrumental-variables attempt at causality
@@ -334,6 +337,49 @@ python sync_standalone.py                 # standalone copy of Figure 2
 python export_figures.py                  # docs/figures/*.{pdf,svg,png}
 python export_figures.py --web-only       # re-crop the README rasters
 ```
+
+### Stage 6 — Robustness series (R0–R11)
+
+Each script takes optional region codes (`CISO ERCO PJM`, default all) and
+writes one JSON per region to `results/`. R0 must run first.
+
+```bash
+cd experiments
+python R0_profiles.py               # hourly profiles, all 20 E8 specifications
+python R1_static_misspecified.py    # static MEF signal when the MEF is wrong
+python R1b_signal_error_shade.py    # the same wrong signals fed to SHADE
+python R2_small_n.py                # main table and thresholds at n = 2..8
+python R3_table1_specs.py           # six specifications, tonnes, reported vs true
+python R5_convergence.py            # lagged vs commitment-damped SHADE, noise
+python R6_identity_attribution.py   # agents charged the realised average factor
+python R7_deferral_penalty.py       # deferral penalty lambda > 0
+python R8_exante_bound.py           # PoA bound with eta over all 24 hours
+python R10_learning_dynamics.py     # day-to-day adaptation rules
+python R11_measured_cliff.py        # curtailment cliff, CAISO headroom (data/README.md)
+python _probe_qp_fix.py             # which results the QP fix could change
+cd ../scripts
+python rerun_E10_section_C.py list | xargs -P 8 -L 1 python rerun_E10_section_C.py part
+python rerun_E10_section_C.py listAB | sed 's/^A /partA /; s/^B /partB /' | xargs -P 8 -L 1 python rerun_E10_section_C.py
+python rerun_E10_section_C.py merge # E10 sections A-C, relabel, R5 adversarial
+python rerun_R5_blocks.py list | xargs -P 5 -L 1 python rerun_R5_blocks.py part
+python rerun_R5_blocks.py merge     # R5 random and calibrated blocks
+python make_tables.py               # LaTeX tables from the R-series JSON
+```
+
+The `rerun_` scripts recompute E10 and R5 with the fixed QP solver, one run
+per process (E10 serially takes hours because of the n = 128 planner values).
+They are needed because a lagged run's stop round reacts to rounding-level
+changes in the best responses: the probe's sample flagged 12 of 93 E10
+instances, yet the full recompute changed 36 section C records (capacity tight
+seed 0 showed no difference in the sample and its stop round moved from 119
+to 87). Values moved by less than the 1e-6 the labels allow. Each merged file
+records the previous file and the stop rounds that changed.
+`rerun_E10_cases.py` and `rerun_R5_adversarial_cases.py` are the earlier,
+partial reruns, kept for the record.
+
+`make_tables.py` writes to `results/tables/` unless given another folder.
+R1, R1b, R3, R5 and R6 are the slow ones: tens of minutes to two hours per
+region (per block for R5) on one core. The others take minutes.
 
 ### Runtime budget
 
@@ -373,7 +419,7 @@ check. To see the printed detail for one of them, run it directly:
 
 ```bash
 cd tests
-python test_solver.py             # QP primitive vs SLSQP and trust-constr
+python test_solver.py             # QP primitive: LP certificate, SLSQP, trust-constr
 python test_game.py               # 9 analytic oracles for the game layer
 python test_planner_reduction.py  # the planner denominator, vs SLSQP
 python test_theorems.py           # every theorem, re-derived and attacked
@@ -382,13 +428,16 @@ python test_planner_uniqueness.py # y* unique, the profile is not
 python test_claims.py             # every headline number vs results/*.json
 ```
 
-Three claim manifests check every headline number in the paper against the JSON
+Four claim manifests check every headline number in the paper against the JSON
 that produced it:
 
 - `test_claims.py` — the main manifest.
-- `test_claims_revision.py` — the second review round, pinning each claim to the
-  JSON that produced it.
-- `test_claims_review3.py` — the third round: the shape of the E9 crossing
+- `test_claims_revision.py` — further claims, each pinned to the JSON that
+  produced it.
+- `test_claims_ijcai.py` — the statements drawn from the robustness series
+  R0–R10 (signs, orderings, distance to the planner). Each test skips until its
+  result file exists.
+- `test_claims_review3.py` — guards on the shape of the E9 crossing
   distribution, ε = 0 under exact aggregation, and that every "proof is in the
   supplement" pointer resolves.
 
@@ -436,12 +485,11 @@ the paper does not.
 |---|---|---|---|
 | `fig1_emission_factors` | Figure 1 | Measured average and marginal emission factors by hour of day for CAISO and PJM, with bootstrap bands. The marginal factor is close to flat while the published average moves by 2.6×. | `results/E1.json` |
 | `fig2_thresholds` | Figure 2 | (a) what a level-correct but load-independent factor leaves unclosed against flexible share, log-log, with the 5% crossings marked; (b) the strategic share of the gap, with bars spanning the crossings of the only 4 of 18 estimator specifications that reach the 25% criterion. | `results/E9.json` |
-| `fig3_shade_architecture` | Figure S4 | One round of SHADE: what stays inside the operator, the local QP, secure aggregation, and the damped broadcast. A diagram, not data. | — |
+| `fig3_shade_architecture` | supplement | One round of SHADE: what stays inside the operator, the local QP, secure aggregation, and the damped broadcast. A diagram, not data. | — |
 
 Each is emitted as `.pdf` (vector), `.svg`, `.png` (600 dpi) and `_web.png` — a
 pure crop of the PNG with the standalone class's blank margin removed, for
 rendering in this file.
-`shade_architecture.jpg` is the end-to-end overview at the top of this file.
 
 `make_threshold_figure.py --check` verifies Figure 2 against `results/E9.json`
 coordinate by coordinate, including that each bar in panel (b) spans a real pair
@@ -458,17 +506,20 @@ figure.**
 |---|---|---|
 | Fast QP vs SLSQP, 400 random instances | worst relative excess 8.2e-13 | `test_solver.py` |
 | **Staircase solver vs trust-constr**, spiky R + wide curvature, 120 instances + the pinned failing block | worst relative excess 5.8e-11 | `test_solver.py` |
-| **The staircase repair changes nothing on the synthetic instances** — 28,137 solves across E3's three regions, release step never fires | 0 changes | `experiments/_probe_release.py` |
+| QP at breakpoint ties (u = E, u = E/k) and near-linear costs (curvature × 1e-9), 600 instances + the pinned E10 block, LP first-order certificate | worst certificate below 1e-10 | `test_solver.py` |
+| **The QP fix changes no calibrated result**: 15,168 best-response calls from R7's λ = 0 rows replayed through the old routine; rows recomputed with the fix | 0 calls with a different cost, 6 with a schedule different by at most 1.0e-9 of E; rows agree with the stored ones to 9.4e-10 | `experiments/_probe_qp_fix.py` |
+| Which E10 runs the QP fix could change: up to 3,000 sampled calls per instance, all 93 instances | 12 flagged, all in section C. The sample misses changes, so all of E10 was recomputed: section C converges in 69 of 69 runs (was 53), sections A–B in 24 of 25 with γ ≤ 2/n | `experiments/_probe_qp_fix.py`, `scripts/rerun_E10_section_C.py` |
 | Exact planner vs SLSQP, 120 instances | worst relative gap 8.3e-7 | `test_planner_reduction.py` |
 | Aggregate relaxation is loose / tight as predicted | 116/120 loose, 1.1e-12 tight | `test_planner_reduction.py` |
 | Piecewise solver optimality, 300 instances | KKT violation 0.000e+00 | `test_cliff_solver.py` |
+| Measured-cliff cost, block minimiser and planner: table vs definition, block vs SLSQP, planner vs SLSQP on the full problem, Gauss-Seidel vs Jacobi | all agree; planner certificate at most 1e-8 | `test_measured_cliff.py` |
 
 ### Game and theorems
 
 | Check | Result | Where |
 |---|---|---|
 | Potential function is exact | 3.3e-13 | `test_theorems.py` T1 |
-| Lemma 1 holds as an identity in `x`, not only at an optimum | 1.5e-8 | `test_theorems.py` T2 |
+| The gap-decomposition lemma holds as an identity in `x`, not only at an optimum | 1.5e-8 | `test_theorems.py` T2 |
 | PoA bound violations, 250 random instances | 0 (worst 55.1% of the bound) | `test_theorems.py` T3 |
 | Generalised bound under a piecewise response, 150 instances | 0 violations | `test_theorems.py` T4 |
 | Interior signal noise: exponent in σ | 2.000 | `test_theorems.py` T5 |
@@ -483,8 +534,8 @@ figure.**
 | Check | Result | Where |
 |---|---|---|
 | Every headline number vs the JSON that produced it | 57 agree, 0 disagree | `test_claims.py` |
-| SHADE adversarial sweep: n ∈ [1,128], β over 13 orders, capacity at the feasibility edge | 0 divergences of 23 | `E10_convergence.py` |
-| ε-Nash bound of Theorem 4 checked as an inequality | 0/15 violations | `E10_convergence.py` |
+| SHADE adversarial sweep: n ∈ [1,128], β over 13 orders, capacity at the feasibility edge | 0 divergences in 23 cases (69 runs); all 69 converge (about 11n rounds, up to 1,462 at n = 128) | `E10_convergence.py` |
+| ε-Nash bound of the convergence theorem checked as an inequality | 0/15 violations | `E10_convergence.py` |
 | 12 random initialisations agree on the aggregate y* | 1.3e-13 relative | `E10_convergence.py` |
 | Azure trace parse vs Microsoft's published lifetime CDF | 64.0% vs 63.6% of VMs ≤ 1 h | `derive_azure_workload.py` |
 
@@ -496,7 +547,7 @@ Full claim-to-script-to-test traceability is in
 ## Implementation notes
 
 <details>
-<summary><b>The solver</b> — one primitive, and the release step that had to be added</summary>
+<summary><b>The solver</b> — one primitive, solved exactly, and the two faults the tests now carry</summary>
 
 Every equilibrium concept reduces to one primitive: minimise a separable convex
 quadratic over
@@ -508,31 +559,39 @@ X_i = { x >= 0 : sum_t x_t = E_i,  x_t <= u_t,  sum_{tau<=t} x_tau >= R_t }
 the feasible schedules for one operator's deferrable work under a power envelope
 and a cumulative deadline staircase.
 
-Without the staircase it is solved exactly and without iteration: stationarity
-makes the aggregate a monotone piecewise-linear function of the equality
-multiplier, so we sort the `2T` breakpoints, accumulate slope and intercept, and
-solve one linear equation — `O(T log T)`, exact to machine precision.
+Without the staircase it is solved without iteration: stationarity makes the
+aggregate a monotone piecewise-linear function of the equality multiplier, so we
+sort the `2T` breakpoints, accumulate slope and intercept, and solve one linear
+equation, `O(T log T)`. If the multiplier lands on a stretch where every slot
+sits at a bound (an envelope equal to `E`, or one that divides `E`), the
+equation is solved on the last segment before that stretch with positive slope.
 
-With the staircase it is an **active-set method over the prefix constraints**.
-We force the most-violated prefix to equality, re-solve, and — the part that
-matters — then test each forced constraint for **release**, dropping any whose
-removal keeps feasibility and lowers the objective.
+With the staircase it is a decomposition. Water-fill what remains. If a prefix
+constraint is violated, find for each violated prefix the lowest water level at
+which that prefix alone carries its requirement, fill the prefix with the
+highest such level at that level, fix its energy, and repeat on the slots after
+it. The KKT conditions of the nested problem (levels non-increasing in time,
+falling only across tight prefixes) hold at the result, so it is the optimum.
+The argument is in the docstring of `gh.core.solve_sep_qp`.
 
-The release test is what makes the method correct on heterogeneous instances.
-Forcing the most-violated prefix and recursing without reconsidering is sound
-for a single constraint and unsound for a chain: forcing prefix `k` to carry
-*exactly* `R_k` also forbids it from carrying more, and when the curvature `c_t`
-varies enough across slots to move where the relaxation puts its mass, the
-optimum wants more there. The trace-derived feasible sets of `E11` — envelopes
-read off measured peak concurrency, staircases from a short deferral horizon
-against a bursty arrival profile — are exactly that case.
+Two earlier versions were wrong, and `tests/test_solver.py` pins both failures.
 
-`tests/test_solver.py` pins a block from that family
-(`tests/staircase_regression_block.npz`) and samples around it, checked against
-`scipy.optimize.trust-constr` rather than SLSQP: SLSQP reports `success=False`
-on these sets and returns whatever point it reached, so agreement with it is not
-evidence. Flat-envelope, smooth-staircase instances never exercise the release
-path, so the regression block is the test that matters.
+* The first forced violated prefixes to equality and never released them.
+  E11's trace-derived feasible sets exposed it
+  (`tests/staircase_regression_block.npz`, 1.5% above the block optimum).
+* The second added a release step, but released a prefix only when the release
+  alone stayed feasible, and its water-filling picked a wrong segment at
+  breakpoint ties. E10's capacity and near-linear cases exposed it
+  (`tests/waterfill_tie_block.npz`, 55% above the block optimum).
+  `experiments/_probe_qp_fix.py` replays recorded best-response calls through
+  the old routine: no calibrated value changed. Stop rounds can, so all of
+  E10 and R5's convergence blocks were recomputed (see above).
+
+The tests certify the routine with an LP first-order bound solved by HiGHS, an
+independent solver, on 600 tie and near-linear instances and 200 older ones,
+and compare it with `scipy.optimize.trust-constr` and SLSQP. SLSQP alone is not
+evidence: it reports `success=False` on these sets and returns whatever point
+it reached.
 
 </details>
 
@@ -571,28 +630,6 @@ relaxation is loose on heterogeneous instances and tight on homogeneous ones.
 | `export_figures.py` fails | `pdflatex` or `pdftocairo` not on `PATH` | Install TeX Live or MiKTeX, or skip it — no numeric result depends on it |
 | `--web-only` fails | Pillow missing | `pip install Pillow` |
 | A ratio below 1.0 appears | The planner denominator is not the true minimum for that instance | See [Implementation notes](#implementation-notes) |
-
----
-
-## Citation
-
-```bibtex
-@inproceedings{greenhour,
-  title     = {When Every Agent Chases the Same Green Hour: Equilibrium
-               Inefficiency and Mechanism Design for Competing Carbon-Aware
-               Datacenter Schedulers},
-  booktitle = {Proceedings of the International Conference on Autonomous Agents
-               and Multiagent Systems (AAMAS)},
-  year      = {2027}
-}
-```
-
-Plain text:
-
-> When Every Agent Chases the Same Green Hour: Equilibrium Inefficiency and
-> Mechanism Design for Competing Carbon-Aware Datacenter Schedulers.
-> *Proceedings of the International Conference on Autonomous Agents and
-> Multiagent Systems (AAMAS)*, 2027.
 
 ---
 

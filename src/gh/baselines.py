@@ -1,6 +1,6 @@
 """Baselines.
 
-Beyond the seven in the paper this adds the two that REVIEW.md X1/X2 argue are
+Beyond the seven in the paper this adds two baselines that are
 essential:
 
   B0  naive       one-shot best response to the PUBLISHED forecast, with no
@@ -11,8 +11,8 @@ essential:
   B8b mef_resp    agents charged the responsive marginal factor m_t + 2 b_t y_t,
                   i.e. the fix the paper's own discussion recommends.
 
-MARL (the paper's B4) is not here: it needs GPU training and is on the user's
-side of the plan.
+MARL (the paper's B4) is not here: it needs GPU training and is
+reported as absent.
 """
 
 from __future__ import annotations

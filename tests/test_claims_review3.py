@@ -1,21 +1,20 @@
-"""Guards for the three Critical findings of PEER_REVIEW_2026-09-13.md.
+"""Guards for three claims that are easy to get wrong.
 
-Each one was a claim the manuscript made that the artifact did not support.
-These tests pin the repair so the specific failure cannot silently return.
+Each test pins a claim to the artifact so that a wrong version cannot silently
+return.
 
-  C1  Theorem 5.2's epsilon-Nash bound carried a market-power term
+  C1  Theorem 5.2's epsilon-Nash bound must not carry a market-power term
       2*beta*rho*E^2.  Under exact aggregation the Shade fixed point minimises
       C, which is an exact potential for the corrected game, so it is an EXACT
       Nash equilibrium of that game and epsilon = 0.  E10 part D measures
       exactly this and reports 0 or ~1e-11.  The market-share term belongs to
       the misreporting proposition, which is a statement about incentives.
 
-  C2  Proposition S1 (the two-slot n>=4 window) and Theorem 5.2 were stated
-      with no proof anywhere in the submission, and the body pointed at a
-      supplement section that did not exist.
+  C2  Proposition S1 (the two-slot n>=4 window) and Theorem 5.2 need full
+      proofs, and every pointer from the body to the supplement must resolve.
 
-  C3  Section 7.3 and Figure 2 quoted 1.72% / 8.22% as "the" strategic
-      threshold.  Those are medians over ONLY the 6 of 18 cells that cross,
+  C3  1.72% / 8.22% are not "the" strategic threshold.  They are medians
+      over ONLY the 6 of 18 cells that cross,
       drawn from two disjoint clusters, and they land in the gap between the
       clusters.  The censored fact is what the paper may state.
 """
@@ -23,8 +22,42 @@ import json
 import os
 import re
 
-PAPER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
-RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
+import pytest
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+RES = os.path.join(_HERE, "..", "results")
+
+
+def _find_paper():
+    """Directory holding main.tex, or None when the manuscript is not checked out.
+
+    The sources sit in SUBMISSION/ beside the artifact, not at the project root,
+    so a fixed "../.." pointed at a directory with no main.tex in it. Searching
+    the plausible roots keeps this working whether the artifact is nested under
+    the paper or released on its own.
+    """
+    root = os.path.abspath(os.path.join(_HERE, "..", ".."))
+    for cand in (os.path.join(root, "SUBMISSION"), root,
+                 os.path.abspath(os.path.join(_HERE, ".."))):
+        if os.path.isfile(os.path.join(cand, "main.tex")):
+            return cand
+    return None
+
+
+PAPER = _find_paper()
+
+#: The manuscript used to be split into fragments; it is now two files.  A
+#: request for a fragment reads whichever consolidated file absorbed it.
+_MERGED = {
+    "sec_results.tex": "main.tex",
+    "sec_disc.tex": "main.tex",
+    "fig_threshold.tex": "main.tex",
+    "tab_main.tex": "main.tex",
+    "supp_proofs.tex": "supplementary.tex",
+    "supp_identification.tex": "supplementary.tex",
+    "supp_tables.tex": "supplementary.tex",
+    "supp_ai.tex": "supplementary.tex",
+}
 
 
 def _read(fn, _depth=0):
@@ -36,7 +69,16 @@ def _read(fn, _depth=0):
     proposition is in supp_proofs.tex, and looking for it in supplementary.tex
     reported it "gone".
     """
-    path = os.path.join(PAPER, fn if fn.endswith(".tex") else fn + ".tex")
+    if PAPER is None:
+        pytest.skip("manuscript sources not next to the artifact")
+    name = fn if fn.endswith(".tex") else fn + ".tex"
+    path = os.path.join(PAPER, name)
+    if not os.path.isfile(path) and name in _MERGED:
+        path = os.path.join(PAPER, _MERGED[name])
+    if not os.path.isfile(path):
+        if _depth:
+            raise OSError(path)          # an \input that is inlined already
+        pytest.skip("%s not next to the artifact" % name)
     with open(path, encoding="utf-8", errors="replace") as f:
         txt = f.read()
     if _depth < 3:
@@ -155,8 +197,7 @@ def test_section_4_1_ratios_are_labelled_as_single_seed():
     differs at three decimals (1.074 vs 1.070), so wherever the four ratios are
     quoted, the basis must be stated beside them.
 
-    They moved to the supplement when the architecture figure went into the body
-    and the eight-page budget had to be repaid; the invariant is unchanged."""
+    They are quoted in the supplement; the invariant holds wherever they are."""
     t = _read("supp_proofs.tex")
     i = t.find("1.084")
     assert i > 0, "the four decomposition ratios have gone"

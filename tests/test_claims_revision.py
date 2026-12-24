@@ -1,8 +1,7 @@
-"""Claims added in the AAMAS revision, pinned against the files that produced them.
+"""Further claims, pinned against the files that produced them.
 
-Same manifest discipline as test_claims.py, for the numbers the revision added:
-the propagated thresholds the earlier draft reported only half of, the
-identification audit of beta and kappa, the out-of-sample winter arm, the
+Same manifest discipline as test_claims.py, for these numbers: the propagated
+thresholds, the identification audit of beta and kappa, the out-of-sample winter arm, the
 local-smoothness step that replaced the series-parallel reduction, and the
 epsilon-Nash bound at realistic market concentration.
 

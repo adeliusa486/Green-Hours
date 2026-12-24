@@ -1,4 +1,4 @@
-"""V1 -- REVIEW.md B1: the published emissions model caps eta at 1/2.
+"""V1 -- the published emissions model caps eta at 1/2.
 
 This experiment needs no simulation.  It is arithmetic on the model as written
 plus the draft's own Table 1, and it is the cheapest way to see that the two

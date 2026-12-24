@@ -1,8 +1,10 @@
 """Validate the fast separable-QP primitive against a general-purpose solver.
 
 The whole experiment programme rests on solve_sep_qp being exact, so it is
-checked against scipy SLSQP on random instances that exercise the deadline
-staircase, saturated envelopes, and near-infeasible corners.
+checked against scipy SLSQP and trust-constr on random instances that
+exercise the deadline staircase, saturated envelopes, and near-infeasible
+corners, and certified with an LP first-order bound (lp_certificate) on
+envelopes that put the water level on a breakpoint and on near-linear costs.
 """
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
@@ -143,6 +145,102 @@ def test_staircase_regression():
                     / max(1.0, abs(ref)))
     assert worst < 1e-7, f"spiky family: worst relative excess {worst:.3e}"
     return worst
+
+
+def lp_certificate(q, c, X: Feasible, x):
+    """C(x) - C* <= g.(x - s) for a convex C, where g = q + 2 c x and s
+    minimises g.s over X.  The LP is solved by HiGHS, so this certifies the
+    QP solution with an independent solver and needs no reference QP (the
+    SLSQP and trust-constr references above can stop early)."""
+    g = q + 2 * c * x
+    s = solve_sep_lp(g, X)
+    return float(g @ (x - s)) / max(1.0, float(np.abs(g).max() * X.E))
+
+
+def tie_instance(rng, kind):
+    """Envelopes that put the water level exactly on a breakpoint, and
+    near-linear costs.
+
+    u=E    one slot can hold all the energy (E10's 'capacity loose');
+    u=E/k  k full slots carry exactly E (E10's 'capacity tight', k = 20);
+    tiny-c curvature 1e-9 times the usual, far below the price spread
+           (E10's 'beta scale 1e-9').
+    A third of the cases have no staircase; the rest have a stepped one with
+    flat pieces, which makes blocks with every slot at a bound possible.
+    """
+    T = int(rng.integers(6, 25))
+    E = float(rng.uniform(0.05, 10))
+    if kind == "u=E":
+        u = np.full(T, E)
+    elif kind == "u=E/k":
+        u = np.full(T, E / int(rng.integers(1, min(T, 20) + 1)))
+    else:
+        u = E * rng.uniform(0.05, 0.9, T)
+        if u.sum() < E:
+            u = u * (1.05 * E / u.sum())
+    c = (1e-9 if kind == "tiny-c" else 1.0) * 10.0 ** rng.uniform(-2, 1, T)
+    q = rng.normal(300, 100, T)
+    R = None
+    if rng.uniform() < 2 / 3:
+        R = np.zeros(T)
+        for _ in range(int(rng.integers(1, 5))):
+            R[int(rng.integers(0, T)):] += rng.uniform(0, 0.5) * E
+        R = np.minimum(np.maximum.accumulate(
+            np.minimum(R, np.cumsum(u) * 0.999)), E)
+    return q, c, Feasible(E=E, u=u, R=R)
+
+
+def test_breakpoint_ties_and_near_linear_costs():
+    """The water-filling error that E10's 'capacity loose' instance exposed.
+
+    With u_t = E the optimum fills one slot exactly, so the water level sits
+    on a breakpoint followed by a flat stretch of S(nu).  The old routine then
+    solved on the wrong segment and spread the energy almost evenly: the
+    pinned block below came out at 18.347 against an optimum of 11.874 (55%
+    above).  On 300 cases per family the old routine was wrong in 31 (u=E),
+    13 (u=E/k) and 292 (tiny-c), with certificates up to 1.07, 0.65 and 3e-4.
+    None of the families sampled before generated u_t >= E, an envelope that
+    divides E, or near-linear costs.
+    """
+    p = os.path.join(os.path.dirname(__file__), "waterfill_tie_block.npz")
+    if os.path.exists(p):
+        d = np.load(p)
+        X = Feasible(E=float(d["E"]), u=d["u"], R=d["R"])
+        q, c = d["q"], d["c"]
+        x = solve_sep_qp(q, c, X)
+        assert X.check(x, tol=1e-9)
+        assert lp_certificate(q, c, X, x) < 1e-12
+        assert abs(float(q @ x + c @ (x * x)) - 11.874121393544) < 1e-6
+
+    rng = np.random.default_rng(2027)
+    for kind in ("u=E", "u=E/k", "tiny-c"):
+        worst = 0.0
+        for _ in range(200):
+            q, c, X = tie_instance(rng, kind)
+            x = solve_sep_qp(q, c, X)
+            assert X.check(x, tol=1e-8), f"{kind}: infeasible point"
+            worst = max(worst, lp_certificate(q, c, X, x))
+        assert worst < 1e-10, f"{kind}: worst certificate {worst:.3e}"
+
+
+def test_certificate_on_the_older_families():
+    """The decomposition in solve_sep_qp, certified on the families that the
+    SLSQP and trust-constr comparisons use."""
+    rng = np.random.default_rng(13)
+    worst = 0.0
+    for k in range(200):
+        if k % 2:
+            q, c, X = spiky_instance(rng)
+        else:
+            q, c, X = random_instance(rng, T=int(rng.integers(4, 20)),
+                                      with_stair=(k % 3 != 0))
+        try:
+            x = solve_sep_qp(q, c, X)
+        except ValueError:
+            continue
+        assert X.check(x, tol=1e-8)
+        worst = max(worst, lp_certificate(q, c, X, x))
+    assert worst < 1e-10, f"worst certificate {worst:.3e}"
 
 
 def main():

@@ -8,45 +8,53 @@
       "n": 2,
       "gamma": 0.05,
       "status": "CONVERGED",
-      "rounds": 424,
-      "ratio": 0.9999999999999275,
-      "rate_obs": 0.9499999925513692,
+      "rounds": 417,
+      "ratio": 1.000000000000006,
+      "rate_obs": 0.949999991475571,
       "rate_one_minus_gamma": 0.95,
       "rate_interior_pred": 0.9746794344808963,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 2,
       "gamma": 1.0,
       "status": "CONVERGED",
-      "rounds": 7,
+      "rounds": 6,
       "ratio": 1.0,
       "rate_obs": null,
       "rate_one_minus_gamma": 0.0,
       "rate_interior_pred": 1.0,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 2,
       "gamma": 1.0,
       "status": "CONVERGED",
-      "rounds": 7,
+      "rounds": 6,
       "ratio": 1.0,
       "rate_obs": null,
       "rate_one_minus_gamma": 0.0,
       "rate_interior_pred": 1.0,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 2,
       "gamma": 0.5,
       "status": "CONVERGED",
       "rounds": 39,
-      "ratio": 0.9999999999998959,
+      "ratio": 0.9999999999999999,
       "rate_obs": 0.5000000170666304,
       "rate_one_minus_gamma": 0.5,
       "rate_interior_pred": 0.7071067811865476,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 2,
@@ -57,678 +65,802 @@
       "rate_obs": 0.10001102797159511,
       "rate_one_minus_gamma": 0.09999999999999998,
       "rate_interior_pred": 0.5000000000000004,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 2,
       "gamma": 1.0,
       "status": "CONVERGED",
-      "rounds": 7,
+      "rounds": 6,
       "ratio": 1.0,
       "rate_obs": null,
       "rate_one_minus_gamma": 0.0,
       "rate_interior_pred": 1.0,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 2,
       "gamma": 1.3,
       "status": "CONVERGED",
       "rounds": 26,
-      "ratio": 1.0000000000000318,
+      "ratio": 0.9999999999999968,
       "rate_obs": 0.29999851179306386,
       "rate_one_minus_gamma": 0.30000000000000004,
       "rate_interior_pred": 2.0465856099730657,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 2,
       "gamma": 1.7,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 0.9999999999999275,
-      "rate_obs": null,
+      "rounds": 75,
+      "ratio": 0.9999999999999999,
+      "rate_obs": 0.7000001360032312,
       "rate_one_minus_gamma": 0.7,
       "rate_interior_pred": 3.311391495380853,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 2,
       "gamma": 1.95,
       "status": "CONVERGED",
-      "rounds": 531,
-      "ratio": 0.9999999999999275,
-      "rate_obs": 0.9499932837275057,
+      "rounds": 489,
+      "ratio": 0.9999999999999967,
+      "rate_obs": 0.9500000120502998,
       "rate_one_minus_gamma": 0.95,
       "rate_interior_pred": 4.0826897367323225,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 2,
       "gamma": 2.05,
-      "status": "CONVERGED",
+      "status": "CAP_NEAR_OPT",
       "rounds": 4000,
-      "ratio": 0.9999999999998959,
+      "ratio": 0.9999999999999999,
       "rate_obs": 1.0,
       "rate_one_minus_gamma": 1.0499999999999998,
       "rate_interior_pred": 4.389222331583548,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 2,
       "gamma": 2.5,
-      "status": "CONVERGED",
+      "status": "CAP_NEAR_OPT",
       "rounds": 4000,
-      "ratio": 0.9999999999998999,
+      "ratio": 0.9999999999999967,
       "rate_obs": 1.0,
       "rate_one_minus_gamma": 1.5,
       "rate_interior_pred": 5.760398644698074,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 4,
       "gamma": 0.05,
       "status": "CONVERGED",
-      "rounds": 508,
-      "ratio": 1.0000000000002327,
-      "rate_obs": 0.9500006573155647,
+      "rounds": 417,
+      "ratio": 1.0,
+      "rate_obs": 0.9500000246044017,
       "rate_one_minus_gamma": 0.95,
       "rate_interior_pred": 0.9746794344808963,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 4,
       "gamma": 0.5,
       "status": "CONVERGED",
-      "rounds": 45,
-      "ratio": 1.000000000000145,
-      "rate_obs": 0.4999927474561608,
+      "rounds": 39,
+      "ratio": 1.0,
+      "rate_obs": 0.4999999549235425,
       "rate_one_minus_gamma": 0.5,
       "rate_interior_pred": 0.7071067811865476,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 4,
       "gamma": 0.6666666666666666,
       "status": "CONVERGED",
-      "rounds": 32,
-      "ratio": 1.000000000000411,
-      "rate_obs": 0.3333177854404896,
+      "rounds": 27,
+      "ratio": 0.9999999999999994,
+      "rate_obs": 0.3333329120790232,
       "rate_one_minus_gamma": 0.33333333333333337,
       "rate_interior_pred": 0.9999999999999996,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 4,
       "gamma": 0.5,
       "status": "CONVERGED",
-      "rounds": 45,
-      "ratio": 1.000000000000145,
-      "rate_obs": 0.4999927474561608,
+      "rounds": 39,
+      "ratio": 1.0,
+      "rate_obs": 0.4999999549235425,
       "rate_one_minus_gamma": 0.5,
       "rate_interior_pred": 0.7071067811865476,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 4,
       "gamma": 0.9,
       "status": "CONVERGED",
-      "rounds": 20,
-      "ratio": 1.000000000000145,
+      "rounds": 16,
+      "ratio": 1.0,
       "rate_obs": 0.10002373511669474,
       "rate_one_minus_gamma": 0.09999999999999998,
       "rate_interior_pred": 2.4593386622447824,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 4,
       "gamma": 1.0,
       "status": "CONVERGED",
-      "rounds": 7,
-      "ratio": 1.0000000000000346,
+      "rounds": 6,
+      "ratio": 1.0,
       "rate_obs": null,
       "rate_one_minus_gamma": 0.0,
       "rate_interior_pred": 3.0,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 4,
       "gamma": 1.3,
       "status": "CONVERGED",
-      "rounds": 31,
-      "ratio": 1.0,
-      "rate_obs": 0.29997498088853886,
+      "rounds": 26,
+      "ratio": 0.9999999999999906,
+      "rate_obs": 0.29999954692752034,
       "rate_one_minus_gamma": 0.30000000000000004,
       "rate_interior_pred": 4.565707235381883,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 4,
       "gamma": 1.7,
       "status": "CONVERGED",
-      "rounds": 80,
-      "ratio": 0.9999999999999669,
-      "rate_obs": 0.7000006568693609,
+      "rounds": 75,
+      "ratio": 1.0000000000000102,
+      "rate_obs": 0.7000000268278391,
       "rate_one_minus_gamma": 0.7,
       "rate_interior_pred": 6.605964838909967,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 4,
       "gamma": 1.95,
       "status": "CONVERGED",
-      "rounds": 1592,
-      "ratio": 1.000000000000137,
-      "rate_obs": null,
+      "rounds": 488,
+      "ratio": 0.9999999999999919,
+      "rate_obs": 0.9499999939791638,
       "rate_one_minus_gamma": 0.95,
       "rate_interior_pred": 7.870700814625639,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 4,
       "gamma": 2.05,
-      "status": "CONVERGED",
+      "status": "CAP_NEAR_OPT",
       "rounds": 4000,
-      "ratio": 1.0000000000003175,
+      "ratio": 0.9999999999999878,
       "rate_obs": 1.0,
       "rate_one_minus_gamma": 1.0499999999999998,
       "rate_interior_pred": 8.37536763115851,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 4,
       "gamma": 2.5,
-      "status": "CONVERGED",
+      "status": "CAP_NEAR_OPT",
       "rounds": 4000,
-      "ratio": 1.0000000000002125,
+      "ratio": 0.9999999999999776,
       "rate_obs": 1.0,
       "rate_one_minus_gamma": 1.5,
       "rate_interior_pred": 10.640964663211957,
-      "interior_fraction": 0.125
+      "interior_fraction": 0.125,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 8,
       "gamma": 0.05,
       "status": "CONVERGED",
-      "rounds": 523,
-      "ratio": 0.999999999999793,
-      "rate_obs": 0.9500064140770075,
+      "rounds": 416,
+      "ratio": 1.0000000000000182,
+      "rate_obs": 0.9500000063483944,
       "rate_one_minus_gamma": 0.95,
       "rate_interior_pred": 0.9746794344808963,
-      "interior_fraction": 0.16145833333333334
+      "interior_fraction": 0.16145833333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 8,
       "gamma": 0.25,
       "status": "CONVERGED",
-      "rounds": 102,
-      "ratio": 1.0000000000000984,
-      "rate_obs": 0.7500023426138158,
+      "rounds": 84,
+      "ratio": 1.0000000000000004,
+      "rate_obs": 0.7500000123942606,
       "rate_one_minus_gamma": 0.75,
       "rate_interior_pred": 0.8660254037844386,
-      "interior_fraction": 0.16145833333333334
+      "interior_fraction": 0.16145833333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 8,
       "gamma": 0.4,
       "status": "CONVERGED",
-      "rounds": 62,
-      "ratio": 1.0,
-      "rate_obs": 0.5999989797085858,
+      "rounds": 51,
+      "ratio": 1.0000000000000004,
+      "rate_obs": 0.6000000635482778,
       "rate_one_minus_gamma": 0.6,
       "rate_interior_pred": 1.0000000000000004,
-      "interior_fraction": 0.16145833333333334
+      "interior_fraction": 0.16145833333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 8,
       "gamma": 0.5,
       "status": "CONVERGED",
-      "rounds": 46,
-      "ratio": 1.0000000000000622,
-      "rate_obs": 0.5000073183507882,
+      "rounds": 39,
+      "ratio": 1.0000000000000264,
+      "rate_obs": 0.5001453484953814,
       "rate_one_minus_gamma": 0.5,
       "rate_interior_pred": 2.2807764064044154,
-      "interior_fraction": 0.16145833333333334
+      "interior_fraction": 0.16145833333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 8,
       "gamma": 0.9,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 1.0000000000000622,
-      "rate_obs": null,
+      "rounds": 16,
+      "ratio": 1.0,
+      "rate_obs": 0.10010195611308186,
       "rate_one_minus_gamma": 0.09999999999999998,
       "rate_interior_pred": 6.083562262423502,
-      "interior_fraction": 0.16145833333333334
+      "interior_fraction": 0.16145833333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 8,
       "gamma": 1.0,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 1.0000000000000622,
+      "rounds": 6,
+      "ratio": 1.0,
       "rate_obs": null,
       "rate_one_minus_gamma": 0.0,
       "rate_interior_pred": 7.0,
-      "interior_fraction": 0.16145833333333334
+      "interior_fraction": 0.16145833333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 8,
       "gamma": 1.3,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 1.0000000000001004,
-      "rate_obs": null,
+      "rounds": 26,
+      "ratio": 1.0000000000000135,
+      "rate_obs": 0.30007217394692426,
       "rate_one_minus_gamma": 0.30000000000000004,
       "rate_interior_pred": 9.73082984747471,
-      "interior_fraction": 0.16145833333333334
+      "interior_fraction": 0.16145833333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 8,
       "gamma": 1.7,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 0.9999999999998725,
-      "rate_obs": null,
+      "rounds": 74,
+      "ratio": 1.0000000000000036,
+      "rate_obs": 0.7000001314694947,
       "rate_one_minus_gamma": 0.7,
       "rate_interior_pred": 13.352424934305493,
-      "interior_fraction": 0.16145833333333334
+      "interior_fraction": 0.16145833333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 8,
       "gamma": 1.95,
       "status": "CONVERGED",
-      "rounds": 500,
-      "ratio": 0.9999999999996821,
-      "rate_obs": 0.9500000820932653,
+      "rounds": 488,
+      "ratio": 0.9999999999999926,
+      "rate_obs": 0.9499997842244402,
       "rate_one_minus_gamma": 0.95,
       "rate_interior_pred": 15.610855090543726,
-      "interior_fraction": 0.16145833333333334
+      "interior_fraction": 0.16145833333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 8,
       "gamma": 2.05,
-      "status": "CONVERGED",
+      "status": "CAP_NEAR_OPT",
       "rounds": 4000,
-      "ratio": 0.999999999999855,
+      "ratio": 0.9999999999999895,
       "rate_obs": 1.0,
       "rate_one_minus_gamma": 1.0499999999999998,
       "rate_interior_pred": 16.513584016585703,
-      "interior_fraction": 0.16145833333333334
+      "interior_fraction": 0.16145833333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 8,
       "gamma": 2.5,
-      "status": "CONVERGED",
+      "status": "CAP_NEAR_OPT",
       "rounds": 4000,
-      "ratio": 0.9999999999998933,
+      "ratio": 1.0000000000000138,
       "rate_obs": 1.0,
       "rate_one_minus_gamma": 1.5,
       "rate_interior_pred": 20.57291141103129,
-      "interior_fraction": 0.16145833333333334
+      "interior_fraction": 0.16145833333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 16,
       "gamma": 0.05,
       "status": "CONVERGED",
-      "rounds": 470,
-      "ratio": 0.9999999999999712,
-      "rate_obs": 0.950000034623862,
+      "rounds": 416,
+      "ratio": 1.0000000000000202,
+      "rate_obs": 0.9500000116857147,
       "rate_one_minus_gamma": 0.95,
       "rate_interior_pred": 0.9746794344808963,
-      "interior_fraction": 0.09635416666666667
+      "interior_fraction": 0.09635416666666667,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 16,
       "gamma": 0.125,
       "status": "CONVERGED",
-      "rounds": 265,
-      "ratio": 1.0000000000000064,
-      "rate_obs": 0.8754588543222325,
+      "rounds": 170,
+      "ratio": 1.0000000000000018,
+      "rate_obs": 0.8750000046872204,
       "rate_one_minus_gamma": 0.875,
       "rate_interior_pred": 0.9354143466934853,
-      "interior_fraction": 0.09635416666666667
+      "interior_fraction": 0.09635416666666667,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 16,
       "gamma": 0.2222222222222222,
       "status": "CONVERGED",
-      "rounds": 132,
-      "ratio": 1.0000000000000064,
-      "rate_obs": 0.7778491098571687,
+      "rounds": 95,
+      "ratio": 1.0000000000000049,
+      "rate_obs": 0.7777778046417234,
       "rate_one_minus_gamma": 0.7777777777777778,
       "rate_interior_pred": 0.9999999999999997,
-      "interior_fraction": 0.09635416666666667
+      "interior_fraction": 0.09635416666666667,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 16,
       "gamma": 0.5,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 0.9999999999998442,
-      "rate_obs": null,
+      "rounds": 39,
+      "ratio": 1.0000000000000566,
+      "rate_obs": 0.49999985077172365,
       "rate_one_minus_gamma": 0.5,
       "rate_interior_pred": 6.4221443851123805,
-      "interior_fraction": 0.09635416666666667
+      "interior_fraction": 0.09635416666666667,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 16,
       "gamma": 0.9,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 0.9999999999999255,
-      "rate_obs": null,
+      "rounds": 16,
+      "ratio": 0.9999999999999973,
+      "rate_obs": 0.1000168637408429,
       "rate_one_minus_gamma": 0.09999999999999998,
       "rate_interior_pred": 13.292476947645358,
-      "interior_fraction": 0.09635416666666667
+      "interior_fraction": 0.09635416666666667,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 16,
       "gamma": 1.0,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 1.0000000000000544,
+      "rounds": 6,
+      "ratio": 0.9999999999999973,
       "rate_obs": null,
       "rate_one_minus_gamma": 0.0,
       "rate_interior_pred": 15.0,
-      "interior_fraction": 0.09635416666666667
+      "interior_fraction": 0.09635416666666667,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 16,
       "gamma": 1.3,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 0.9999999999999145,
-      "rate_obs": null,
+      "rounds": 26,
+      "ratio": 0.9999999999999913,
+      "rate_obs": 0.30000111925476847,
       "rate_one_minus_gamma": 0.30000000000000004,
       "rate_interior_pred": 20.114914306639676,
-      "interior_fraction": 0.09635416666666667
+      "interior_fraction": 0.09635416666666667,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 16,
       "gamma": 1.7,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 0.9999999999999344,
-      "rate_obs": null,
+      "rounds": 74,
+      "ratio": 1.0000000000000002,
+      "rate_obs": 0.7000001883079129,
       "rate_one_minus_gamma": 0.7,
       "rate_interior_pred": 26.925997180171862,
-      "interior_fraction": 0.09635416666666667
+      "interior_fraction": 0.09635416666666667,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 16,
       "gamma": 1.95,
       "status": "CONVERGED",
-      "rounds": 570,
-      "ratio": 0.9999999999999212,
-      "rate_obs": 0.9500303165654569,
+      "rounds": 487,
+      "ratio": 1.0000000000000004,
+      "rate_obs": 0.9499999621619175,
       "rate_one_minus_gamma": 0.95,
       "rate_interior_pred": 31.18046779177093,
-      "interior_fraction": 0.09635416666666667
+      "interior_fraction": 0.09635416666666667,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 16,
       "gamma": 2.05,
-      "status": "CONVERGED",
+      "status": "CAP_NEAR_OPT",
       "rounds": 4000,
-      "ratio": 0.9999999999997283,
+      "ratio": 1.0000000000000213,
       "rate_obs": 1.0,
       "rate_one_minus_gamma": 1.0499999999999998,
       "rate_interior_pred": 32.881932429830286,
-      "interior_fraction": 0.09635416666666667
+      "interior_fraction": 0.09635416666666667,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 16,
       "gamma": 2.5,
-      "status": "CONVERGED",
+      "status": "CAP_NEAR_OPT",
       "rounds": 4000,
-      "ratio": 0.9999999999998457,
+      "ratio": 1.0000000000000293,
       "rate_obs": 1.0,
       "rate_one_minus_gamma": 1.5,
       "rate_interior_pred": 40.53700322866835,
-      "interior_fraction": 0.09635416666666667
+      "interior_fraction": 0.09635416666666667,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 32,
       "gamma": 0.05,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 0.9999999999998274,
-      "rate_obs": 0.993989269431919,
+      "rounds": 418,
+      "ratio": 0.9999999999999707,
+      "rate_obs": 0.9500002385833848,
       "rate_one_minus_gamma": 0.95,
       "rate_interior_pred": 0.9746794344808963,
-      "interior_fraction": 0.14583333333333334
+      "interior_fraction": 0.14583333333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 32,
       "gamma": 0.0625,
       "status": "CONVERGED",
-      "rounds": 516,
-      "ratio": 0.9999999999995652,
-      "rate_obs": 0.9843544499272452,
+      "rounds": 333,
+      "ratio": 0.9999999999999889,
+      "rate_obs": 0.9375005223657593,
       "rate_one_minus_gamma": 0.9375,
       "rate_interior_pred": 0.9682458365518543,
-      "interior_fraction": 0.14583333333333334
+      "interior_fraction": 0.14583333333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 32,
       "gamma": 0.11764705882352941,
       "status": "CONVERGED",
-      "rounds": 237,
-      "ratio": 0.9999999999997665,
-      "rate_obs": 0.9000679730680933,
+      "rounds": 181,
+      "ratio": 0.999999999999934,
+      "rate_obs": 0.882352175249478,
       "rate_one_minus_gamma": 0.8823529411764706,
       "rate_interior_pred": 1.0000000000000004,
-      "interior_fraction": 0.14583333333333334
+      "interior_fraction": 0.14583333333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 32,
       "gamma": 0.5,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 0.9999999999996654,
-      "rate_obs": 1.0000000000000004,
+      "rounds": 39,
+      "ratio": 0.9999999999999316,
+      "rate_obs": 0.49995102614279113,
       "rate_one_minus_gamma": 0.5,
       "rate_interior_pred": 14.465434844830906,
-      "interior_fraction": 0.14583333333333334
+      "interior_fraction": 0.14583333333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 32,
       "gamma": 0.9,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 0.9999999999994911,
-      "rate_obs": null,
+      "rounds": 16,
+      "ratio": 0.9999999999999769,
+      "rate_obs": 0.0963467552664401,
       "rate_one_minus_gamma": 0.09999999999999998,
       "rate_interior_pred": 27.696389421072915,
-      "interior_fraction": 0.14583333333333334
+      "interior_fraction": 0.14583333333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 32,
       "gamma": 1.0,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 0.9999999999994694,
+      "rounds": 6,
+      "ratio": 1.0000000000000162,
       "rate_obs": null,
       "rate_one_minus_gamma": 0.0,
       "rate_interior_pred": 31.0,
-      "interior_fraction": 0.14583333333333334
+      "interior_fraction": 0.14583333333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 32,
       "gamma": 1.3,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 1.000000000000143,
-      "rate_obs": null,
+      "rounds": 26,
+      "ratio": 0.9999999999999656,
+      "rate_obs": 0.29809190108678285,
       "rate_one_minus_gamma": 0.30000000000000004,
       "rate_interior_pred": 40.90733364835212,
-      "interior_fraction": 0.14583333333333334
+      "interior_fraction": 0.14583333333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 32,
       "gamma": 1.7,
       "status": "CONVERGED",
-      "rounds": 697,
-      "ratio": 0.9999999999996991,
-      "rate_obs": 0.9995166128004123,
+      "rounds": 74,
+      "ratio": 0.9999999999999427,
+      "rate_obs": 0.7000055105599359,
       "rate_one_minus_gamma": 0.7,
       "rate_interior_pred": 54.11293590872949,
-      "interior_fraction": 0.14583333333333334
+      "interior_fraction": 0.14583333333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 32,
       "gamma": 1.95,
       "status": "CONVERGED",
-      "rounds": 742,
-      "ratio": 0.9999999999999309,
-      "rate_obs": 1.0007684856687504,
+      "rounds": 486,
+      "ratio": 0.999999999999946,
+      "rate_obs": 0.9501518642913324,
       "rate_one_minus_gamma": 0.95,
       "rate_interior_pred": 62.365232846197216,
-      "interior_fraction": 0.14583333333333334
+      "interior_fraction": 0.14583333333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 32,
       "gamma": 2.05,
-      "status": "CONVERGED",
+      "status": "CAP_NEAR_OPT",
       "rounds": 4000,
-      "ratio": 1.000000000000173,
+      "ratio": 0.9999999999999415,
       "rate_obs": 1.0,
       "rate_one_minus_gamma": 1.0499999999999998,
       "rate_interior_pred": 65.66599001248287,
-      "interior_fraction": 0.14583333333333334
+      "interior_fraction": 0.14583333333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 32,
       "gamma": 2.5,
-      "status": "CONVERGED",
+      "status": "CAP_NEAR_OPT",
       "rounds": 4000,
-      "ratio": 0.9999999999997593,
+      "ratio": 0.999999999999981,
       "rate_obs": 1.0,
       "rate_one_minus_gamma": 1.5,
       "rate_interior_pred": 80.51862922921515,
-      "interior_fraction": 0.14583333333333334
+      "interior_fraction": 0.14583333333333334,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 64,
       "gamma": 0.05,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 1.0000000000005524,
+      "rounds": 781,
+      "ratio": 0.9999999999999035,
       "rate_obs": null,
       "rate_one_minus_gamma": 0.95,
       "rate_interior_pred": 0.9746794344808963,
-      "interior_fraction": 0.09505208333333333
+      "interior_fraction": 0.09505208333333333,
+      "planner": "line_search_certified",
+      "planner_certificate": 7.88146025304144e-16
     },
     {
       "n": 64,
       "gamma": 0.03125,
       "status": "CONVERGED",
-      "rounds": 1737,
-      "ratio": 1.0000000000007747,
+      "rounds": 1195,
+      "ratio": 0.9999999999998925,
       "rate_obs": null,
       "rate_one_minus_gamma": 0.96875,
       "rate_interior_pred": 0.9842509842514764,
-      "interior_fraction": 0.09505208333333333
+      "interior_fraction": 0.09505208333333333,
+      "planner": "line_search_certified",
+      "planner_certificate": 7.88146025304144e-16
     },
     {
       "n": 64,
       "gamma": 0.06060606060606061,
       "status": "SLOW",
       "rounds": 4000,
-      "ratio": 1.0000103546671486,
+      "ratio": 1.0000103546665409,
       "rate_obs": null,
       "rate_one_minus_gamma": 0.9393939393939394,
       "rate_interior_pred": 1.0000000000000009,
-      "interior_fraction": 0.09505208333333333
+      "interior_fraction": 0.09505208333333333,
+      "planner": "line_search_certified",
+      "planner_certificate": 7.88146025304144e-16
     },
     {
       "n": 64,
       "gamma": 0.5,
       "status": "SLOW",
       "rounds": 4000,
-      "ratio": 1.0000103546671015,
+      "ratio": 1.000010354666557,
       "rate_obs": null,
       "rate_one_minus_gamma": 0.5,
       "rate_interior_pred": 30.483597736582123,
-      "interior_fraction": 0.09505208333333333
+      "interior_fraction": 0.09505208333333333,
+      "planner": "line_search_certified",
+      "planner_certificate": 7.88146025304144e-16
     },
     {
       "n": 64,
       "gamma": 0.9,
       "status": "SLOW",
       "rounds": 4000,
-      "ratio": 1.0003996253514846,
+      "ratio": 1.000399625350139,
       "rate_obs": null,
       "rate_one_minus_gamma": 0.09999999999999998,
       "rate_interior_pred": 56.49823003304809,
-      "interior_fraction": 0.09505208333333333
+      "interior_fraction": 0.09505208333333333,
+      "planner": "line_search_certified",
+      "planner_certificate": 7.88146025304144e-16
     },
     {
       "n": 64,
       "gamma": 1.0,
       "status": "SLOW",
       "rounds": 4000,
-      "ratio": 1.0004163473425978,
+      "ratio": 1.000416347341381,
       "rate_obs": null,
       "rate_one_minus_gamma": 0.0,
       "rate_interior_pred": 63.0,
-      "interior_fraction": 0.09505208333333333
+      "interior_fraction": 0.09505208333333333,
+      "planner": "line_search_certified",
+      "planner_certificate": 7.88146025304144e-16
     },
     {
       "n": 64,
       "gamma": 1.3,
       "status": "SLOW",
       "rounds": 4000,
-      "ratio": 1.0004163473417997,
+      "ratio": 1.0004163473413759,
       "rate_obs": null,
       "rate_one_minus_gamma": 0.30000000000000004,
       "rate_interior_pred": 82.50363620337001,
-      "interior_fraction": 0.09505208333333333
+      "interior_fraction": 0.09505208333333333,
+      "planner": "line_search_certified",
+      "planner_certificate": 7.88146025304144e-16
     },
     {
       "n": 64,
       "gamma": 1.7,
       "status": "SLOW",
       "rounds": 4000,
-      "ratio": 1.0004163473422407,
-      "rate_obs": 1.0000000000001534,
+      "ratio": 1.0004163473413867,
+      "rate_obs": 1.0,
       "rate_one_minus_gamma": 0.7,
       "rate_interior_pred": 108.50645122932387,
-      "interior_fraction": 0.09505208333333333
+      "interior_fraction": 0.09505208333333333,
+      "planner": "line_search_certified",
+      "planner_certificate": 7.88146025304144e-16
     },
     {
       "n": 64,
       "gamma": 1.95,
       "status": "SLOW",
       "rounds": 4000,
-      "ratio": 1.0004163473422099,
-      "rate_obs": 1.0000000000000009,
+      "ratio": 1.0004163473413568,
+      "rate_obs": 0.9999999999999946,
       "rate_one_minus_gamma": 0.95,
       "rate_interior_pred": 124.75761476565407,
-      "interior_fraction": 0.09505208333333333
+      "interior_fraction": 0.09505208333333333,
+      "planner": "line_search_certified",
+      "planner_certificate": 7.88146025304144e-16
     },
     {
       "n": 64,
       "gamma": 2.05,
       "status": "SLOW",
       "rounds": 4000,
-      "ratio": 1.0004163473425307,
+      "ratio": 1.0004163473414278,
       "rate_obs": 1.0,
       "rate_one_minus_gamma": 1.0499999999999998,
       "rate_interior_pred": 131.2579995124404,
-      "interior_fraction": 0.09505208333333333
+      "interior_fraction": 0.09505208333333333,
+      "planner": "line_search_certified",
+      "planner_certificate": 7.88146025304144e-16
     },
     {
       "n": 64,
       "gamma": 2.5,
       "status": "SLOW",
       "rounds": 4000,
-      "ratio": 1.0004163473425607,
+      "ratio": 1.0004163473414076,
       "rate_obs": 1.0,
       "rate_one_minus_gamma": 1.5,
       "rate_interior_pred": 160.5093452502573,
-      "interior_fraction": 0.09505208333333333
+      "interior_fraction": 0.09505208333333333,
+      "planner": "line_search_certified",
+      "planner_certificate": 7.88146025304144e-16
     }
   ],
   "B": [
@@ -736,129 +868,161 @@
       "n": 8,
       "gamma": 0.0125,
       "status": "CONVERGED",
-      "rounds": 1629,
-      "ratio": 1.0000000000000329,
-      "rate_obs": 0.9874999731927815
+      "rounds": 1569,
+      "ratio": 1.0000000000000142,
+      "rate_obs": 0.9874999814111298,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 8,
       "gamma": 0.0625,
       "status": "CONVERGED",
-      "rounds": 350,
-      "ratio": 1.0000000000002478,
-      "rate_obs": 0.9375000201348056
+      "rounds": 335,
+      "ratio": 1.000000000000007,
+      "rate_obs": 0.9375000123594732,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 8,
       "gamma": 0.125,
       "status": "CONVERGED",
-      "rounds": 188,
-      "ratio": 0.9999999999998228,
-      "rate_obs": 0.8749999888564292
+      "rounds": 170,
+      "ratio": 1.0000000000000115,
+      "rate_obs": 0.8749999959351704,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 8,
       "gamma": 0.225,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 1.0000000000000324,
-      "rate_obs": null
+      "rounds": 94,
+      "ratio": 1.0000000000000042,
+      "rate_obs": 0.774999989926914,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 8,
       "gamma": 0.25,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 1.0000000000000324,
-      "rate_obs": null
+      "rounds": 84,
+      "ratio": 1.000000000000006,
+      "rate_obs": 0.7500000255407329,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 8,
       "gamma": 0.5,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 1.0000000000000504,
-      "rate_obs": null
+      "rounds": 39,
+      "ratio": 1.000000000000006,
+      "rate_obs": 0.49999996929238216,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 8,
       "gamma": 0.9,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 0.9999999999997964,
-      "rate_obs": null
+      "rounds": 16,
+      "ratio": 1.0,
+      "rate_obs": 0.09999538555159901,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 8,
       "gamma": 1.0,
       "status": "CONVERGED",
-      "rounds": 8,
-      "ratio": 0.9999999999999478,
-      "rate_obs": null
+      "rounds": 6,
+      "ratio": 1.0,
+      "rate_obs": null,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 32,
       "gamma": 0.003125,
-      "status": "CONVERGED",
+      "status": "CAP_NEAR_OPT",
       "rounds": 4000,
-      "ratio": 0.999999999999856,
-      "rate_obs": 0.9968749999859866
+      "ratio": 0.9999999999999966,
+      "rate_obs": 0.9968750000068163,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 32,
       "gamma": 0.015625,
       "status": "CONVERGED",
-      "rounds": 1368,
-      "ratio": 0.9999999999993497,
-      "rate_obs": 0.9843761823014818
+      "rounds": 1266,
+      "ratio": 1.0000000000000029,
+      "rate_obs": 0.9843750335839423,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 32,
       "gamma": 0.03125,
       "status": "CONVERGED",
-      "rounds": 843,
-      "ratio": 1.0000000000001503,
-      "rate_obs": 0.9695679766882661
+      "rounds": 652,
+      "ratio": 0.9999999999999907,
+      "rate_obs": 0.968750167650249,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 32,
       "gamma": 0.05625,
       "status": "CONVERGED",
-      "rounds": 460,
-      "ratio": 1.0000000000000258,
-      "rate_obs": 0.943787861936306
+      "rounds": 370,
+      "ratio": 0.9999999999999873,
+      "rate_obs": 0.9437500063848872,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 32,
       "gamma": 0.25,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 0.9999999999997027,
-      "rate_obs": null
+      "rounds": 84,
+      "ratio": 0.9999999999999802,
+      "rate_obs": 0.7499988044918278,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 32,
       "gamma": 0.5,
       "status": "CONVERGED",
-      "rounds": 46,
-      "ratio": 0.9999999999998487,
-      "rate_obs": 0.49992560060457913
+      "rounds": 39,
+      "ratio": 1.000000000000018,
+      "rate_obs": 0.5002637066348867,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 32,
       "gamma": 0.9,
       "status": "CONVERGED",
-      "rounds": 4000,
-      "ratio": 1.0000000000000993,
-      "rate_obs": null
+      "rounds": 16,
+      "ratio": 1.000000000000013,
+      "rate_obs": 0.10094127927688615,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "n": 32,
       "gamma": 1.0,
       "status": "CONVERGED",
-      "rounds": 11,
-      "ratio": 1.0000000000000018,
-      "rate_obs": null
+      "rounds": 6,
+      "ratio": 0.9999999999999927,
+      "rate_obs": null,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     }
   ],
   "C": [
@@ -869,9 +1033,11 @@
       "seed": 0,
       "status": "CONVERGED",
       "rounds": 114,
-      "ratio": 1.0000000000000173,
-      "max_gain_rel": 1.1781366351221472e-14,
-      "ok": true
+      "ratio": 1.0,
+      "max_gain_rel": 0.0,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 1",
@@ -882,7 +1048,9 @@
       "rounds": 116,
       "ratio": 1.0,
       "max_gain_rel": 0.0,
-      "ok": true
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 1",
@@ -890,10 +1058,12 @@
       "gamma": 1.8,
       "seed": 2,
       "status": "CONVERGED",
-      "rounds": 121,
-      "ratio": 1.0000000000000397,
-      "max_gain_rel": 2.510995884761116e-14,
-      "ok": true
+      "rounds": 116,
+      "ratio": 1.000000000000001,
+      "max_gain_rel": 9.430970459196375e-16,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 2",
@@ -904,7 +1074,9 @@
       "rounds": 16,
       "ratio": 1.0,
       "max_gain_rel": 0.0,
-      "ok": true
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 2",
@@ -915,7 +1087,9 @@
       "rounds": 16,
       "ratio": 1.0,
       "max_gain_rel": 0.0,
-      "ok": true
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 2",
@@ -926,7 +1100,9 @@
       "rounds": 16,
       "ratio": 1.0,
       "max_gain_rel": 0.0,
-      "ok": true
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 3",
@@ -934,10 +1110,12 @@
       "gamma": 0.6,
       "seed": 0,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 0.9999999999998977,
+      "rounds": 31,
+      "ratio": 1.0,
       "max_gain_rel": 0.0,
-      "ok": true
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 3",
@@ -946,9 +1124,11 @@
       "seed": 1,
       "status": "CONVERGED",
       "rounds": 31,
-      "ratio": 1.0000000000000182,
-      "max_gain_rel": 1.1567318550952407e-14,
-      "ok": true
+      "ratio": 1.0000000000000087,
+      "max_gain_rel": 5.494941984751956e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 3",
@@ -956,10 +1136,12 @@
       "gamma": 0.6,
       "seed": 2,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 0.9999999999999443,
+      "rounds": 31,
+      "ratio": 0.9999999999999897,
       "max_gain_rel": 0.0,
-      "ok": true
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 4",
@@ -967,10 +1149,12 @@
       "gamma": 0.45,
       "seed": 0,
       "status": "CONVERGED",
-      "rounds": 55,
-      "ratio": 1.0,
-      "max_gain_rel": 0.0,
-      "ok": true
+      "rounds": 44,
+      "ratio": 1.0000000000000093,
+      "max_gain_rel": 3.7427906650812236e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 4",
@@ -979,9 +1163,11 @@
       "seed": 1,
       "status": "CONVERGED",
       "rounds": 44,
-      "ratio": 0.9999999999999531,
-      "max_gain_rel": 1.166939025937797e-14,
-      "ok": true
+      "ratio": 1.0000000000000158,
+      "max_gain_rel": 6.963990961241551e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 4",
@@ -989,10 +1175,12 @@
       "gamma": 0.45,
       "seed": 2,
       "status": "CONVERGED",
-      "rounds": 55,
-      "ratio": 0.9999999999999523,
-      "max_gain_rel": 7.146064766459528e-14,
-      "ok": true
+      "rounds": 44,
+      "ratio": 1.0000000000000084,
+      "max_gain_rel": 6.216672263122748e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 8",
@@ -1000,10 +1188,12 @@
       "gamma": 0.225,
       "seed": 0,
       "status": "CONVERGED",
-      "rounds": 175,
-      "ratio": 0.9999999999997344,
-      "max_gain_rel": 0.0,
-      "ok": true
+      "rounds": 94,
+      "ratio": 1.0000000000000138,
+      "max_gain_rel": 5.23759110764454e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 8",
@@ -1011,10 +1201,12 @@
       "gamma": 0.225,
       "seed": 1,
       "status": "CONVERGED",
-      "rounds": 96,
-      "ratio": 0.9999999999999631,
-      "max_gain_rel": 2.5976040735595196e-14,
-      "ok": true
+      "rounds": 94,
+      "ratio": 0.9999999999999694,
+      "max_gain_rel": 3.852582978953888e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 8",
@@ -1022,10 +1214,12 @@
       "gamma": 0.225,
       "seed": 2,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 1.0000000000000098,
-      "max_gain_rel": 4.6441838364680507e-14,
-      "ok": true
+      "rounds": 93,
+      "ratio": 1.0000000000000149,
+      "max_gain_rel": 5.872479153634721e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 16",
@@ -1033,10 +1227,12 @@
       "gamma": 0.1125,
       "seed": 0,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 1.0000000000001705,
-      "max_gain_rel": 3.228027944300553e-14,
-      "ok": true
+      "rounds": 189,
+      "ratio": 1.0000000000000286,
+      "max_gain_rel": 8.009447892754864e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 16",
@@ -1044,10 +1240,12 @@
       "gamma": 0.1125,
       "seed": 1,
       "status": "CONVERGED",
-      "rounds": 197,
-      "ratio": 1.0000000000002198,
-      "max_gain_rel": 1.3456530120856635e-13,
-      "ok": true
+      "rounds": 188,
+      "ratio": 1.0000000000000129,
+      "max_gain_rel": 5.436371202405446e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 16",
@@ -1055,10 +1253,12 @@
       "gamma": 0.1125,
       "seed": 2,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 1.000000000000156,
-      "max_gain_rel": 2.582827850259697e-14,
-      "ok": true
+      "rounds": 188,
+      "ratio": 0.9999999999999979,
+      "max_gain_rel": 5.9317808484675235e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 32",
@@ -1066,10 +1266,12 @@
       "gamma": 0.05625,
       "seed": 0,
       "status": "CONVERGED",
-      "rounds": 487,
-      "ratio": 0.9999999999996994,
-      "max_gain_rel": 5.044024445719353e-14,
-      "ok": true
+      "rounds": 370,
+      "ratio": 1.000000000000013,
+      "max_gain_rel": 5.1562634490021754e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 32",
@@ -1077,10 +1279,12 @@
       "gamma": 0.05625,
       "seed": 1,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 0.9999999999997381,
-      "max_gain_rel": 2.5475564593015144e-14,
-      "ok": true
+      "rounds": 371,
+      "ratio": 1.0000000000000424,
+      "max_gain_rel": 1.2541707383564752e-14,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 32",
@@ -1088,10 +1292,12 @@
       "gamma": 0.05625,
       "seed": 2,
       "status": "CONVERGED",
-      "rounds": 532,
-      "ratio": 0.9999999999997113,
-      "max_gain_rel": 5.131175104838818e-14,
-      "ok": true
+      "rounds": 367,
+      "ratio": 0.9999999999999821,
+      "max_gain_rel": 4.14065749336774e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "n = 64",
@@ -1099,10 +1305,12 @@
       "gamma": 0.028125,
       "seed": 0,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 0.999999999998509,
-      "max_gain_rel": 3.7491556316099124e-14,
-      "ok": true
+      "rounds": 727,
+      "ratio": 0.9999999999999389,
+      "max_gain_rel": 7.820585078346677e-15,
+      "ok": true,
+      "planner": "line_search_certified",
+      "planner_certificate": 1.8288508812402636e-14
     },
     {
       "case": "n = 64",
@@ -1110,10 +1318,12 @@
       "gamma": 0.028125,
       "seed": 1,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 0.9999999999995987,
-      "max_gain_rel": 1.3362892156303375e-13,
-      "ok": true
+      "rounds": 721,
+      "ratio": 1.0000000000000184,
+      "max_gain_rel": 1.3731877186466886e-14,
+      "ok": true,
+      "planner": "line_search_certified",
+      "planner_certificate": 0.0
     },
     {
       "case": "n = 64",
@@ -1121,10 +1331,12 @@
       "gamma": 0.028125,
       "seed": 2,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 0.9999999999997508,
-      "max_gain_rel": 7.074987640268365e-14,
-      "ok": true
+      "rounds": 719,
+      "ratio": 1.0000000000000346,
+      "max_gain_rel": 7.3887196014667e-15,
+      "ok": true,
+      "planner": "line_search_certified",
+      "planner_certificate": 0.0
     },
     {
       "case": "n = 128",
@@ -1132,10 +1344,12 @@
       "gamma": 0.0140625,
       "seed": 0,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 0.9999999999991284,
-      "max_gain_rel": 5.033387457120047e-14,
-      "ok": true
+      "rounds": 1397,
+      "ratio": 1.000000000000218,
+      "max_gain_rel": 1.0136115821185999e-14,
+      "ok": true,
+      "planner": "line_search_certified",
+      "planner_certificate": 0.0
     },
     {
       "case": "n = 128",
@@ -1143,10 +1357,12 @@
       "gamma": 0.0140625,
       "seed": 1,
       "status": "CONVERGED",
-      "rounds": 1976,
-      "ratio": 0.9999999999990729,
-      "max_gain_rel": 2.7417700445332124e-13,
-      "ok": true
+      "rounds": 1462,
+      "ratio": 0.9999999999999273,
+      "max_gain_rel": 8.314854722921349e-15,
+      "ok": true,
+      "planner": "line_search_certified",
+      "planner_certificate": 3.2227126708564766e-14
     },
     {
       "case": "n = 128",
@@ -1154,10 +1370,12 @@
       "gamma": 0.0140625,
       "seed": 2,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 0.9999999999980251,
-      "max_gain_rel": 7.125241829063262e-14,
-      "ok": true
+      "rounds": 1401,
+      "ratio": 0.999999999999999,
+      "max_gain_rel": 7.124369813176058e-15,
+      "ok": true,
+      "planner": "line_search_certified",
+      "planner_certificate": 1.0875618698967121e-14
     },
     {
       "case": "beta scale 1e-09",
@@ -1165,21 +1383,25 @@
       "gamma": 0.225,
       "seed": 0,
       "status": "CONVERGED",
-      "rounds": 96,
-      "ratio": 0.9999921292134885,
+      "rounds": 94,
+      "ratio": 1.0,
       "max_gain_rel": 0.0,
-      "ok": true
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "beta scale 1e-09",
       "n": 8,
       "gamma": 0.225,
       "seed": 1,
-      "status": "SLOW",
-      "rounds": 6000,
-      "ratio": 1.000028380423456,
-      "max_gain_rel": 8.480540666242103e-06,
-      "ok": false
+      "status": "CONVERGED",
+      "rounds": 94,
+      "ratio": 1.0,
+      "max_gain_rel": 0.0,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "beta scale 1e-09",
@@ -1190,7 +1412,9 @@
       "rounds": 93,
       "ratio": 1.0,
       "max_gain_rel": 0.0,
-      "ok": true
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "beta scale 1e-06",
@@ -1198,21 +1422,25 @@
       "gamma": 0.225,
       "seed": 0,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 0.9999999609189233,
-      "max_gain_rel": 1.6195253115196125e-08,
-      "ok": true
-    },
-    {
-      "case": "beta scale 1e-06",
-      "n": 8,
-      "gamma": 0.225,
-      "seed": 1,
-      "status": "CONVERGED",
-      "rounds": 96,
+      "rounds": 94,
       "ratio": 1.0,
       "max_gain_rel": 0.0,
-      "ok": true
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
+    },
+    {
+      "case": "beta scale 1e-06",
+      "n": 8,
+      "gamma": 0.225,
+      "seed": 1,
+      "status": "CONVERGED",
+      "rounds": 94,
+      "ratio": 1.0,
+      "max_gain_rel": 0.0,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "beta scale 1e-06",
@@ -1220,10 +1448,12 @@
       "gamma": 0.225,
       "seed": 2,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 1.000000027490218,
-      "max_gain_rel": 1.2859632622452854e-08,
-      "ok": true
+      "rounds": 93,
+      "ratio": 1.0,
+      "max_gain_rel": 0.0,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "beta scale 0.001",
@@ -1231,10 +1461,12 @@
       "gamma": 0.225,
       "seed": 0,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 0.9999999999655961,
-      "max_gain_rel": 2.0983278820757074e-12,
-      "ok": true
+      "rounds": 94,
+      "ratio": 1.0,
+      "max_gain_rel": 7.436343372907671e-18,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "beta scale 0.001",
@@ -1242,10 +1474,12 @@
       "gamma": 0.225,
       "seed": 1,
       "status": "CONVERGED",
-      "rounds": 101,
-      "ratio": 0.9999999999975996,
+      "rounds": 94,
+      "ratio": 1.0,
       "max_gain_rel": 0.0,
-      "ok": true
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "beta scale 0.001",
@@ -1253,10 +1487,12 @@
       "gamma": 0.225,
       "seed": 2,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 1.0000000000199887,
-      "max_gain_rel": 3.1070148616609154e-12,
-      "ok": true
+      "rounds": 93,
+      "ratio": 1.0,
+      "max_gain_rel": 0.0,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "beta scale 1",
@@ -1264,10 +1500,12 @@
       "gamma": 0.225,
       "seed": 0,
       "status": "CONVERGED",
-      "rounds": 175,
-      "ratio": 0.9999999999997344,
-      "max_gain_rel": 0.0,
-      "ok": true
+      "rounds": 94,
+      "ratio": 1.0000000000000138,
+      "max_gain_rel": 5.23759110764454e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "beta scale 1",
@@ -1275,10 +1513,12 @@
       "gamma": 0.225,
       "seed": 1,
       "status": "CONVERGED",
-      "rounds": 96,
-      "ratio": 0.9999999999999631,
-      "max_gain_rel": 2.5976040735595196e-14,
-      "ok": true
+      "rounds": 94,
+      "ratio": 0.9999999999999694,
+      "max_gain_rel": 3.852582978953888e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "beta scale 1",
@@ -1286,10 +1526,12 @@
       "gamma": 0.225,
       "seed": 2,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 1.0000000000000098,
-      "max_gain_rel": 4.6441838364680507e-14,
-      "ok": true
+      "rounds": 93,
+      "ratio": 1.0000000000000149,
+      "max_gain_rel": 5.872479153634721e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "beta scale 100",
@@ -1300,7 +1542,9 @@
       "rounds": 173,
       "ratio": 1.0000000000000033,
       "max_gain_rel": 0.0,
-      "ok": true
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "beta scale 100",
@@ -1311,7 +1555,9 @@
       "rounds": 174,
       "ratio": 1.000000000000002,
       "max_gain_rel": 8.823453576926838e-13,
-      "ok": true
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "beta scale 100",
@@ -1322,7 +1568,9 @@
       "rounds": 170,
       "ratio": 0.9999999999999999,
       "max_gain_rel": 2.406949703886207e-12,
-      "ok": true
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "beta scale 10000",
@@ -1333,7 +1581,9 @@
       "rounds": 171,
       "ratio": 1.0000000000000016,
       "max_gain_rel": 2.3380501504428133e-12,
-      "ok": true
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "beta scale 10000",
@@ -1342,9 +1592,11 @@
       "seed": 1,
       "status": "CONVERGED",
       "rounds": 173,
-      "ratio": 0.9999999999999996,
-      "max_gain_rel": 5.568887578865837e-12,
-      "ok": true
+      "ratio": 1.0,
+      "max_gain_rel": 5.568887578865839e-12,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "beta scale 10000",
@@ -1353,9 +1605,11 @@
       "seed": 2,
       "status": "CONVERGED",
       "rounds": 174,
-      "ratio": 1.0000000000000009,
-      "max_gain_rel": 1.667058858944019e-13,
-      "ok": true
+      "ratio": 1.0000000000000007,
+      "max_gain_rel": 1.6670588589440184e-13,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "identical agents",
@@ -1363,10 +1617,12 @@
       "gamma": 0.225,
       "seed": 0,
       "status": "CONVERGED",
-      "rounds": 105,
-      "ratio": 1.0000000000000249,
+      "rounds": 94,
+      "ratio": 0.9999999999999952,
       "max_gain_rel": 0.0,
-      "ok": true
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "identical agents",
@@ -1375,9 +1631,11 @@
       "seed": 1,
       "status": "CONVERGED",
       "rounds": 94,
-      "ratio": 1.0000000000000253,
-      "max_gain_rel": 1.4027297465643194e-14,
-      "ok": true
+      "ratio": 0.9999999999999797,
+      "max_gain_rel": 4.820377135959466e-16,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "identical agents",
@@ -1385,10 +1643,12 @@
       "gamma": 0.225,
       "seed": 2,
       "status": "CONVERGED",
-      "rounds": 120,
-      "ratio": 1.0000000000001674,
-      "max_gain_rel": 2.6748228386716406e-14,
-      "ok": true
+      "rounds": 94,
+      "ratio": 1.0000000000000115,
+      "max_gain_rel": 6.097715989450153e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "extreme heterogeneity (sd 2.5)",
@@ -1396,10 +1656,12 @@
       "gamma": 0.225,
       "seed": 0,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 1.0000000000001203,
-      "max_gain_rel": 5.148875797842686e-14,
-      "ok": true
+      "rounds": 94,
+      "ratio": 0.999999999999984,
+      "max_gain_rel": 0.0,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "extreme heterogeneity (sd 2.5)",
@@ -1407,10 +1669,12 @@
       "gamma": 0.225,
       "seed": 1,
       "status": "CONVERGED",
-      "rounds": 96,
-      "ratio": 0.9999999999999768,
-      "max_gain_rel": 0.0,
-      "ok": true
+      "rounds": 94,
+      "ratio": 1.0000000000000289,
+      "max_gain_rel": 4.99026988492665e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "extreme heterogeneity (sd 2.5)",
@@ -1418,10 +1682,12 @@
       "gamma": 0.225,
       "seed": 2,
       "status": "CONVERGED",
-      "rounds": 102,
-      "ratio": 1.0000000000000426,
-      "max_gain_rel": 2.4351724814969605e-14,
-      "ok": true
+      "rounds": 93,
+      "ratio": 1.0000000000000013,
+      "max_gain_rel": 9.883063199737727e-16,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "capacity tight (cap 0.05)",
@@ -1429,10 +1695,12 @@
       "gamma": 0.225,
       "seed": 0,
       "status": "CONVERGED",
-      "rounds": 119,
+      "rounds": 87,
       "ratio": 1.0,
-      "max_gain_rel": 0.0,
-      "ok": true
+      "max_gain_rel": 2.1500750272444015e-17,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "capacity tight (cap 0.05)",
@@ -1440,10 +1708,12 @@
       "gamma": 0.225,
       "seed": 1,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 0.9833625762315087,
-      "max_gain_rel": 1.7606777091179395e-13,
-      "ok": true
+      "rounds": 87,
+      "ratio": 1.00000000000002,
+      "max_gain_rel": 1.0169339741973375e-14,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "capacity tight (cap 0.05)",
@@ -1451,10 +1721,12 @@
       "gamma": 0.225,
       "seed": 2,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 0.9999999999985354,
-      "max_gain_rel": 0.0,
-      "ok": true
+      "rounds": 87,
+      "ratio": 0.9999999999999878,
+      "max_gain_rel": 2.0097384086527554e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "capacity at the feasibility edge",
@@ -1462,10 +1734,12 @@
       "gamma": 0.225,
       "seed": 0,
       "status": "CONVERGED",
-      "rounds": 81,
+      "rounds": 57,
       "ratio": 1.0,
-      "max_gain_rel": 0.0,
-      "ok": true
+      "max_gain_rel": 4.8048488031805954e-18,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "capacity at the feasibility edge",
@@ -1473,10 +1747,12 @@
       "gamma": 0.225,
       "seed": 1,
       "status": "CONVERGED",
-      "rounds": 84,
-      "ratio": 1.000000000000902,
+      "rounds": 57,
+      "ratio": 0.9999999999999998,
       "max_gain_rel": 0.0,
-      "ok": true
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "capacity at the feasibility edge",
@@ -1484,10 +1760,12 @@
       "gamma": 0.225,
       "seed": 2,
       "status": "CONVERGED",
-      "rounds": 85,
-      "ratio": 1.0,
-      "max_gain_rel": 0.0,
-      "ok": true
+      "rounds": 57,
+      "ratio": 0.9999999999999966,
+      "max_gain_rel": 6.540369016254812e-17,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "capacity loose (cap 1.0)",
@@ -1495,10 +1773,12 @@
       "gamma": 0.225,
       "seed": 0,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 0.9999999999999061,
-      "max_gain_rel": 2.0064677843912705e-14,
-      "ok": true
+      "rounds": 98,
+      "ratio": 1.0000000000000433,
+      "max_gain_rel": 1.5602311758468706e-14,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "capacity loose (cap 1.0)",
@@ -1506,10 +1786,12 @@
       "gamma": 0.225,
       "seed": 1,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 0.9999999999996995,
-      "max_gain_rel": 0.0,
-      "ok": true
+      "rounds": 98,
+      "ratio": 1.000000000000048,
+      "max_gain_rel": 1.2197339203481502e-14,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "capacity loose (cap 1.0)",
@@ -1517,10 +1799,12 @@
       "gamma": 0.225,
       "seed": 2,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 0.999999999999676,
-      "max_gain_rel": 4.0887100716141607e-14,
-      "ok": true
+      "rounds": 95,
+      "ratio": 0.9999999999999805,
+      "max_gain_rel": 1.9357634288242288e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "deadlines tight (1-2 h)",
@@ -1528,10 +1812,12 @@
       "gamma": 0.225,
       "seed": 0,
       "status": "CONVERGED",
-      "rounds": 123,
-      "ratio": 1.0000000000004126,
-      "max_gain_rel": 4.586395727537677e-14,
-      "ok": true
+      "rounds": 91,
+      "ratio": 0.9999999999999942,
+      "max_gain_rel": 3.2074334592784237e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "deadlines tight (1-2 h)",
@@ -1539,10 +1825,12 @@
       "gamma": 0.225,
       "seed": 1,
       "status": "CONVERGED",
-      "rounds": 158,
-      "ratio": 0.9999999999999587,
-      "max_gain_rel": 0.0,
-      "ok": true
+      "rounds": 91,
+      "ratio": 1.000000000000003,
+      "max_gain_rel": 1.5067634886274497e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "deadlines tight (1-2 h)",
@@ -1550,10 +1838,12 @@
       "gamma": 0.225,
       "seed": 2,
       "status": "CONVERGED",
-      "rounds": 6000,
-      "ratio": 1.00000000000093,
-      "max_gain_rel": 2.657687060603254e-14,
-      "ok": true
+      "rounds": 91,
+      "ratio": 0.9999999999999983,
+      "max_gain_rel": 0.0,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "deadlines very loose (23-24 h)",
@@ -1562,9 +1852,11 @@
       "seed": 0,
       "status": "CONVERGED",
       "rounds": 94,
-      "ratio": 0.9999999999999659,
-      "max_gain_rel": 1.8940121279411863e-14,
-      "ok": true
+      "ratio": 0.9999999999999892,
+      "max_gain_rel": 0.0,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "deadlines very loose (23-24 h)",
@@ -1572,10 +1864,12 @@
       "gamma": 0.225,
       "seed": 1,
       "status": "CONVERGED",
-      "rounds": 99,
-      "ratio": 0.9999999999999518,
-      "max_gain_rel": 1.7783818838134866e-14,
-      "ok": true
+      "rounds": 94,
+      "ratio": 1.0000000000000056,
+      "max_gain_rel": 3.6313537362638895e-15,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "deadlines very loose (23-24 h)",
@@ -1583,10 +1877,12 @@
       "gamma": 0.225,
       "seed": 2,
       "status": "CONVERGED",
-      "rounds": 179,
-      "ratio": 0.9999999999999519,
-      "max_gain_rel": 0.0,
-      "ok": true
+      "rounds": 172,
+      "ratio": 1.0000000000000235,
+      "max_gain_rel": 2.156052281171624e-13,
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "flat beta",
@@ -1597,7 +1893,9 @@
       "rounds": 94,
       "ratio": 1.0,
       "max_gain_rel": 0.0,
-      "ok": true
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "flat beta",
@@ -1608,7 +1906,9 @@
       "rounds": 94,
       "ratio": 1.0,
       "max_gain_rel": 0.0,
-      "ok": true
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     },
     {
       "case": "flat beta",
@@ -1619,7 +1919,9 @@
       "rounds": 93,
       "ratio": 1.0,
       "max_gain_rel": 0.0,
-      "ok": true
+      "ok": true,
+      "planner": "planner_bcd",
+      "planner_certificate": null
     }
   ],
   "D": [
@@ -1746,9 +2048,139 @@
   "summary": {
     "n_adversarial_cases": 23,
     "n_divergences": 0,
-    "n_not_converged": 1,
+    "n_not_converged": 0,
     "n_enash_violations": 0,
     "interior_fraction_default": 0.125,
     "conclusion": "gamma < 2/n was sufficient on every instance tested and was never the binding constraint; it is conservative because it is derived from an interior response the solutions do not exhibit.  Convergence is established LOCALLY on a fixed active set; no global proof is offered."
+  },
+  "recomputed": {
+    "date": "2026-12-24",
+    "cases": "all of section C (23 cases, 69 runs), and sections A (66 runs) and B (16 runs)",
+    "reason": "gh.core.solve_sep_qp fixed (breakpoint ties, staircase decomposition); E10's stop rule reacts to rounding-level best-response errors, so every section C run was recomputed",
+    "planner": "cyclic planner for n <= 32, rev_common.planner_certified (Frank-Wolfe certificate <= 1e-9) for n >= 64",
+    "script": "scripts/rerun_E10_section_C.py",
+    "previous": "results/logs/E10_before_solver_fix.json",
+    "changed_vs_previous_file": [
+      "n = 1 s2: CONVERGED 121 -> CONVERGED 116",
+      "n = 3 s0: CONVERGED 6000 -> CONVERGED 31",
+      "n = 3 s2: CONVERGED 6000 -> CONVERGED 31",
+      "n = 4 s0: CONVERGED 55 -> CONVERGED 44",
+      "n = 4 s2: CONVERGED 55 -> CONVERGED 44",
+      "n = 8 s0: CONVERGED 175 -> CONVERGED 94",
+      "n = 8 s1: CONVERGED 96 -> CONVERGED 94",
+      "n = 8 s2: CONVERGED 6000 -> CONVERGED 93",
+      "n = 16 s0: CONVERGED 6000 -> CONVERGED 189",
+      "n = 16 s1: CONVERGED 197 -> CONVERGED 188",
+      "n = 16 s2: CONVERGED 6000 -> CONVERGED 188",
+      "n = 32 s0: CONVERGED 487 -> CONVERGED 370",
+      "n = 32 s1: CONVERGED 6000 -> CONVERGED 371",
+      "n = 32 s2: CONVERGED 532 -> CONVERGED 367",
+      "n = 64 s0: CONVERGED 6000 -> CONVERGED 727",
+      "n = 64 s1: CONVERGED 6000 -> CONVERGED 721",
+      "n = 64 s2: CONVERGED 6000 -> CONVERGED 719",
+      "n = 128 s0: CONVERGED 6000 -> CONVERGED 1397",
+      "n = 128 s1: CONVERGED 1976 -> CONVERGED 1462",
+      "n = 128 s2: CONVERGED 6000 -> CONVERGED 1401",
+      "beta scale 1e-09 s0: CONVERGED 96 -> CONVERGED 94",
+      "beta scale 1e-09 s1: SLOW 6000 -> CONVERGED 94",
+      "beta scale 1e-06 s0: CONVERGED 6000 -> CONVERGED 94",
+      "beta scale 1e-06 s1: CONVERGED 96 -> CONVERGED 94",
+      "beta scale 1e-06 s2: CONVERGED 6000 -> CONVERGED 93",
+      "beta scale 0.001 s0: CONVERGED 6000 -> CONVERGED 94",
+      "beta scale 0.001 s1: CONVERGED 101 -> CONVERGED 94",
+      "beta scale 0.001 s2: CONVERGED 6000 -> CONVERGED 93",
+      "beta scale 1 s0: CONVERGED 175 -> CONVERGED 94",
+      "beta scale 1 s1: CONVERGED 96 -> CONVERGED 94",
+      "beta scale 1 s2: CONVERGED 6000 -> CONVERGED 93",
+      "identical agents s0: CONVERGED 105 -> CONVERGED 94",
+      "identical agents s2: CONVERGED 120 -> CONVERGED 94",
+      "extreme heterogeneity (sd 2.5) s0: CONVERGED 6000 -> CONVERGED 94",
+      "extreme heterogeneity (sd 2.5) s1: CONVERGED 96 -> CONVERGED 94",
+      "extreme heterogeneity (sd 2.5) s2: CONVERGED 102 -> CONVERGED 93",
+      "capacity tight (cap 0.05) s0: CONVERGED 119 -> CONVERGED 87",
+      "capacity tight (cap 0.05) s1: CONVERGED 6000 -> CONVERGED 87",
+      "capacity tight (cap 0.05) s2: CONVERGED 6000 -> CONVERGED 87",
+      "capacity at the feasibility edge s0: CONVERGED 81 -> CONVERGED 57",
+      "capacity at the feasibility edge s1: CONVERGED 84 -> CONVERGED 57",
+      "capacity at the feasibility edge s2: CONVERGED 85 -> CONVERGED 57",
+      "capacity loose (cap 1.0) s0: CONVERGED 6000 -> CONVERGED 98",
+      "capacity loose (cap 1.0) s1: CONVERGED 6000 -> CONVERGED 98",
+      "capacity loose (cap 1.0) s2: CONVERGED 6000 -> CONVERGED 95",
+      "deadlines tight (1-2 h) s0: CONVERGED 123 -> CONVERGED 91",
+      "deadlines tight (1-2 h) s1: CONVERGED 158 -> CONVERGED 91",
+      "deadlines tight (1-2 h) s2: CONVERGED 6000 -> CONVERGED 91",
+      "deadlines very loose (23-24 h) s1: CONVERGED 99 -> CONVERGED 94",
+      "deadlines very loose (23-24 h) s2: CONVERGED 179 -> CONVERGED 172",
+      "A n=2 gamma=0.0500: CONVERGED 424 -> CONVERGED 417",
+      "A n=2 gamma=1.0000: CONVERGED 7 -> CONVERGED 6",
+      "A n=2 gamma=1.0000: CONVERGED 7 -> CONVERGED 6",
+      "A n=2 gamma=1.0000: CONVERGED 7 -> CONVERGED 6",
+      "A n=2 gamma=1.7000: CONVERGED 4000 -> CONVERGED 75",
+      "A n=2 gamma=1.9500: CONVERGED 531 -> CONVERGED 489",
+      "A n=2 gamma=2.0500: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
+      "A n=2 gamma=2.5000: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
+      "A n=4 gamma=0.0500: CONVERGED 508 -> CONVERGED 417",
+      "A n=4 gamma=0.5000: CONVERGED 45 -> CONVERGED 39",
+      "A n=4 gamma=0.6667: CONVERGED 32 -> CONVERGED 27",
+      "A n=4 gamma=0.5000: CONVERGED 45 -> CONVERGED 39",
+      "A n=4 gamma=0.9000: CONVERGED 20 -> CONVERGED 16",
+      "A n=4 gamma=1.0000: CONVERGED 7 -> CONVERGED 6",
+      "A n=4 gamma=1.3000: CONVERGED 31 -> CONVERGED 26",
+      "A n=4 gamma=1.7000: CONVERGED 80 -> CONVERGED 75",
+      "A n=4 gamma=1.9500: CONVERGED 1592 -> CONVERGED 488",
+      "A n=4 gamma=2.0500: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
+      "A n=4 gamma=2.5000: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
+      "A n=8 gamma=0.0500: CONVERGED 523 -> CONVERGED 416",
+      "A n=8 gamma=0.2500: CONVERGED 102 -> CONVERGED 84",
+      "A n=8 gamma=0.4000: CONVERGED 62 -> CONVERGED 51",
+      "A n=8 gamma=0.5000: CONVERGED 46 -> CONVERGED 39",
+      "A n=8 gamma=0.9000: CONVERGED 4000 -> CONVERGED 16",
+      "A n=8 gamma=1.0000: CONVERGED 4000 -> CONVERGED 6",
+      "A n=8 gamma=1.3000: CONVERGED 4000 -> CONVERGED 26",
+      "A n=8 gamma=1.7000: CONVERGED 4000 -> CONVERGED 74",
+      "A n=8 gamma=1.9500: CONVERGED 500 -> CONVERGED 488",
+      "A n=8 gamma=2.0500: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
+      "A n=8 gamma=2.5000: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
+      "A n=16 gamma=0.0500: CONVERGED 470 -> CONVERGED 416",
+      "A n=16 gamma=0.1250: CONVERGED 265 -> CONVERGED 170",
+      "A n=16 gamma=0.2222: CONVERGED 132 -> CONVERGED 95",
+      "A n=16 gamma=0.5000: CONVERGED 4000 -> CONVERGED 39",
+      "A n=16 gamma=0.9000: CONVERGED 4000 -> CONVERGED 16",
+      "A n=16 gamma=1.0000: CONVERGED 4000 -> CONVERGED 6",
+      "A n=16 gamma=1.3000: CONVERGED 4000 -> CONVERGED 26",
+      "A n=16 gamma=1.7000: CONVERGED 4000 -> CONVERGED 74",
+      "A n=16 gamma=1.9500: CONVERGED 570 -> CONVERGED 487",
+      "A n=16 gamma=2.0500: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
+      "A n=16 gamma=2.5000: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
+      "A n=32 gamma=0.0500: CONVERGED 4000 -> CONVERGED 418",
+      "A n=32 gamma=0.0625: CONVERGED 516 -> CONVERGED 333",
+      "A n=32 gamma=0.1176: CONVERGED 237 -> CONVERGED 181",
+      "A n=32 gamma=0.5000: CONVERGED 4000 -> CONVERGED 39",
+      "A n=32 gamma=0.9000: CONVERGED 4000 -> CONVERGED 16",
+      "A n=32 gamma=1.0000: CONVERGED 4000 -> CONVERGED 6",
+      "A n=32 gamma=1.3000: CONVERGED 4000 -> CONVERGED 26",
+      "A n=32 gamma=1.7000: CONVERGED 697 -> CONVERGED 74",
+      "A n=32 gamma=1.9500: CONVERGED 742 -> CONVERGED 486",
+      "A n=32 gamma=2.0500: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
+      "A n=32 gamma=2.5000: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
+      "A n=64 gamma=0.0500: CONVERGED 4000 -> CONVERGED 781",
+      "A n=64 gamma=0.0312: CONVERGED 1737 -> CONVERGED 1195",
+      "B n=8 gamma=0.0125: CONVERGED 1629 -> CONVERGED 1569",
+      "B n=8 gamma=0.0625: CONVERGED 350 -> CONVERGED 335",
+      "B n=8 gamma=0.1250: CONVERGED 188 -> CONVERGED 170",
+      "B n=8 gamma=0.2250: CONVERGED 4000 -> CONVERGED 94",
+      "B n=8 gamma=0.2500: CONVERGED 4000 -> CONVERGED 84",
+      "B n=8 gamma=0.5000: CONVERGED 4000 -> CONVERGED 39",
+      "B n=8 gamma=0.9000: CONVERGED 4000 -> CONVERGED 16",
+      "B n=8 gamma=1.0000: CONVERGED 8 -> CONVERGED 6",
+      "B n=32 gamma=0.0031: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
+      "B n=32 gamma=0.0156: CONVERGED 1368 -> CONVERGED 1266",
+      "B n=32 gamma=0.0312: CONVERGED 843 -> CONVERGED 652",
+      "B n=32 gamma=0.0563: CONVERGED 460 -> CONVERGED 370",
+      "B n=32 gamma=0.2500: CONVERGED 4000 -> CONVERGED 84",
+      "B n=32 gamma=0.5000: CONVERGED 46 -> CONVERGED 39",
+      "B n=32 gamma=0.9000: CONVERGED 4000 -> CONVERGED 16",
+      "B n=32 gamma=1.0000: CONVERGED 11 -> CONVERGED 6"
+    ]
   }
 }

@@ -1,0 +1,1163 @@
+{
+ "provenance": "REPLAY-GRID / SIM-WORKLOAD",
+ "region": "PJM",
+ "lam_fracs": [
+  0.0,
+  0.01,
+  0.03,
+  0.1,
+  0.3
+ ],
+ "results": {
+  "0": {
+   "lam": 0.0,
+   "rows": [
+    {
+     "agnostic": {
+      "ratio": 1.058389615395054,
+      "carbon_ratio": 1.058389615395054,
+      "delay_share": 0.0
+     },
+     "naive": {
+      "ratio": 1.097115188716398,
+      "carbon_ratio": 1.097115188716398,
+      "delay_share": 0.0
+     },
+     "static": {
+      "ratio": 1.000000000000031,
+      "carbon_ratio": 1.000000000000031,
+      "delay_share": 0.0
+     },
+     "nash": {
+      "ratio": 1.074057153442577,
+      "carbon_ratio": 1.074057153442577,
+      "delay_share": 0.0
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.0
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.055507641548413,
+      "carbon_ratio": 1.055507641548413,
+      "delay_share": 0.0
+     },
+     "naive": {
+      "ratio": 1.0887163801952826,
+      "carbon_ratio": 1.0887163801952826,
+      "delay_share": 0.0
+     },
+     "static": {
+      "ratio": 1.0000000000000355,
+      "carbon_ratio": 1.0000000000000355,
+      "delay_share": 0.0
+     },
+     "nash": {
+      "ratio": 1.0658128626300232,
+      "carbon_ratio": 1.0658128626300232,
+      "delay_share": 0.0
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.0
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.0564242750084012,
+      "carbon_ratio": 1.0564242750084012,
+      "delay_share": 0.0
+     },
+     "naive": {
+      "ratio": 1.0924368501191333,
+      "carbon_ratio": 1.0924368501191333,
+      "delay_share": 0.0
+     },
+     "static": {
+      "ratio": 0.9999999999999928,
+      "carbon_ratio": 0.9999999999999928,
+      "delay_share": 0.0
+     },
+     "nash": {
+      "ratio": 1.068562295221621,
+      "carbon_ratio": 1.068562295221621,
+      "delay_share": 0.0
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.0
+     },
+     "planner_certificate_rel": 7.375771880068472e-15,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.0551855977494988,
+      "carbon_ratio": 1.0551855977494988,
+      "delay_share": 0.0
+     },
+     "naive": {
+      "ratio": 1.0912185120067703,
+      "carbon_ratio": 1.0912185120067703,
+      "delay_share": 0.0
+     },
+     "static": {
+      "ratio": 0.9999999999999937,
+      "carbon_ratio": 0.9999999999999937,
+      "delay_share": 0.0
+     },
+     "nash": {
+      "ratio": 1.0693291983434192,
+      "carbon_ratio": 1.0693291983434192,
+      "delay_share": 0.0
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.0
+     },
+     "planner_certificate_rel": 6.5079910942929646e-15,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.0565567149332016,
+      "carbon_ratio": 1.0565567149332016,
+      "delay_share": 0.0
+     },
+     "naive": {
+      "ratio": 1.0918374946897453,
+      "carbon_ratio": 1.0918374946897453,
+      "delay_share": 0.0
+     },
+     "static": {
+      "ratio": 1.000000000000005,
+      "carbon_ratio": 1.000000000000005,
+      "delay_share": 0.0
+     },
+     "nash": {
+      "ratio": 1.0692461050288615,
+      "carbon_ratio": 1.0692461050288615,
+      "delay_share": 0.0
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.0
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    }
+   ],
+   "summary": {
+    "agnostic": {
+     "ratio": [
+      1.0564127689269138,
+      0.0015525740357421075
+     ],
+     "carbon_ratio": [
+      1.0564127689269138,
+      0.0015525740357421075
+     ],
+     "delay_share": [
+      0.0,
+      0.0
+     ]
+    },
+    "naive": {
+     "ratio": [
+      1.092264885145466,
+      0.0037979731002108774
+     ],
+     "carbon_ratio": [
+      1.092264885145466,
+      0.0037979731002108774
+     ],
+     "delay_share": [
+      0.0,
+      0.0
+     ]
+    },
+    "static": {
+     "ratio": [
+      1.0000000000000118,
+      2.5370271960260827e-14
+     ],
+     "carbon_ratio": [
+      1.0000000000000118,
+      2.5370271960260827e-14
+     ],
+     "delay_share": [
+      0.0,
+      0.0
+     ]
+    },
+    "nash": {
+     "ratio": [
+      1.0694015229333005,
+      0.0036879232473138414
+     ],
+     "carbon_ratio": [
+      1.0694015229333005,
+      0.0036879232473138414
+     ],
+     "delay_share": [
+      0.0,
+      0.0
+     ]
+    },
+    "planner": {
+     "ratio": [
+      1.0,
+      0.0
+     ],
+     "carbon_ratio": [
+      1.0,
+      0.0
+     ],
+     "delay_share": [
+      0.0,
+      0.0
+     ]
+    },
+    "planner_certificate_rel_max": 7.375771880068472e-15,
+    "planner_methods": [
+     "line_search_certified"
+    ],
+    "static_closes": [
+     0.9999999999998327,
+     3.6853940218040586e-13
+    ]
+   }
+  },
+  "0.01": {
+   "lam": 3.4121202362161394,
+   "rows": [
+    {
+     "agnostic": {
+      "ratio": 1.0578670712297078,
+      "carbon_ratio": 1.0583896153950534,
+      "delay_share": 0.0015358618733673699
+     },
+     "naive": {
+      "ratio": 1.0974805060276893,
+      "carbon_ratio": 1.0971151887163972,
+      "delay_share": 0.0023610135909380406
+     },
+     "static": {
+      "ratio": 1.0000000000000306,
+      "carbon_ratio": 1.0000000000000304,
+      "delay_share": 0.0020288198560383143
+     },
+     "nash": {
+      "ratio": 1.0712089998401113,
+      "carbon_ratio": 1.071608143144188,
+      "delay_share": 0.0016569657040704099
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.002028819856038276
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.0548497107789148,
+      "carbon_ratio": 1.0555076415483995,
+      "delay_share": 0.0013869514608246475
+     },
+     "naive": {
+      "ratio": 1.088904095161511,
+      "carbon_ratio": 1.0887163801952686,
+      "delay_share": 0.002181460546218591
+     },
+     "static": {
+      "ratio": 1.0000000000000229,
+      "carbon_ratio": 1.0000000000000226,
+      "delay_share": 0.002009418059436193
+     },
+     "nash": {
+      "ratio": 1.0635926219348226,
+      "carbon_ratio": 1.064141162814976,
+      "delay_share": 0.0014947109987508947
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.002009418059436111
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.0557266044221296,
+      "carbon_ratio": 1.0564242750084045,
+      "delay_share": 0.001127190884845293
+     },
+     "naive": {
+      "ratio": 1.0926884999795223,
+      "carbon_ratio": 1.0924368501191368,
+      "delay_share": 0.0020167459140390262
+     },
+     "static": {
+      "ratio": 0.999999999999996,
+      "carbon_ratio": 0.999999999999996,
+      "delay_share": 0.0017868540474927105
+     },
+     "nash": {
+      "ratio": 1.0657223219664367,
+      "carbon_ratio": 1.0663191686847913,
+      "delay_share": 0.0012278151420479775
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.0017868540474927192
+     },
+     "planner_certificate_rel": 4.2776718094673955e-15,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.0546442125667603,
+      "carbon_ratio": 1.0551855977495257,
+      "delay_share": 0.0015229717082841123
+     },
+     "naive": {
+      "ratio": 1.091385893467793,
+      "carbon_ratio": 1.091218512006798,
+      "delay_share": 0.002188315200318298
+     },
+     "static": {
+      "ratio": 1.000000000000019,
+      "carbon_ratio": 1.000000000000019,
+      "delay_share": 0.0020352613657639053
+     },
+     "nash": {
+      "ratio": 1.0675598969392004,
+      "carbon_ratio": 1.067989825820693,
+      "delay_share": 0.0016333599220320159
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.0020352613657638997
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.0559912585372566,
+      "carbon_ratio": 1.0565567149332127,
+      "delay_share": 0.0013131312725405853
+     },
+     "naive": {
+      "ratio": 1.0919992841491224,
+      "carbon_ratio": 1.0918374946897567,
+      "delay_share": 0.001995501627384534
+     },
+     "static": {
+      "ratio": 1.0000000000000155,
+      "carbon_ratio": 1.0000000000000155,
+      "delay_share": 0.001847616425583141
+     },
+     "nash": {
+      "ratio": 1.0667834390291717,
+      "carbon_ratio": 1.0673173967782013,
+      "delay_share": 0.0013480106195474307
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.0018476164255831402
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    }
+   ],
+   "summary": {
+    "agnostic": {
+     "ratio": [
+      1.0558157715069538,
+      0.001589184488426488
+     ],
+     "carbon_ratio": [
+      1.056412768926919,
+      0.0015525740357370456
+     ],
+     "delay_share": [
+      0.0013772214399724015,
+      0.00020881324974304178
+     ]
+    },
+    "naive": {
+     "ratio": [
+      1.0924916557571276,
+      0.003890150632266701
+     ],
+     "carbon_ratio": [
+      1.0922648851454715,
+      0.00379797310021221
+     ],
+     "delay_share": [
+      0.002148607375779698,
+      0.00018479662557224042
+     ]
+    },
+    "static": {
+     "ratio": [
+      1.0000000000000167,
+      1.604545041681361e-14
+     ],
+     "carbon_ratio": [
+      1.0000000000000167,
+      1.5938503321366538e-14
+     ],
+     "delay_share": [
+      0.0019415939508628528,
+      0.00014394504456800988
+     ]
+    },
+    "nash": {
+     "ratio": [
+      1.0669734559419486,
+      0.0034741764434337995
+     ],
+     "carbon_ratio": [
+      1.0674751394485698,
+      0.0033904006058087972
+     ],
+     "delay_share": [
+      0.0014721724772897458,
+      0.0002287532887793947
+     ]
+    },
+    "planner": {
+     "ratio": [
+      1.0,
+      0.0
+     ],
+     "carbon_ratio": [
+      1.0,
+      0.0
+     ],
+     "delay_share": [
+      0.0019415939508628292,
+      0.0001439450445679813
+     ]
+    },
+    "planner_certificate_rel_max": 4.2776718094673955e-15,
+    "planner_methods": [
+     "line_search_certified"
+    ],
+    "static_closes": [
+     0.9999999999997511,
+     2.343672871947937e-13
+    ]
+   }
+  },
+  "0.03": {
+   "lam": 10.236360708648418,
+   "rows": [
+    {
+     "agnostic": {
+      "ratio": 1.056828318080973,
+      "carbon_ratio": 1.0583896153950263,
+      "delay_share": 0.004593475731617251
+     },
+     "naive": {
+      "ratio": 1.0914315958734397,
+      "carbon_ratio": 1.0917774586107307,
+      "delay_share": 0.005746894586827641
+     },
+     "static": {
+      "ratio": 1.0000000000000049,
+      "carbon_ratio": 1.0000000000000049,
+      "delay_share": 0.006061862713240543
+     },
+     "nash": {
+      "ratio": 1.0681535642342295,
+      "carbon_ratio": 1.0695291684383734,
+      "delay_share": 0.004781835640268938
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.006061862713240503
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.0535417498365607,
+      "carbon_ratio": 1.0555076415483982,
+      "delay_share": 0.004149344503632388
+     },
+     "naive": {
+      "ratio": 1.0814272539879841,
+      "carbon_ratio": 1.0821040816263903,
+      "delay_share": 0.005382017200657851
+     },
+     "static": {
+      "ratio": 1.0000000000000215,
+      "carbon_ratio": 1.0000000000000213,
+      "delay_share": 0.0060041245855619145
+     },
+     "nash": {
+      "ratio": 1.0611432562982297,
+      "carbon_ratio": 1.0629645147388311,
+      "delay_share": 0.004298112350854624
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.006004124585561848
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.0543387164271707,
+      "carbon_ratio": 1.056424275008411,
+      "delay_share": 0.0033739664460882696
+     },
+     "naive": {
+      "ratio": 1.0860918858162736,
+      "carbon_ratio": 1.0868374308268351,
+      "delay_share": 0.004658692462251537
+     },
+     "static": {
+      "ratio": 1.0000000000000022,
+      "carbon_ratio": 1.0000000000000022,
+      "delay_share": 0.005341473276191856
+     },
+     "nash": {
+      "ratio": 1.0625612859184408,
+      "carbon_ratio": 1.064612642847035,
+      "delay_share": 0.0034212078878130435
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.005341473276191665
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.0535680265615097,
+      "carbon_ratio": 1.0551855977495153,
+      "delay_share": 0.004555040728533062
+     },
+     "naive": {
+      "ratio": 1.0829261013806868,
+      "carbon_ratio": 1.083395707579266,
+      "delay_share": 0.00565002247957573
+     },
+     "static": {
+      "ratio": 1.0000000000000093,
+      "carbon_ratio": 1.000000000000009,
+      "delay_share": 0.006081031121878978
+     },
+     "nash": {
+      "ratio": 1.064263161693474,
+      "carbon_ratio": 1.0657016641934531,
+      "delay_share": 0.004737608768301703
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.006081031121878954
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.0548665911462909,
+      "carbon_ratio": 1.056556714933219,
+      "delay_share": 0.003929075035020468
+     },
+     "naive": {
+      "ratio": 1.084766504110494,
+      "carbon_ratio": 1.0854880229079618,
+      "delay_share": 0.004860978325442593
+     },
+     "static": {
+      "ratio": 1.0000000000000213,
+      "carbon_ratio": 1.0000000000000215,
+      "delay_share": 0.005522442565562479
+     },
+     "nash": {
+      "ratio": 1.063653230140266,
+      "carbon_ratio": 1.0653762597919891,
+      "delay_share": 0.003911471742668691
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.0055224425655624665
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    }
+   ],
+   "summary": {
+    "agnostic": {
+     "ratio": [
+      1.054628680410501,
+      0.0016757279423535512
+     ],
+     "carbon_ratio": [
+      1.0564127689269138,
+      0.0015525740357274706
+     ],
+     "delay_share": [
+      0.004120180488978288,
+      0.0006230998063296097
+     ]
+    },
+    "naive": {
+     "ratio": [
+      1.0853286682337755,
+      0.004774259266050427
+     ],
+     "carbon_ratio": [
+      1.0859205403102368,
+      0.004657125162011073
+     ],
+     "delay_share": [
+      0.005259721010951071,
+      0.000597052146205042
+     ]
+    },
+    "static": {
+     "ratio": [
+      1.000000000000012,
+      1.1298010993269046e-14
+     ],
+     "carbon_ratio": [
+      1.0000000000000118,
+      1.1316497896064976e-14
+     ],
+     "delay_share": [
+      0.005802186852487155,
+      0.00042854427622841893
+     ]
+    },
+    "nash": {
+     "ratio": [
+      1.063954899656928,
+      0.003265264222619766
+     ],
+     "carbon_ratio": [
+      1.0656368500019364,
+      0.0030039947302430807
+     ],
+     "delay_share": [
+      0.0042300472779814,
+      0.0007139388346015314
+     ]
+    },
+    "planner": {
+     "ratio": [
+      1.0,
+      0.0
+     ],
+     "carbon_ratio": [
+      1.0,
+      0.0
+     ],
+     "delay_share": [
+      0.005802186852487087,
+      0.0004285442762284733
+     ]
+    },
+    "planner_certificate_rel_max": 0.0,
+    "planner_methods": [
+     "line_search_certified"
+    ],
+    "static_closes": [
+     0.999999999999812,
+     1.832848955989319e-13
+    ]
+   }
+  },
+  "0.1": {
+   "lam": 34.12120236216139,
+   "rows": [
+    {
+     "agnostic": {
+      "ratio": 1.0532973773311447,
+      "carbon_ratio": 1.0578337909036073,
+      "delay_share": 0.015149214820584213
+     },
+     "naive": {
+      "ratio": 1.0618087996343233,
+      "carbon_ratio": 1.0660485361107481,
+      "delay_share": 0.015457064124177728
+     },
+     "static": {
+      "ratio": 1.0000283359817461,
+      "carbon_ratio": 0.9995014203882833,
+      "delay_share": 0.019889341332455096
+     },
+     "nash": {
+      "ratio": 1.0523180503160119,
+      "carbon_ratio": 1.0575213785013737,
+      "delay_share": 0.014523804249217724
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.01937264813038806
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.049070251146721,
+      "carbon_ratio": 1.0553601331831621,
+      "delay_share": 0.013698521943065815
+     },
+     "naive": {
+      "ratio": 1.0572759681171418,
+      "carbon_ratio": 1.063419369157752,
+      "delay_share": 0.013879977881172624
+     },
+     "static": {
+      "ratio": 1.0000012318021863,
+      "carbon_ratio": 0.9999416757846498,
+      "delay_share": 0.019635208634507184
+     },
+     "nash": {
+      "ratio": 1.0505571241918765,
+      "carbon_ratio": 1.0574737171438218,
+      "delay_share": 0.013121969164749439
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.019576818606247586
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.049583657939647,
+      "carbon_ratio": 1.0561771573779066,
+      "delay_share": 0.011158706913972125
+     },
+     "naive": {
+      "ratio": 1.0559971491006266,
+      "carbon_ratio": 1.0626207227842743,
+      "delay_share": 0.011168212948608196
+     },
+     "static": {
+      "ratio": 1.000002349334306,
+      "carbon_ratio": 0.999851041720143,
+      "delay_share": 0.017480527055438955
+     },
+     "nash": {
+      "ratio": 1.050134993516125,
+      "carbon_ratio": 1.0574938753748517,
+      "delay_share": 0.010445738135087401
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.017331842230283317
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.049887089087212,
+      "carbon_ratio": 1.0551334390674045,
+      "delay_share": 0.015023789821201056
+     },
+     "naive": {
+      "ratio": 1.061207669206122,
+      "carbon_ratio": 1.0663437522870447,
+      "delay_share": 0.015177871754456182
+     },
+     "static": {
+      "ratio": 1.0000000245009069,
+      "carbon_ratio": 0.9999996710279689,
+      "delay_share": 0.01992164942895381
+     },
+     "nash": {
+      "ratio": 1.0511707697729964,
+      "carbon_ratio": 1.0571737225849578,
+      "delay_share": 0.014324337842913829
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.019921302997665993
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.0510050859478988,
+      "carbon_ratio": 1.0563836155860356,
+      "delay_share": 0.01297793710975885
+     },
+     "naive": {
+      "ratio": 1.0576645981118824,
+      "carbon_ratio": 1.0634240435130256,
+      "delay_share": 0.012655914941041228
+     },
+     "static": {
+      "ratio": 1.0000025461914706,
+      "carbon_ratio": 0.9998598551997975,
+      "delay_share": 0.018143437247786123
+     },
+     "nash": {
+      "ratio": 1.0487493120461606,
+      "carbon_ratio": 1.0553173102863904,
+      "delay_share": 0.011853368704831167
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.018003315523835172
+     },
+     "planner_certificate_rel": 7.741133347775901e-16,
+     "planner_method": "line_search_certified"
+    }
+   ],
+   "summary": {
+    "agnostic": {
+     "ratio": [
+      1.0505686922905246,
+      0.0020884665663214114
+     ],
+     "carbon_ratio": [
+      1.0561776272236234,
+      0.001323397004213523
+     ],
+     "delay_share": [
+      0.01360163412171641,
+      0.002038732449490134
+     ]
+    },
+    "naive": {
+     "ratio": [
+      1.0587908368340193,
+      0.0031848808757179124
+     ],
+     "carbon_ratio": [
+      1.0643712847705689,
+      0.002111894602636714
+     ],
+     "delay_share": [
+      0.01366780832989119,
+      0.002221038868456509
+     ]
+    },
+    "static": {
+     "ratio": [
+      1.0000068975621232,
+      1.4933125483478503e-05
+     ],
+     "carbon_ratio": [
+      0.9998307328241685,
+      0.00024089217725639428
+     ],
+     "delay_share": [
+      0.019014032739828234,
+      0.0014000234937084513
+     ]
+    },
+    "nash": {
+     "ratio": [
+      1.0505860499686341,
+      0.0016331088428454359
+     ],
+     "carbon_ratio": [
+      1.056996000778279,
+      0.0011782240882922757
+     ],
+     "delay_share": [
+      0.01285384361935991,
+      0.0021346994939408226
+     ]
+    },
+    "planner": {
+     "ratio": [
+      1.0,
+      0.0
+     ],
+     "carbon_ratio": [
+      1.0,
+      0.0
+     ],
+     "delay_share": [
+      0.018841185497684026,
+      0.0013841080948103534
+     ]
+    },
+    "planner_certificate_rel_max": 7.741133347775901e-16,
+    "planner_methods": [
+     "line_search_certified"
+    ],
+    "static_closes": [
+     0.999866891221566,
+     0.00028468342616200796
+    ]
+   }
+  },
+  "0.3": {
+   "lam": 102.36360708648418,
+   "rows": [
+    {
+     "agnostic": {
+      "ratio": 1.045805085181411,
+      "carbon_ratio": 1.0554078472464803,
+      "delay_share": 0.044111146008036825
+     },
+     "naive": {
+      "ratio": 1.0292295984064619,
+      "carbon_ratio": 1.0438983359898786,
+      "delay_share": 0.03930890272333938
+     },
+     "static": {
+      "ratio": 1.0001009775760812,
+      "carbon_ratio": 1.000920158893772,
+      "delay_share": 0.05203257859723996
+     },
+     "nash": {
+      "ratio": 1.030362929350912,
+      "carbon_ratio": 1.0450376862916213,
+      "delay_share": 0.039318217827766073
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.052808421899517795
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.0408465256038868,
+      "carbon_ratio": 1.0485705122862408,
+      "delay_share": 0.039999692498387356
+     },
+     "naive": {
+      "ratio": 1.0282881384100442,
+      "carbon_ratio": 1.0406707122043752,
+      "delay_share": 0.035596151503023025
+     },
+     "static": {
+      "ratio": 1.0002683047964802,
+      "carbon_ratio": 1.0004098012942464,
+      "delay_share": 0.04693645287001457
+     },
+     "nash": {
+      "ratio": 1.0288464606474501,
+      "carbon_ratio": 1.041296510307159,
+      "delay_share": 0.03553988179723569
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.04707125278290353
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.0402412379133399,
+      "carbon_ratio": 1.0496778932008166,
+      "delay_share": 0.03274532966876607
+     },
+     "naive": {
+      "ratio": 1.029337815800903,
+      "carbon_ratio": 1.0431429731390198,
+      "delay_share": 0.028585102160745564
+     },
+     "static": {
+      "ratio": 1.0001485406762691,
+      "carbon_ratio": 0.9994711570483341,
+      "delay_share": 0.04209021191649079
+     },
+     "nash": {
+      "ratio": 1.0292819226629808,
+      "carbon_ratio": 1.0432235598143396,
+      "delay_share": 0.028457301888357312
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.041440996175836
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.0423403697425992,
+      "carbon_ratio": 1.0489528117873759,
+      "delay_share": 0.04375658984534524
+     },
+     "naive": {
+      "ratio": 1.0289993182531345,
+      "carbon_ratio": 1.0409526150489923,
+      "delay_share": 0.03874649665940871
+     },
+     "static": {
+      "ratio": 1.0004850268060812,
+      "carbon_ratio": 1.001795824767779,
+      "delay_share": 0.0485396690779625
+     },
+     "nash": {
+      "ratio": 1.0281408697867105,
+      "carbon_ratio": 1.0402234546177525,
+      "delay_share": 0.03861779140805366
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.04978460565243649
+     },
+     "planner_certificate_rel": 0.0,
+     "planner_method": "line_search_certified"
+    },
+    {
+     "agnostic": {
+      "ratio": 1.0427134909226499,
+      "carbon_ratio": 1.052247844605293,
+      "delay_share": 0.03794881661835109
+     },
+     "naive": {
+      "ratio": 1.0280137731982213,
+      "carbon_ratio": 1.042803427739524,
+      "delay_share": 0.03295063823819403
+     },
+     "static": {
+      "ratio": 1.0003618576919877,
+      "carbon_ratio": 1.0010597716401937,
+      "delay_share": 0.04600079935297026
+     },
+     "nash": {
+      "ratio": 1.0282251889532918,
+      "carbon_ratio": 1.0430898138456943,
+      "delay_share": 0.03288394840273083
+     },
+     "planner": {
+      "ratio": 1.0,
+      "carbon_ratio": 1.0,
+      "delay_share": 0.04666590384280308
+     },
+     "planner_certificate_rel": 1.3835099244332872e-14,
+     "planner_method": "line_search_certified"
+    }
+   ],
+   "summary": {
+    "agnostic": {
+     "ratio": [
+      1.0423893418727774,
+      0.002689672213336496
+     ],
+     "carbon_ratio": [
+      1.0509713818252413,
+      0.0035568578149368364
+     ],
+     "delay_share": [
+      0.03971231492777731,
+      0.005805269536416063
+     ]
+    },
+    "naive": {
+     "ratio": [
+      1.028773728813753,
+      0.0007320113151600417
+     ],
+     "carbon_ratio": [
+      1.0422936128243578,
+      0.0017547201252015824
+     ],
+     "delay_share": [
+      0.03503745825694214,
+      0.005493646165907746
+     ]
+    },
+    "static": {
+     "ratio": [
+      1.0002729415093798,
+      0.0001943064527920139
+     ],
+     "carbon_ratio": [
+      1.000731342728865,
+      0.001069579477730227
+     ],
+     "delay_share": [
+      0.04711994236293562,
+      0.004508367100320998
+     ]
+    },
+    "nash": {
+     "ratio": [
+      1.0289714742802691,
+      0.001126942520615626
+     ],
+     "carbon_ratio": [
+      1.0425742049753133,
+      0.002315860250276799
+     ],
+     "delay_share": [
+      0.03496342826482871,
+      0.005528709480187655
+     ]
+    },
+    "planner": {
+     "ratio": [
+      1.0,
+      0.0
+     ],
+     "carbon_ratio": [
+      1.0,
+      0.0
+     ],
+     "delay_share": [
+      0.04755423607069938,
+      0.005230306987648442
+     ]
+    },
+    "planner_certificate_rel_max": 1.3835099244332872e-14,
+    "planner_methods": [
+     "line_search_certified"
+    ],
+    "static_closes": [
+     0.9904488697196075,
+     0.007040751771112625
+    ]
+   }
+  }
+ }
+}
