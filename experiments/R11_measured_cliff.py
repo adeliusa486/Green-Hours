@@ -229,6 +229,15 @@ def point(p, cl, share, seed):
     r = planner(cl, inst.X, xp, K=200, tol=1e-14, cert_tol=1e-10,
                 patience=3)
     if r["cert"] > CERT_TOL:
+        # Seen only on the 2025 headroom at a 1.9% share (R14: certificates
+        # 5e-7 to 2e-5 once the decrease stalled).  Continue from that point
+        # until the certificate is met.  Runs that certified above never
+        # reach this branch, so their numbers are unchanged.
+        first = r["rounds"]
+        r = planner(cl, inst.X, r["x"], K=5000, tol=0.0, cert_tol=1e-10,
+                    patience=10 ** 9)
+        r["rounds"] += first
+    if r["cert"] > CERT_TOL:
         raise RuntimeError(f"cliff planner certificate {r['cert']:.1e}")
     Cs = r["cost"]
     row = dict(Cstar_kg_per_day=Cs, cliff_cert=r["cert"],

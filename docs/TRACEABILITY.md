@@ -53,7 +53,7 @@ of the paper.
 | Curtailment cliff: strategic share 4.7% → 38.8% | `V10_cliff.py`, `V11_shade_under_cliff.py` | generated | `results/V10.json`, `V11.json` | `test_cliff_solver.py` |
 | 28-configuration robustness, SHADE removes 95.2–100% | `V12_robustness.py` | generated | `results/V12.json` | — |
 
-## Robustness series (R0–R11)
+## Robustness series (R0–R16)
 
 Written with AI assistance for this version. Each script runs on its own from
 `experiments/` and writes one JSON per region to `results/`. `scripts/make_tables.py`
@@ -72,6 +72,12 @@ turns them into the LaTeX tables.
 | PoA bound with η over all 24 hours | `R8_exante_bound.py` | `results/R8_exante_bound.json` |
 | Day-to-day adaptation (simultaneous, inertia, fictitious play) | `R10_learning_dynamics.py` | `results/R10_learning_dynamics_<BA>.json` |
 | Curtailment cliff at measured strength (CAISO 2024 curtailment as headroom) | `R11_measured_cliff.py` | `results/R11_measured_cliff.json` |
+| Spread bound: first-order inequality, Nash and static corollaries, ex-ante PoA bound | `R12_spread_bound.py` (derivation in `docs/R12_spread_bound.md`) | `results/R12_spread_bound.json` |
+| What load-independent signals reach under measured curtailment: oracle support, tie-breaks, search over hour orders | `R13_static_limit.py` (derivation in `docs/R13_static_limit.md`) | `results/R13_parts/*.json` |
+| The best static signal exactly: minimum over all 24! hour orders by dynamic programming over hour sets | `R13b_exact_static.py` (method in `docs/R13_static_limit.md`, Step 4) | `results/R13b_exact_static.json` |
+| The measured cliff out of sample: CAISO January-May 2025, 2024 game and refitted game | `R14_cliff_2025.py` | `results/R14_cliff_2025.json` |
+| Day-ahead knowledge: one static signal per day, computed with that day's curtailment | `R15_dayahead.py` | `results/R15_dayahead.json` |
+| A public modelled marginal rate (Cambium 2024) as the published factor: agreement with E1, static and SHADE closure | `R16_cambium.py`, data from `scripts/derive_cambium.py` | `results/R16_cambium.json` |
 
 ERCOT is islanded in E1, so its production boundary and both import-pricing
 boundaries give the same profile as the primary one. R1 and R3 therefore have

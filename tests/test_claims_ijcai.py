@@ -199,3 +199,127 @@ def test_measured_curtailment_makes_coordination_bind_today():
 def test_measured_cliff_planner_is_certified():
     for key, v in _load("R11_measured_cliff.json")["results"].items():
         assert v["summary"]["cliff_cert_max"] <= 1e-7, key
+
+
+# ---------------------------------------------------------------- R12
+@pytest.mark.parametrize("ba", BAS)
+def test_spread_bound_holds_and_beats_the_classical_bound(ba):
+    """Statements (R12): the first-order inequality (L) holds on every Nash
+    instance and every noisy static run; the ex-ante spread bound sits above
+    the realised gap and below the classical 3/(2(1 - eta)) bound; (L) at the
+    planner is within a factor of 3 of the realised gap."""
+    r = _load("R12_spread_bound.json")["results"][ba]
+    assert r["nash_lemma_holds"] and r["nash_instance_bound_holds"]
+    assert r["static_lemma_holds"]
+    n = r["nash"]
+    assert n["excess"]["max"] <= n["bound_exante"]["min"]
+    assert n["bound_exante"]["max"] < n["classical"]["min"]
+    assert n["lemma_rhs"]["mean"] <= 3.0 * n["excess"]["mean"]
+
+
+def test_fragility_follows_the_gap_per_MWh():
+    """Statement (R12 b): the region with the smaller gap per MWh of flexible
+    energy loses more of the gap under the same 1% hourly signal error."""
+    r = _load("R12_spread_bound.json")["results"]
+    order = sorted(BAS, key=lambda b: r[b]["nash"]["gap_per_MWh"]["mean"])
+    closed = [r[b]["static_noise"]["0.01"]["closed"]["mean"] for b in order]
+    assert closed == sorted(closed)
+
+
+# ---------------------------------------------------------------- R13
+def _r13_rows():
+    import glob
+    files = sorted(glob.glob(os.path.join(RES, "R13_parts", "*.json")))
+    if not files:
+        pytest.skip("R13_parts not produced yet")
+    rows = {}
+    for f in files:
+        with open(f, encoding="utf-8") as fh:
+            for k, v in json.load(fh)["results"].items():
+                rows[k] = v["rows"]
+    return rows
+
+
+def test_static_outcomes_are_greedy_vertices():
+    """Statement (R13, step 2): under a load-independent signal with a shared
+    tie-break, every operator's LP solution is the greedy vertex for the
+    signal's hour order (checked against the LP on 50 random orders per
+    instance)."""
+    for key, rows in _r13_rows().items():
+        for r in rows:
+            assert r["greedy_vs_lp"] <= 1e-9, (key, r["seed"])
+
+
+def test_oracle_signal_supports_the_planner():
+    """Statement (R13, proposition (i)): the planner's schedule is a best
+    response to the oracle signal G(y*) for every operator, so the oracle
+    signal does not fail for lack of information."""
+    for key, rows in _r13_rows().items():
+        for r in rows:
+            assert abs(r["support_gap_rel"]) <= 1e-8, (key, r["seed"])
+
+
+def test_no_hour_order_found_reaches_the_planner():
+    """Statements (R13): the best hour order found closes less than the whole
+    gap on every instance, and never less than the oracle signal with the
+    shared tie-break (the search starts from that order)."""
+    for key, rows in _r13_rows().items():
+        for r in rows:
+            assert r["best_static_closes"] < 1.0, (key, r["seed"])
+            assert r["best_static_closes"] >= r["oracle_common"] - 1e-12
+
+
+# ---------------------------------------------------------------- R14
+def test_out_of_sample_cliff_is_certified_and_reuses_R11_schedules():
+    """R14: every cliff planner is certified, and in the fixed game the
+    smooth-model ratios equal R11's for the same share and seed."""
+    r = _load("R14_cliff_2025.json")["results"]
+    for key, v in r.items():
+        assert v["summary"]["cliff_cert_max"] <= 1e-7, key
+        if v["game"] == "fixed":
+            assert v["fixed_game_matches_R11"] is not None, key
+            assert v["fixed_game_matches_R11"] <= 1e-9, key
+
+
+# ---------------------------------------------------------------- R13b
+def test_exact_best_static_signal_leaves_part_of_the_gap():
+    """Statements (R13b): the minimum over all 24! hour orders, computed by
+    dynamic programming, is the cost of a real greedy vertex (rank table and
+    recomputed cost checked inside the run), stays above the planner on every
+    instance, and is never beaten by R13's search."""
+    r = _load("R13b_exact_static.json")
+    for s in r["shares"]:
+        for row in s["rows"]:
+            assert row["rank_check"] <= 1e-9, (s["share"], row["seed"])
+            assert row["planner_cert"] <= 1e-7, (s["share"], row["seed"])
+            assert row["best_closes"] < 100.0, (s["share"], row["seed"])
+            assert row["C_best_static"] > row["C_star"], (s["share"], row["seed"])
+            if row.get("search_best_closes") is not None:
+                assert row["search_best_closes"] <= row["best_closes"] + 1e-6
+
+
+# ---------------------------------------------------------------- R15
+def test_dayahead_runs_are_certified():
+    """Statement (R15): every per-day planner used for the day-ahead check is
+    certified, so the closures it reports compare like with like."""
+    r = _load("R15_dayahead.json")
+    for k, v in r["results"].items():
+        assert v["uncertified"] == 0, k
+        assert v["cert_max"] <= 1e-6, k
+        assert len(v["seeds"]) >= 6, k
+
+
+# ---------------------------------------------------------------- R16
+def test_cambium_signal_runs_and_truth_matches_R1b():
+    """Statements (R16): the truth row reproduces R1b's static closure for the
+    exact factor (same instances, same rule), the flat signal closes no more
+    than the truth, and every planner solve is certified."""
+    r = _load("R16_cambium.json")
+    for ba, d in r["regions"].items():
+        assert d["planner_certificate_rel_max"] <= 1e-6, ba
+        g = d["results"]["game"]
+        r1b = _load(f"R1b_signal_error_shade_{ba}.json")["results"]["truth"]
+        assert abs(g["truth"]["static_closed"]["mean"]
+                   - r1b["static_closed"]["mean"]) <= 1e-6, ba
+        assert g["flat"]["static_closed"]["mean"] <= \
+            g["truth"]["static_closed"]["mean"] + 1e-9, ba

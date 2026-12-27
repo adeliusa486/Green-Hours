@@ -215,3 +215,69 @@ the URL above. Summed over 2024 the derived file gives 3.42 TWh (0.27 TWh
 System, 3.15 TWh Local), against the 3.4 TWh EIA reports for CAISO's 2024
 wind and solar curtailment. CAISO describes the data as raw, not settlement
 quality.
+
+## 2025 (R14, out of sample)
+
+`experiments/R14_cliff_2025.py` reads `data/caiso_curtailment_hourly_2025.json`
+(committed), derived the same way from CAISO's 2025 workbook:
+
+```bash
+curl -o production-and-curtailments-data-2025.xlsx \
+  https://www.caiso.com/documents/production-and-curtailments-data-2025.xlsx
+sha256sum production-and-curtailments-data-2025.xlsx
+# dbaaf8a3ca69bd56c64f91c421febd57ace6ec0897780730e207730c02a96c46
+python scripts/derive_caiso_curtailment.py production-and-curtailments-data-2025.xlsx \
+  data/caiso_curtailment_hourly_2025.json \
+  https://www.caiso.com/documents/production-and-curtailments-data-2025.xlsx
+```
+
+Retrieved 24 December 2026, 21,271,763 bytes. The workbook held 1 January to
+31 May 2025 only (25,848 five-minute intervals, 2,062 hours with curtailment).
+The derived file gives 0.55 TWh System and 2.19 TWh Local for those five
+months. That is twice the System curtailment of all of 2024, because spring
+is CAISO's curtailment season. R14 pairs it with the EIA-930 January-June 2025
+file that V18 also reads, cut to the same five months:
+
+```bash
+curl -o data/EIA930_BALANCE_2025_Jan_Jun.csv \
+  https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_BALANCE_2025_Jan_Jun.csv
+sha256sum data/EIA930_BALANCE_2025_Jan_Jun.csv
+# fac4bb991dfa1dab3b4b35300ccab54ac99be13a40ce91954db8ddafb2816242  (47,565,054 bytes)
+```
+
+# Cambium 2024 marginal rates (R16)
+
+`experiments/R16_cambium.py` reads `data/cambium2024_2025_monthhour.json`
+(committed, 339 kB). It holds every Cambium 2024 scenario for the GEA regions
+CAISO, ERCOT, PJM_East and PJM_West in the year 2025, month by hour:
+`srmer_co2_c`, `lrmer_co2_c`, `aer_load_co2_c` (kg CO2 per MWh, combustion
+only) and `busbar_load` (MWh). Cambium is NREL's long-term grid model; the
+laboratory now serves it from nlr.gov (nrel.gov did not resolve from here on
+the retrieval date). The release has weather year 2012 and 2023 dollars.
+
+The download needs no account. The NLR Scenario Viewer API lists the
+project files and returns a pre-signed link:
+
+```bash
+# project "Cambium 2024", uuid 5c7bef16-7e38-4094-92ce-8b03dfa93380
+# file 69143: GEA Regions, Month-Hour, all scenarios
+curl -s -X POST https://scenarioviewer.nlr.gov/api/download/ \
+  -H 'Content-Type: application/json' \
+  -d '{"project_uuid":"5c7bef16-7e38-4094-92ce-8b03dfa93380","file_ids":[69143]}' \
+  -D - -o /dev/null | grep -i '^location:'
+curl -o cambium2024_gea_monthhour.zip '<the location URL above>'
+sha256sum cambium2024_gea_monthhour.zip
+# 2633dbbcf235f24c9ac12d12cfb8e6f1281084589a55c7a930386da838cb7ddd  (26,498,137 bytes)
+python -I scripts/derive_cambium.py cambium2024_gea_monthhour.zip
+```
+
+Retrieved 27 December 2026. The zip holds one CSV,
+`Cambium24_allScenarios_month-hour_gea.csv`, with five preamble lines, a
+header row and a units row. The derive script checks the units.
+
+Hours are 0-23 in each region's local **standard** time (column `tz`: PT,
+CT, ET). EIA-930's `Hour Number` is hour ending in local clock time, so E1
+index h is clock hour [h, h+1). R16 shifts Cambium by one hour in July to
+October, when clock time is daylight time, and reports the unshifted
+alignment as well. Cambium's PJM_West (CT) is shifted one more hour to
+Eastern time and averaged with PJM_East, weighted by busbar load.

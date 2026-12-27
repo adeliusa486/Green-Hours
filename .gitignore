@@ -28,3 +28,7 @@ data/*.xlsx
 # (results/E10.json, results/R5_convergence_*.json, results/R11_measured_cliff.json)
 # hold every record; the scripts' `merge` command rebuilds them from the parts.
 results/*_parts/
+
+# R13 has no merged result file: its three per-share parts are the result
+# (tests/test_claims_ijcai.py and scripts/make_tables.py read them).
+!results/R13_parts/

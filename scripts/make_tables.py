@@ -42,6 +42,14 @@ def pct(v, d=1):
     return "--" if v is None else minus(f"{100 * v:.{d}f}")
 
 
+def pct_c(v):
+    """pct() with no decimals once |100 v| reaches 100, to keep columns
+    narrow ("100", "-567" instead of "100.0", "-567.3")."""
+    if v is None:
+        return "--"
+    return pct(v, 0 if abs(100 * v) >= 99.95 else 1)
+
+
 def num(v, d=1):
     return "--" if v is None else minus(f"{v:,.{d}f}")
 
@@ -146,7 +154,7 @@ def table_signal_error():
                 v = None if o is None else o[f]["mean"]
                 NUM[f"signal_error|{ba}|{key or 'worst'}|{lab}"] = (
                     None if o is None else o[f])
-                cells.append(pct(v))
+                cells.append(pct_c(v))
             lines.append(f"{NICE[ba] if i == 0 else ''} & {lab} & "
                          + " & ".join(cells) + " \\\\")
         if j < len(BAS) - 1:
@@ -359,16 +367,17 @@ def table_measured_cliff():
         print("measured_cliff: R11_measured_cliff.json missing, skipped")
         return
     res = r["results"]
-    lines = ["\\begin{tabular}{@{}llrrrrrrr@{}}", "\\toprule",
-             " & & \\multicolumn{2}{c}{Nash excess} & "
+    lines = ["\\begin{tabular}{@{}lrrrrrrr@{}}", "\\toprule",
+             " & \\multicolumn{2}{c}{Nash excess} & "
              "\\multicolumn{5}{c}{\\% of the gap closed} \\\\",
-             "\\cmidrule(lr){3-4}\\cmidrule(l){5-9}",
-             " & & & & \\multicolumn{2}{c}{static MEF} & "
+             "\\cmidrule(lr){2-3}\\cmidrule(l){4-8}",
+             "Share & & & \\multicolumn{2}{c}{static MEF} & "
              "\\multicolumn{2}{c}{static $G$} & SHADE \\\\",
-             "\\cmidrule(lr){5-6}\\cmidrule(lr){7-8}",
-             "Headroom & share & smooth & cliff & smooth & cliff & $G(0)$ & "
-             "$G(y^*)$ & smooth \\\\", "\\midrule"]
-    nice = {"system": "System", "system+local": "+ Local"}
+             "\\cmidrule(lr){4-5}\\cmidrule(lr){6-7}",
+             "(\\%) & smooth & cliff & smooth & cliff & $G(0)$ & "
+             "$G(y^*)$ & smooth \\\\"]
+    nice = {"system": "System curtailment",
+            "system+local": "System + Local curtailment"}
     variants = ["system", "system+local"]
     for j, var in enumerate(variants):
         keys = [k for k in res if res[k]["variant"] == var]
@@ -377,11 +386,12 @@ def table_measured_cliff():
             orc = res[k].get("oracle_static")
             cells = [excess(s_["smooth_reference"]["nash"][0]),
                      excess(s_["nash"]["ratio"][0]),
-                     pct(s_["smooth_reference"]["static_E1_closes"][0]),
-                     pct(s_["closes"]["static_E1"][0]),
-                     pct(s_["closes"]["static_cliff"][0]),
-                     pct(None if orc is None else orc["summary"]["closes"][0]),
-                     pct(s_["closes"]["smooth_planner"][0])]
+                     pct_c(s_["smooth_reference"]["static_E1_closes"][0]),
+                     pct_c(s_["closes"]["static_E1"][0]),
+                     pct_c(s_["closes"]["static_cliff"][0]),
+                     pct_c(None if orc is None
+                           else orc["summary"]["closes"][0]),
+                     pct_c(s_["closes"]["smooth_planner"][0])]
             NUM[f"measured_cliff|{k}"] = dict(
                 nash_smooth=s_["smooth_reference"]["nash"],
                 nash_cliff=s_["nash"]["ratio"],
@@ -392,11 +402,12 @@ def table_measured_cliff():
                                       else orc["summary"]["closes"]),
                 cliff_cert_max=s_["cliff_cert_max"],
                 excess_t_per_day=s_["nash"]["excess_t_per_day"])
-            lines.append(f"{nice[var] if i == 0 else ''} & "
-                         f"{100 * res[k]['share']:.2f}\\% & "
+            if i == 0:
+                lines.append("\\midrule" if j == 0 else "\\addlinespace")
+                lines.append(f"\\multicolumn{{8}}{{@{{}}l}}"
+                             f"{{\\emph{{{nice[var]}}}}} \\\\")
+            lines.append(f"{100 * res[k]['share']:.2f} & "
                          + " & ".join(cells) + " \\\\")
-        if j < len(variants) - 1 and keys:
-            lines.append("\\addlinespace")
     lines += ["\\bottomrule", "\\end{tabular}"]
     write("measured_cliff.tex", lines, ["R11_measured_cliff.json"],
           "\n% CAISO, July-December 2024, 6 seeds.  Headroom: hourly "
@@ -409,12 +420,285 @@ def table_measured_cliff():
           "model's prices.  The cliff planner closes 100% by definition.")
 
 
+def table_spread_bound():
+    """R12: the spread bound against the realised gap and the classical bound."""
+    r = load("R12_spread_bound.json")
+    if r is None:
+        print("spread_bound: R12_spread_bound.json missing, skipped")
+        return
+    res = r["results"]
+    bas = [b for b in ("CISO", "ERCO", "PJM") if b in res]
+    lines = ["\\begin{tabular}{@{}l" + "r" * len(bas) + "@{}}", "\\toprule",
+             " & " + " & ".join(NICE[b] for b in bas) + " \\\\", "\\midrule",
+             "\\multicolumn{%d}{@{}l}{\\emph{Nash excess over the planner (\\%%)}} \\\\"
+             % (len(bas) + 1)]
+    rows = [("Realised", "excess"), ("Bound (L) at $x^\\star$", "lemma_rhs"),
+            ("Spread bound, ex ante", "bound_exante"),
+            ("Classical $3/(2(1-\\eta))$", "classical")]
+    for lab, f in rows:
+        cells = []
+        for b in bas:
+            v = res[b]["nash"][f]["mean"]
+            cells.append(f"{100 * v:,.0f}" if 100 * v >= 99.5 else f"{100 * v:.1f}"
+                         if f != "excess" else f"{100 * v:.2f}")
+        lines.append(f"{lab} & " + " & ".join(cells) + " \\\\")
+    lines.append("\\addlinespace")
+    lines.append("Gap per MWh (kg/MWh) & " + " & ".join(
+        f"{res[b]['nash']['gap_per_MWh']['mean']:.1f}" for b in bas) + " \\\\")
+    lines.append("\\multicolumn{%d}{@{}l}{\\emph{Static rule, 1\\%% hourly error: "
+                 "\\%% of the gap closed}} \\\\" % (len(bas) + 1))
+    s1 = "0.01"
+    lines.append("Measured & " + " & ".join(
+        pct_c(res[b]["static_noise"][s1]["closed"]["mean"]) for b in bas) + " \\\\")
+    lines.append("Guaranteed by (L) & " + " & ".join(
+        pct_c(res[b]["static_noise"][s1]["closed_lb_lemma"]["mean"]) for b in bas)
+        + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    for b in bas:
+        NUM[f"spread_bound|{b}"] = dict(
+            nash={f: res[b]["nash"][f]["mean"] for f in
+                  ("excess", "lemma_rhs", "bound_instance", "bound_noplanner",
+                   "bound_exante", "classical", "gap_per_MWh", "D_over_E")},
+            profile=res[b]["profile"],
+            static_1pct=dict(closed=res[b]["static_noise"][s1]["closed"]["mean"],
+                             lemma_lb=res[b]["static_noise"][s1]["closed_lb_lemma"]["mean"]),
+            lemma_holds=res[b]["nash_lemma_holds"] and res[b]["static_lemma_holds"])
+    write("spread_bound.tex", lines, ["R12_spread_bound.json"],
+          "\n% Today's share, 20 seeds per region (static rows: 6 seeds x 5 noise "
+          "draws, R1b's draws).\n% (L): the first-order bound evaluated at the "
+          "planner.  Ex ante: osc(MEF - AEF) / min MEF plus the congestion term, "
+          "from published factors and envelopes only.\n% Derivation: "
+          "artifact/docs/R12_spread_bound.md (AI-assisted, to be checked).")
+
+
+def table_static_limit():
+    """R13: what load-independent signals reach under System curtailment."""
+    import glob
+    files = sorted(glob.glob(os.path.join(RES, "R13_parts", "*.json")))
+    if not files:
+        print("static_limit: results/R13_parts/*.json missing, skipped")
+        return
+    res = {}
+    for f in files:
+        res.update(json.load(open(f))["results"])
+    keys = sorted(res, key=lambda k: float(k.split("@")[1]))
+    lines = ["\\begin{tabular}{@{}l" + "r" * len(keys) + "@{}}", "\\toprule",
+             "Flexible share (\\%) & " + " & ".join(
+                 f"{100 * float(k.split('@')[1]):.2f}" for k in keys)
+             + " \\\\", "\\midrule",
+             "\\multicolumn{%d}{@{}l}{\\emph{\\%% of the Nash gap closed}} \\\\"
+             % (len(keys) + 1)]
+    exact = load("R13b_exact_static.json")
+    ex = {}
+    if exact is not None:
+        for s in exact["shares"]:
+            ex[f"system@{s['share']:.4f}"] = s
+        if set(ex) != set(keys) or any(len(ex[k]["rows"]) != len(res[k]["rows"])
+                                       for k in keys):
+            print("static_limit: R13b does not cover every R13 cell, "
+                  "exact rows left out")
+            ex = {}
+    rows = [("Oracle $G(y^\\star)$, shared tie-break", "oracle_common"),
+            ("Oracle $G(y^\\star)$, independent ties", "oracle_random"),
+            ("Best hour order found by search", "best_static_closes")]
+    for lab, f in rows:
+        lines.append(f"{lab} & " + " & ".join(
+            pct_c(res[k]["summary"][f][0]) for k in keys) + " \\\\")
+    if ex:
+        lines.append("Best static signal, exact & " + " & ".join(
+            pct_c(ex[k]["best_closes"][0] / 100) for k in keys) + " \\\\")
+        lines.append("Worst seed, exact best & " + " & ".join(
+            pct_c(ex[k]["best_closes_min"] / 100) for k in keys) + " \\\\")
+    else:
+        lines.append("Worst seed, best order & " + " & ".join(
+            pct_c(min(r["best_static_closes"] for r in res[k]["rows"]))
+            for k in keys) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    for k in ex:
+        NUM[f"static_exact|{k}"] = dict(
+            best_closes=ex[k]["best_closes"], min=ex[k]["best_closes_min"],
+            max=ex[k]["best_closes_max"],
+            per_seed=[r["best_closes"] for r in ex[k]["rows"]],
+            search_per_seed=[r.get("search_best_closes") for r in ex[k]["rows"]])
+    for k in keys:
+        rows_ = res[k]["rows"]
+        NUM[f"static_limit|{k}"] = dict(
+            summary=res[k]["summary"],
+            best_static_max=res[k]["best_static_max"],
+            best_static_min=min(r["best_static_closes"] for r in rows_),
+            support_gap_max=res[k]["support_gap_max"],
+            greedy_vs_lp_max=max(r["greedy_vs_lp"] for r in rows_),
+            evaluations_mean=sum(r["evaluations"] for r in rows_)
+            / len(rows_),
+            best_from=[r["best_from"] for r in rows_])
+    write("static_limit.tex", lines,
+          [os.path.relpath(f, RES).replace("\\", "/") for f in files]
+          + (["R13b_exact_static.json"] if ex else []),
+          "\n% CAISO, System curtailment, July-December 2024 (R11's "
+          "instances), 6 seeds.  A static signal reaches only greedy\n"
+          "% vertices of the aggregate feasible set; the search is "
+          "hill climbing over hour orders (5 structured\n% + 40 random "
+          "starts, insertion moves), a lower bound on the best static "
+          "closure.  'Exact' is the minimum over\n% all 24! orders by dynamic "
+          "programming over hour sets (R13b).  The load-responsive charge "
+          "(R11's certified\n% planner) closes 100%.  Derivation: "
+          "artifact/docs/R13_static_limit.md (AI-assisted, to be checked).")
+
+
+def table_cliff_2025():
+    """R14: the measured cliff out of sample (CAISO, January-May 2025)."""
+    r = load("R14_cliff_2025.json")
+    if r is None:
+        print("cliff_2025: R14_cliff_2025.json missing, skipped")
+        return
+    res = r["results"]
+    lines = ["\\begin{tabular}{@{}lrrrrrr@{}}", "\\toprule",
+             " & Nash & \\multicolumn{4}{c}{\\% of the gap closed} & \\\\",
+             "\\cmidrule(lr){3-6}",
+             "Share (\\%) & excess & MEF & $G(0)$ & $G(y^*)$ & SHADE & "
+             "Strat. \\\\"]
+    nice = {"fixed": "2024 game", "refit": "2025 game"}
+    vnice = {"system": "System", "system+local": "System + Local"}
+    last = None
+    for k, v in res.items():
+        s_ = v["summary"]
+        head = (v["game"], v["variant"])
+        if head != last:
+            lines.append("\\midrule" if last is None else "\\addlinespace")
+            lines.append(f"\\multicolumn{{7}}{{@{{}}l}}{{\\emph{{{nice[v['game']]}"
+                         f", {vnice[v['variant']]} curtailment}}}} \\\\")
+            last = head
+        cells = [excess(s_["nash"]["ratio"][0]),
+                 pct_c(s_["closes"]["static_E1"][0]),
+                 pct_c(s_["closes"]["static_cliff"][0]),
+                 pct_c(s_["closes"]["static_oracle"][0]),
+                 pct_c(s_["closes"]["smooth_planner"][0]),
+                 pct_c(s_["strategic_share"][0])]
+        lines.append(f"{100 * v['share']:.2f} & " + " & ".join(cells)
+                     + " \\\\")
+        NUM[f"cliff_2025|{k}"] = dict(
+            nash_cliff=s_["nash"]["ratio"], closes=s_["closes"],
+            strategic_share=s_["strategic_share"],
+            cliff_cert_max=s_["cliff_cert_max"],
+            fixed_game_matches_R11=v["fixed_game_matches_R11"])
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    info = r["info"]
+    for g, inf in info.items():
+        NUM[f"cliff_2025|info|{g}"] = {
+            k2: inf[k2] for k2 in ("days", "n_bins_filled_mef",
+                                   "n_beta_negative_uncurtailed",
+                                   "n_mef_clipped_to_aef", "daily_MWh_2025")}
+    write("cliff_2025.tex", lines, ["R14_cliff_2025.json"],
+          "\n% CAISO, 1 January - 31 May 2025 (out of sample), 6 seeds.  "
+          "2024 game: operators charged the 2024 profile (R11's\n% schedules); "
+          "2025 game: profile re-estimated on the five months.  Excess = "
+          "100 (C/C* - 1) under the 2025 cliff.\n% Strat. = strategic share, "
+          "the part of the Nash gap that the zero-load signal G(0) leaves "
+          "open.")
+
+
+def table_dayahead():
+    """R15: one static signal per day, computed with that day's curtailment."""
+    r = load("R15_dayahead.json")
+    if r is None:
+        print("dayahead: R15_dayahead.json missing, skipped")
+        return
+    res = r["results"]
+    keys = sorted(res, key=lambda k: float(k.split("@")[1]))
+    lines = ["\\begin{tabular}{@{}l" + "r" * len(keys) + "@{}}", "\\toprule",
+             "Flexible share (\\%) & " + " & ".join(
+                 f"{100 * float(k.split('@')[1]):.2f}" for k in keys)
+             + " \\\\", "\\midrule",
+             "Nash excess (\\%) & " + " & ".join(
+                 excess(res[k]["nash_ratio"][0]) for k in keys) + " \\\\",
+             "\\multicolumn{%d}{@{}l}{\\emph{\\%% of the Nash gap closed}} \\\\"
+             % (len(keys) + 1)]
+    for lab, c in (("Smooth MEF (E1), one profile", "static_E1"),
+                   ("Day-ahead $G_d(0)$", "dayahead_zero"),
+                   ("Day-ahead oracle $G_d(y^\\star_d)$", "dayahead_oracle")):
+        lines.append(f"{lab} & " + " & ".join(
+            pct_c(res[k]["closes"][c][0]) for k in keys) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    for k in keys:
+        NUM[f"dayahead|{k}"] = dict(
+            nash_ratio=res[k]["nash_ratio"], closes=res[k]["closes"],
+            seeds=res[k]["seeds"], cert_max=res[k]["cert_max"],
+            uncertified=res[k]["uncertified"])
+    write("dayahead.tex", lines, ["R15_dayahead.json"],
+          f"\n% CAISO, System curtailment, {r['days_per_seed']} days drawn "
+          "from July-December 2024, each day its own cliff and its own\n"
+          "% planner; costs summed over the days before the closures are "
+          "taken.  Operators know each day's curtailment in advance.")
+
+
+def table_cambium():
+    """R16: Cambium 2024 (Mid-case, 2025) as the published marginal factor."""
+    r = load("R16_cambium.json")
+    if r is None:
+        print("cambium: R16_cambium.json missing, skipped")
+        return
+    regs = [b for b in ("CISO", "ERCO", "PJM") if b in r["regions"]]
+    nice = {"CISO": "CAISO", "ERCO": "ERCOT", "PJM": "PJM"}
+    R = {b: r["regions"][b]["results"] for b in regs}
+    lines = ["\\begin{tabular}{@{}l" + "rr" * len(regs) + "@{}}", "\\toprule",
+             " & " + " & ".join(f"\\multicolumn{{2}}{{c}}{{{nice[b]}}}"
+                                for b in regs) + " \\\\",
+             "".join(f"\\cmidrule(lr){{{2 + 2 * i}-{3 + 2 * i}}}"
+                     for i in range(len(regs))),
+             "Published & " + " & ".join("stat. & SH." for _ in regs)
+             + " \\\\", "\\midrule"]
+    for lab, k in (("Our MEF", "truth"),
+                   ("Cambium SR", "srmer_dst"),
+                   ("SR, no DST shift", "srmer_raw"),
+                   ("Cambium LR", "lrmer_dst"),
+                   ("Cambium avg.", "aer_dst")):
+        cells = []
+        for b in regs:
+            g = R[b]["game"][k]
+            cells += [pct_c(g["static_closed"]["mean"]),
+                      pct_c(g["shade_closed"]["mean"])]
+        lines.append(f"{lab} & " + " & ".join(cells) + " \\\\")
+    def span2(v):
+        return "\\multicolumn{2}{c}{" + v + "}"
+    rho = [minus("%.2f" % R[b]["comparison"]["srmer_dst"]["spearman"])
+           for b in regs]
+    err = ["%.1f" % (100 * R[b]["comparison"]["srmer_dst"]["demeaned_dev_rel"])
+           for b in regs]
+    lines += ["\\midrule",
+              "SR rank corr. & " + " & ".join(map(span2, rho))
+              + " \\\\",
+              "SR error (\\%) & " + " & ".join(map(span2, err))
+              + " \\\\",
+              "\\bottomrule", "\\end{tabular}"]
+    for b in regs:
+        NUM[f"cambium|{b}"] = dict(
+            comparison=R[b]["comparison"],
+            game={k: {f: v[f] for f in ("static_closed", "shade_closed",
+                                        "nash_ratio")}
+                  for k, v in R[b]["game"].items()},
+            planner_certificate_rel_max=r["regions"][b][
+                "planner_certificate_rel_max"])
+    write("cambium.tex", lines, ["R16_cambium.json"],
+          "\n% Today's share, 6 seeds.  Cells: % of the Nash-to-planner gap "
+          "closed when the static rule or SHADE uses the given\n% published "
+          "factor; scored with the E1 social cost.  Cambium 2024 Mid-case, "
+          "year 2025, July-December month-hour\n% means, local standard time "
+          "shifted to clock time in daylight months (except the no-shift "
+          "row).  SR, LR: short- and long-run marginal rate; stat.: static\n% rule; SH.: SHADE; SR error: de-meaned hourly difference from our MEF, % of its mean.\n% The flat signal is in the JSON, not here: under it the "
+          "static rule follows the tie-break alone.")
+
+
 def main():
     table_abs_impact()
     table_signal_error()
     table_convergence()
     table_robustness()
     table_measured_cliff()
+    table_spread_bound()
+    table_static_limit()
+    table_cliff_2025()
+    table_dayahead()
+    table_cambium()
     os.makedirs(OUT, exist_ok=True)
     json.dump(NUM, open(os.path.join(OUT, "tables_numbers.json"), "w"),
               indent=1, default=str)

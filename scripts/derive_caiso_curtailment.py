@@ -2,6 +2,11 @@
 
 Usage:
     python scripts/derive_caiso_curtailment.py data/production-and-curtailments-data-2024.xlsx
+    python scripts/derive_caiso_curtailment.py WORKBOOK OUT_JSON [SOURCE_URL]
+
+The optional second argument writes somewhere other than the default (the
+2025 workbook for R11's out-of-sample run goes to
+data/caiso_curtailment_hourly_2025.json).
 
 Writes data/caiso_curtailment_hourly.json: one record per (date, hour ending)
 with any curtailment, split by CAISO's reason code ("System" for system-wide
@@ -106,6 +111,8 @@ def main():
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
     path = sys.argv[1]
+    out_path = sys.argv[2] if len(sys.argv) > 2 else OUT
+    url = sys.argv[3] if len(sys.argv) > 3 else URL
     sha = hashlib.sha256(open(path, "rb").read()).hexdigest()
     acc, n_int = parse(path)
     recs = [dict(date=k[0], hour=k[1], system_MWh=v["System"],
@@ -113,7 +120,7 @@ def main():
     tot_s = sum(r["system_MWh"] for r in recs) / 1e6
     tot_l = sum(r["local_MWh"] for r in recs) / 1e6
     out = dict(
-        source=URL, source_sha256=sha, source_bytes=os.path.getsize(path),
+        source=url, source_sha256=sha, source_bytes=os.path.getsize(path),
         retrieved="2026-12-24",
         note=("Hourly MWh = sum of five-minute MW / 12, solar plus wind. "
               "hour = hour ending, local prevailing time. Hours without "
@@ -121,10 +128,10 @@ def main():
         n_intervals=n_int, n_hours=len(recs),
         total_TWh=dict(system=tot_s, local=tot_l),
         records=recs)
-    json.dump(out, open(OUT, "w"), indent=0)
-    print(f"{n_int} intervals, {len(recs)} hours; 2024 totals: system "
+    json.dump(out, open(out_path, "w"), indent=0)
+    print(f"{n_int} intervals, {len(recs)} hours; totals: system "
           f"{tot_s:.3f} TWh, local {tot_l:.3f} TWh; sha256 {sha}")
-    print(f"wrote {os.path.relpath(OUT)}")
+    print(f"wrote {os.path.relpath(out_path)}")
 
 
 if __name__ == "__main__":
