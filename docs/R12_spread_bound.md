@@ -7,7 +7,7 @@ as AI-assisted there and in the Use of AI statement.
 
 ## Setting
 
-The paper's model, Eqs. (1) to (4) of the AAMAS version. Operator i serves
+The paper's model, Eqs. (1) to (4) of the paper. Operator i serves
 fixed energy E_i over T slots. x_i ranges over the polytope X_i, y = sum_i x_i,
 and E_tot = sum_i E_i. The social cost is
 C(x) = sum_t (MEF_t y_t + beta_t y_t^2) + penalty, convex in x because
