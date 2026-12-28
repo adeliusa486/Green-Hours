@@ -70,6 +70,9 @@ Run:  python experiments/R11_measured_cliff.py            (everything, serial)
             (the oracle check for one variant and share index, written to
             results/R11_parts/oracle_<variant>_<share>.json)
       python experiments/R11_measured_cliff.py merge      (parts -> one file)
+      Either part command split by seed: append `seed <k>` (k = 0..5, one
+            row to results/R11_parts/seeds/), then run it once more with
+            `join` in place of `seed <k>` to build the part from the rows.
 """
 import collections
 import datetime
@@ -214,6 +217,35 @@ def headroom(cur, days, variant):
 # one instance
 # --------------------------------------------------------------------------
 
+LAST_CLIFF = {}    # the last optimum cliff_optimum returned (R14 reads it)
+
+
+def cliff_optimum(cl, inst, x0):
+    """The cliff optimum: R11's planner from x0, or the exact solver if it stalls.
+
+    The planner's decrease stalls on some headrooms: the 2025 headroom at a
+    1.9% share (R14, certificates 5e-7 to 2e-5) and System+Local at 0.38%
+    (1.1e-7).  Continuing the planner from there took hours without meeting
+    the certificate.  On those instances the optimum is computed exactly from
+    the polymatroid structure (experiments/cliff_exact.py), and R11's planner,
+    started at that point, must certify it.  Runs that certify in the first
+    call never reach the fallback, so their numbers are unchanged."""
+    r = planner(cl, inst.X, x0, K=200, tol=1e-14, cert_tol=1e-10,
+                patience=3)
+    r["exact"] = False
+    if r["cert"] > CERT_TOL:
+        from R13b_exact_static import ranks_all
+        from cliff_exact import exact_point
+        first = r["rounds"]
+        r = exact_point(cl, ranks_all(inst), inst.X)
+        r["rounds"] += first
+        r["exact"] = True
+    if r["cert"] > CERT_TOL:
+        raise RuntimeError(f"cliff planner certificate {r['cert']:.1e}")
+    LAST_CLIFF["r"] = r
+    return r
+
+
 def point(p, cl, share, seed):
     a, m, b, dm = p
     inst = E9.build(a, m, b, dm, share, seed)
@@ -226,22 +258,11 @@ def point(p, cl, share, seed):
     xp, Cs_smooth, cert_s, _ = planner_certified(inst)
     xs["smooth_planner"] = xp
     t0 = time.time()
-    r = planner(cl, inst.X, xp, K=200, tol=1e-14, cert_tol=1e-10,
-                patience=3)
-    if r["cert"] > CERT_TOL:
-        # Seen only on the 2025 headroom at a 1.9% share (R14: certificates
-        # 5e-7 to 2e-5 once the decrease stalled).  Continue from that point
-        # until the certificate is met.  Runs that certified above never
-        # reach this branch, so their numbers are unchanged.
-        first = r["rounds"]
-        r = planner(cl, inst.X, r["x"], K=5000, tol=0.0, cert_tol=1e-10,
-                    patience=10 ** 9)
-        r["rounds"] += first
-    if r["cert"] > CERT_TOL:
-        raise RuntimeError(f"cliff planner certificate {r['cert']:.1e}")
+    r = cliff_optimum(cl, inst, xp)
     Cs = r["cost"]
     row = dict(Cstar_kg_per_day=Cs, cliff_cert=r["cert"],
                cliff_rounds=r["rounds"], cliff_seconds=time.time() - t0,
+               cliff_exact=r["exact"],
                smooth=dict(Cstar=Cs_smooth, cert=cert_s,
                            nash=inst.social(xs["nash"]) / Cs_smooth,
                            static_E1=inst.social(xs["static_E1"]) / Cs_smooth),
@@ -292,10 +313,7 @@ def oracle_point(p, cl, share, seed):
     a, m, b, dm = p
     inst = E9.build(a, m, b, dm, share, seed)
     xp = planner_certified(inst)[0]
-    r = planner(cl, inst.X, xp, K=200, tol=1e-14, cert_tol=1e-10,
-                patience=3)
-    if r["cert"] > CERT_TOL:
-        raise RuntimeError(f"cliff planner certificate {r['cert']:.1e}")
+    r = cliff_optimum(cl, inst, xp)
     Cs = r["cost"]
     yp = r["x"].sum(0)
     sig = cl.marginal(yp)
@@ -305,8 +323,16 @@ def oracle_point(p, cl, share, seed):
                 planner_peak_MWh_h=float(yp.max()), signal=sig.tolist())
 
 
-def oracle(var, share):
-    """Run the oracle check and pair it with the stored part's Nash rows."""
+def seed_file(kind, var, share, sd):
+    """Row of one seed, for runs split by seed (`seed k`, then `join`)."""
+    return os.path.join("R11_parts", "seeds", f"{kind}{var}_{share:.4f}_s{sd}.json")
+
+
+def oracle(var, share, seed_only=None, join=False):
+    """Run the oracle check and pair it with the stored part's Nash rows.
+
+    seed_only: compute that seed alone and store its row.  join: read the
+    stored rows instead of computing them, then check and summarise."""
     meta, cur = curtailment()
     cal = calibrate_uncurtailed(cur)
     days = [d for d in cal["days"] if "2024-07-01" <= d <= "2024-12-31"]
@@ -320,11 +346,20 @@ def oracle(var, share):
     m_hi, b_hi = conform(a, m_nc, b_nc)[:2]
     cl = MixtureCliff(headroom(cur, days, var), m_hi, b_hi, ramp=RAMP)
     key = f"{var}@{share:.4f}"
+    if seed_only is not None:
+        os.makedirs(os.path.join(RES, "R11_parts", "seeds"), exist_ok=True)
+        save(seed_file("oracle_", var, share, seed_only),
+             oracle_point((a, m, b, dm), cl, share, seed_only))
+        return
     stored = json.load(open(os.path.join(
         RES, "R11_parts", f"{var}_{share:.4f}.json")))["results"][key]["rows"]
     rows = []
     for sd in range(SEEDS):
-        r = oracle_point((a, m, b, dm), cl, share, sd)
+        if join:
+            r = json.load(open(os.path.join(
+                RES, seed_file("oracle_", var, share, sd))))
+        else:
+            r = oracle_point((a, m, b, dm), cl, share, sd)
         ref = stored[sd]
         rel = abs(r["Cstar_kg_per_day"] - ref["Cstar_kg_per_day"]) \
             / ref["Cstar_kg_per_day"]
@@ -389,6 +424,11 @@ def main():
     only = None
     if len(sys.argv) >= 3:
         only = (sys.argv[1], SHARES[int(sys.argv[2])])
+    # `<var> <share idx> seed <k>` computes one seed and stores its row;
+    # `<var> <share idx> join` builds the part from the six stored rows.
+    seed_only = (int(sys.argv[4]) if len(sys.argv) >= 5
+                 and sys.argv[3] == "seed" else None)
+    join = len(sys.argv) >= 4 and sys.argv[3] == "join"
     for var in VARIANTS:
         if only and var != only[0]:
             continue
@@ -402,7 +442,20 @@ def main():
         for share in SHARES:
             if only and share != only[1]:
                 continue
-            rows = [point(p, cl, share, sd) for sd in range(SEEDS)]
+            if seed_only is not None:
+                os.makedirs(os.path.join(RES, "R11_parts", "seeds"),
+                            exist_ok=True)
+                row = point(p, cl, share, seed_only)
+                save(seed_file("", var, share, seed_only), row)
+                print(f"  seed {seed_only}: NE {row['nash']['ratio']:.4f} "
+                      f"| cert {row['cliff_cert']:.1e} "
+                      f"| {time.time()-t0:.0f}s", flush=True)
+                return
+            if join:
+                rows = [json.load(open(os.path.join(
+                    RES, seed_file("", var, share, sd)))) for sd in range(SEEDS)]
+            else:
+                rows = [point(p, cl, share, sd) for sd in range(SEEDS)]
             key = f"{var}@{share:.4f}"
             s = summarise(rows)
             out["results"][key] = dict(variant=var, share=share, rows=rows,
@@ -455,6 +508,9 @@ if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] == "merge":
         merge()
     elif len(sys.argv) >= 4 and sys.argv[1] == "oracle":
-        oracle(sys.argv[2], SHARES[int(sys.argv[3])])
+        oracle(sys.argv[2], SHARES[int(sys.argv[3])],
+               seed_only=(int(sys.argv[5]) if len(sys.argv) >= 6
+                          and sys.argv[4] == "seed" else None),
+               join=len(sys.argv) >= 5 and sys.argv[4] == "join")
     else:
         main()

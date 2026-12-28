@@ -32,3 +32,5 @@ results/*_parts/
 # R13 has no merged result file: its three per-share parts are the result
 # (tests/test_claims_ijcai.py and scripts/make_tables.py read them).
 !results/R13_parts/
+# R15's parts hold the per-day rows that docs/R15_dayahead.md counts from.
+!results/R15_parts/

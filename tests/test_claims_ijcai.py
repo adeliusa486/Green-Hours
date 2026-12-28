@@ -300,7 +300,7 @@ def test_exact_best_static_signal_leaves_part_of_the_gap():
 
 # ---------------------------------------------------------------- R15
 def test_dayahead_runs_are_certified():
-    """Statement (R15): every per-day planner used for the day-ahead check is
+    """Statement (R15): every per-day optimum used for the day-ahead check is
     certified, so the closures it reports compare like with like."""
     r = _load("R15_dayahead.json")
     for k, v in r["results"].items():

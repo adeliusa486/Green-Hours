@@ -76,7 +76,8 @@ turns them into the LaTeX tables.
 | What load-independent signals reach under measured curtailment: oracle support, tie-breaks, search over hour orders | `R13_static_limit.py` (derivation in `docs/R13_static_limit.md`) | `results/R13_parts/*.json` |
 | The best static signal exactly: minimum over all 24! hour orders by dynamic programming over hour sets | `R13b_exact_static.py` (method in `docs/R13_static_limit.md`, Step 4) | `results/R13b_exact_static.json` |
 | The measured cliff out of sample: CAISO January-May 2025, 2024 game and refitted game | `R14_cliff_2025.py` | `results/R14_cliff_2025.json` |
-| Day-ahead knowledge: one static signal per day, computed with that day's curtailment | `R15_dayahead.py` | `results/R15_dayahead.json` |
+| Day-ahead knowledge: one static signal per day, computed with that day's curtailment (facts: `docs/R15_dayahead.md`) | `R15_dayahead.py` | `results/R15_dayahead.json` |
+| Exact cliff optimum where the planner stalls (decomposition over the polymatroid, certified by R11's planner) | `cliff_exact.py` (used by R15 and `R11.cliff_optimum`) | `tests/test_cliff_exact.py` |
 | A public modelled marginal rate (Cambium 2024) as the published factor: agreement with E1, static and SHADE closure | `R16_cambium.py`, data from `scripts/derive_cambium.py` | `results/R16_cambium.json` |
 
 ERCOT is islanded in E1, so its production boundary and both import-pricing

@@ -9,12 +9,19 @@ G_d(0) instead.  This script gives the signal that knowledge.
 
 For each sampled day d the headroom H_d is known exactly (a one-day cliff,
 gh.measured_cliff.MixtureCliff on that day alone).  Per day:
-  * the planner for that day (R11's Gauss-Seidel planner with its
-    Frank-Wolfe certificate);
+  * the optimum for that day, computed exactly by cliff_exact (decomposition
+    over the polymatroid Y = sum_i X_i, then R11's planner started there must
+    certify it with its Frank-Wolfe certificate).  R11's planner alone stalls
+    on these one-day cliffs: in the first run it stopped on 2024-07-02 at its
+    400-round cap with certificates 7e-4 to 1.2e-3 on all six seeds;
   * day-ahead static signalling with G_d(0), the exact marginal at zero
     flexible load for that day: 0 where the day curtails, m_hi elsewhere;
   * day-ahead static signalling with the oracle G_d(y*_d), the true marginal
-    at that day's optimum;
+    at that day's optimum.  This one is fragile: inside the headroom the
+    marginal is nearly flat (slope 2 b_lo, about 1e-8), so the hour order it
+    induces rests on differences of about 1e-10.  On 2024-07-03 (seed 0) the
+    planner's point, certified to 5e-8, gave 2.07 x C*; the exact optimum
+    gives 2.66 x C*.  Nash, E1 and G_d(0) agree to four decimals;
   * R11's static signal with E1's smooth MEF, and the Nash equilibrium of the
     smooth game (neither depends on the day).
 Costs are summed over the sampled days; closure = (C_Nash - C_rule) /
@@ -42,9 +49,11 @@ import R11_measured_cliff as R11                               # noqa: E402
 import E9_threshold as E9                                      # noqa: E402
 from E3_main import conform                                    # noqa: E402
 from rev_common import (regions, prof, signal_static,          # noqa: E402
-                        planner_certified, save, mean_ci, RES)
+                        save, mean_ci, RES)
 from gh.shade_jacobi import potential_jacobi                   # noqa: E402
-from gh.measured_cliff import MixtureCliff, planner            # noqa: E402
+from gh.measured_cliff import MixtureCliff                     # noqa: E402
+from R13b_exact_static import ranks_all                        # noqa: E402
+from cliff_exact import exact_point                            # noqa: E402
 
 T = R11.T
 DAYS = 40
@@ -79,17 +88,18 @@ def part(share, seed):
     inst = E9.build(a, m, b, dm, share, seed)
     yn = potential_jacobi(inst)[0].sum(0)
     ye = signal_static(inst, m).sum(0)
-    xp = planner_certified(inst)[0]
+    F = ranks_all(inst)
     rows, t0 = [], time.time()
     for d in pick:
         cl = MixtureCliff(H[d:d + 1], m_hi, b_hi, b_lo=b_lo, ramp=R11.RAMP)
-        r = planner(cl, inst.X, xp, K=400, tol=1e-14, cert_tol=1e-10,
-                    patience=3)
+        r = exact_point(cl, F, inst.X)
         yp = r["x"].sum(0)
         yz = signal_static(inst, cl.marginal(np.zeros(T))).sum(0)
         yo = signal_static(inst, cl.marginal(yp)).sum(0)
         rows.append(dict(day=days[d], H_MWh=float(H[d].sum()),
                          Cstar=r["cost"], cert=r["cert"], rounds=r["rounds"],
+                         splits=r["splits"],
+                         C_decomposition=r["cost_decomposition"],
                          nash=cl.cost(yn), static_E1=cl.cost(ye),
                          dayahead_zero=cl.cost(yz),
                          dayahead_oracle=cl.cost(yo)))

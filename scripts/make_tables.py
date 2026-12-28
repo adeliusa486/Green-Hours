@@ -627,8 +627,11 @@ def table_dayahead():
     write("dayahead.tex", lines, ["R15_dayahead.json"],
           f"\n% CAISO, System curtailment, {r['days_per_seed']} days drawn "
           "from July-December 2024, each day its own cliff and its own\n"
-          "% planner; costs summed over the days before the closures are "
-          "taken.  Operators know each day's curtailment in advance.")
+          "% exact optimum (experiments/cliff_exact.py, certified); costs "
+          "summed over the days before the closures are\n% taken.  Operators "
+          "know each day's curtailment in advance.  The oracle row rests on\n"
+          "% marginal differences of about 1e-10 inside the headroom (see "
+          "experiments/R15_dayahead.py).")
 
 
 def table_cambium():

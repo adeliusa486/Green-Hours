@@ -1,0 +1,323 @@
+{
+ "provenance": "REPLAY-GRID (EIA-930, CAISO curtailment) / SIM-WORKLOAD",
+ "days_per_seed": 40,
+ "day_seed": 15000,
+ "results": {
+  "system@0.0038": {
+   "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "nash_ratio": [
+    1.069925122198814,
+    0.002576188790114292
+   ],
+   "closes": {
+    "static_E1": [
+     0.4598279409600256,
+     0.01499382366416885
+    ],
+    "dayahead_zero": [
+     -0.4378420882559777,
+     0.05429132953277728
+    ],
+    "dayahead_oracle": [
+     0.21109718280050846,
+     0.056767769017931756
+    ]
+   },
+   "cert_max": 1.8951115785092058e-10,
+   "uncertified": 0,
+   "parts": [
+    {
+     "share": 0.0038,
+     "seed": 0,
+     "variant": "system",
+     "days": 40,
+     "uncertified": [],
+     "cert_max": 5.4177315212467375e-18,
+     "sums": {
+      "Cstar": 37272208.57399313,
+      "nash": 39788858.47663971,
+      "static_E1": 38579245.30438401,
+      "dayahead_zero": 40990685.887354456,
+      "dayahead_oracle": 39247048.84726479
+     },
+     "nash_ratio": 1.0675208150772848,
+     "closes": {
+      "static_E1": 0.4806441972654359,
+      "dayahead_zero": -0.4775504965751774,
+      "dayahead_oracle": 0.21529002854355678
+     }
+    },
+    {
+     "share": 0.0038,
+     "seed": 1,
+     "variant": "system",
+     "days": 40,
+     "uncertified": [],
+     "cert_max": 4.4645856100991607e-11,
+     "sums": {
+      "Cstar": 37286221.84374286,
+      "nash": 40007651.48195404,
+      "static_E1": 38807341.28438752,
+      "dayahead_zero": 41095304.79477065,
+      "dayahead_oracle": 39531347.10623645
+     },
+     "nash_ratio": 1.0729875408030345,
+     "closes": {
+      "static_E1": 0.44105869235535083,
+      "dayahead_zero": -0.39966247796563953,
+      "dayahead_oracle": 0.17501991197195443
+     }
+    },
+    {
+     "share": 0.0038,
+     "seed": 2,
+     "variant": "system",
+     "days": 40,
+     "uncertified": [],
+     "cert_max": 8.46898494110694e-12,
+     "sums": {
+      "Cstar": 36961330.87443812,
+      "nash": 39628994.59258505,
+      "static_E1": 38427638.94329379,
+      "dayahead_zero": 40926135.06334533,
+      "dayahead_oracle": 39207376.129074685
+     },
+     "nash_ratio": 1.0721744497569443,
+     "closes": {
+      "static_E1": 0.4503399889270056,
+      "dayahead_zero": -0.4862458719726965,
+      "dayahead_oracle": 0.15804783063258002
+     }
+    },
+    {
+     "share": 0.0038,
+     "seed": 3,
+     "variant": "system",
+     "days": 40,
+     "uncertified": [],
+     "cert_max": 4.592926862908218e-11,
+     "sums": {
+      "Cstar": 37730578.99907241,
+      "nash": 40378661.75673297,
+      "static_E1": 39153025.911456265,
+      "dayahead_zero": 41312407.764807336,
+      "dayahead_oracle": 39551761.65315777
+     },
+     "nash_ratio": 1.07018399473079,
+     "closes": {
+      "static_E1": 0.46283895083380616,
+      "dayahead_zero": -0.3526120946836572,
+      "dayahead_oracle": 0.3122636938679824
+     }
+    },
+    {
+     "share": 0.0038,
+     "seed": 4,
+     "variant": "system",
+     "days": 40,
+     "uncertified": [],
+     "cert_max": 5.6619237342828417e-11,
+     "sums": {
+      "Cstar": 37386847.37451584,
+      "nash": 40000054.21185757,
+      "static_E1": 38813395.71490729,
+      "dayahead_zero": 41170318.06368305,
+      "dayahead_oracle": 39490756.4072923
+     },
+     "nash_ratio": 1.0698964213581428,
+     "closes": {
+      "static_E1": 0.4541004868016509,
+      "dayahead_zero": -0.44782672198114964,
+      "dayahead_oracle": 0.19489379764647827
+     }
+    },
+    {
+     "share": 0.0038,
+     "seed": 5,
+     "variant": "system",
+     "days": 40,
+     "uncertified": [],
+     "cert_max": 1.8951115785092058e-10,
+     "sums": {
+      "Cstar": 37486679.95014753,
+      "nash": 39990322.01716603,
+      "static_E1": 38813646.97515574,
+      "dayahead_zero": 41149896.02412312,
+      "dayahead_oracle": 39461883.7086174
+     },
+     "nash_ratio": 1.066787511466687,
+     "closes": {
+      "static_E1": 0.4699853295769043,
+      "dayahead_zero": -0.4631548663575459,
+      "dayahead_oracle": 0.21106783414049884
+     }
+    }
+   ]
+  },
+  "system@0.0076": {
+   "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "nash_ratio": [
+    1.0477153208381471,
+    0.0013486312968085702
+   ],
+   "closes": {
+    "static_E1": [
+     0.6312966721851362,
+     0.005528665806501098
+    ],
+    "dayahead_zero": [
+     -0.550611867504222,
+     0.07735600441432787
+    ],
+    "dayahead_oracle": [
+     0.48284664064560306,
+     0.061903259754325146
+    ]
+   },
+   "cert_max": 8.757707225187946e-11,
+   "uncertified": 0,
+   "parts": [
+    {
+     "share": 0.0076,
+     "seed": 0,
+     "variant": "system",
+     "days": 40,
+     "uncertified": [],
+     "cert_max": 2.1816732717197866e-16,
+     "sums": {
+      "Cstar": 77657594.63035503,
+      "nash": 81287276.16171846,
+      "static_E1": 78984876.62111509,
+      "dayahead_zero": 83254655.7478532,
+      "dayahead_oracle": 79384591.14330083
+     },
+     "nash_ratio": 1.0467395564933535,
+     "closes": {
+      "static_E1": 0.6343254967987543,
+      "dayahead_zero": -0.5420254006129662,
+      "dayahead_oracle": 0.5242016419283252
+     }
+    },
+    {
+     "share": 0.0076,
+     "seed": 1,
+     "variant": "system",
+     "days": 40,
+     "uncertified": [],
+     "cert_max": -1.261885670413591e-16,
+     "sums": {
+      "Cstar": 77582936.1054298,
+      "nash": 81385143.38625841,
+      "static_E1": 79006013.50255252,
+      "dayahead_zero": 83473507.85406214,
+      "dayahead_oracle": 79962454.69160704
+     },
+     "nash_ratio": 1.0490082932110443,
+     "closes": {
+      "static_E1": 0.6257233517230558,
+      "dayahead_zero": -0.5492505572575246,
+      "dayahead_oracle": 0.37417441753499575
+     }
+    },
+    {
+     "share": 0.0076,
+     "seed": 2,
+     "variant": "system",
+     "days": 40,
+     "uncertified": [],
+     "cert_max": 8.757707225187946e-11,
+     "sums": {
+      "Cstar": 77055828.19539864,
+      "nash": 80749489.90656388,
+      "static_E1": 78415119.68920073,
+      "dayahead_zero": 83154834.562928,
+      "dayahead_oracle": 78780069.4628312
+     },
+     "nash_ratio": 1.0479348778368693,
+     "closes": {
+      "static_E1": 0.6319935066892546,
+      "dayahead_zero": -0.6512087041141938,
+      "dayahead_oracle": 0.5331891758737669
+     }
+    },
+    {
+     "share": 0.0076,
+     "seed": 3,
+     "variant": "system",
+     "days": 40,
+     "uncertified": [],
+     "cert_max": -5.103149232400503e-15,
+     "sums": {
+      "Cstar": 78315564.72573958,
+      "nash": 82180892.50801341,
+      "static_E1": 79718972.93255278,
+      "dayahead_zero": 83820323.76509015,
+      "dayahead_oracle": 80202482.34535514
+     },
+     "nash_ratio": 1.0493558055261452,
+     "closes": {
+      "static_E1": 0.6369238817858732,
+      "dayahead_zero": -0.42413770562876396,
+      "dayahead_oracle": 0.5118350303255391
+     }
+    },
+    {
+     "share": 0.0076,
+     "seed": 4,
+     "variant": "system",
+     "days": 40,
+     "uncertified": [],
+     "cert_max": 3.657511813616698e-11,
+     "sums": {
+      "Cstar": 77768712.6902093,
+      "nash": 81434614.87522446,
+      "static_E1": 79147222.4687271,
+      "dayahead_zero": 83566183.4608728,
+      "dayahead_oracle": 79740362.80854067
+     },
+     "nash_ratio": 1.0471385221408798,
+     "closes": {
+      "static_E1": 0.6239643861332056,
+      "dayahead_zero": -0.5814581181029329,
+      "dayahead_oracle": 0.4621651045707809
+     }
+    },
+    {
+     "share": 0.0076,
+     "seed": 5,
+     "variant": "system",
+     "days": 40,
+     "uncertified": [],
+     "cert_max": 1.6329433459143966e-16,
+     "sums": {
+      "Cstar": 77956791.83259146,
+      "nash": 81551759.13958226,
+      "static_E1": 79269496.26583934,
+      "dayahead_zero": 83549089.61156544,
+      "dayahead_oracle": 79784780.67593291
+     },
+     "nash_ratio": 1.0461148698205902,
+     "closes": {
+      "static_E1": 0.634849409980674,
+      "dayahead_zero": -0.5555907193089502,
+      "dayahead_oracle": 0.49151447364021
+     }
+    }
+   ]
+  }
+ }
+}

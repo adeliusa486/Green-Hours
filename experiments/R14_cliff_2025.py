@@ -29,12 +29,15 @@ both games, because it describes the 2025 grid.  Everything else is R11's:
 the estimator (day pairs with no System curtailment in either hour), the two
 headroom variants, the ramp, shares, seeds and methods, the cliff planner and
 its Frank-Wolfe certificate (R11.point is called as it is), and the oracle
-check with G(y*), computed here from the same planner run that R11.point
-makes rather than from a second one.
+check with G(y*), computed here from the same cliff optimum that R11.point
+computes rather than from a second one (R11.cliff_optimum, which falls back
+to the exact solver of experiments/cliff_exact.py where the planner stalls).
 
 Run:  python experiments/R14_cliff_2025.py <fixed|refit> <variant> <share idx>
           one part, written to results/R14_parts/
       python experiments/R14_cliff_2025.py merge
+      Split by seed: append `seed <k>` (k = 0..5, one row to
+      results/R14_parts/seeds/), then `join` to build the part from the rows.
 """
 import json
 import os
@@ -158,26 +161,13 @@ def setup(game):
 
 
 # --------------------------------------------------------------------------
-# one instance: R11.point, plus the oracle signal from the same planner run
+# one instance: R11.point, plus the oracle signal from the same optimum
 # --------------------------------------------------------------------------
 
-_last = {}
-_planner = R11.planner
-
-
-def _recording_planner(*a, **k):
-    r = _planner(*a, **k)
-    _last["r"] = r
-    return r
-
-
-R11.planner = _recording_planner
-
-
 def point(p, cl, share, seed):
-    _last.clear()
+    R11.LAST_CLIFF.clear()
     row = R11.point(p, cl, share, seed)
-    r = _last["r"]
+    r = R11.LAST_CLIFF["r"]
     a, m, b, dm = p
     inst = E9.build(a, m, b, dm, share, seed)
     sig = cl.marginal(r["x"].sum(0))
@@ -205,7 +195,14 @@ def check_fixed_against_R11(rows, var, share):
     return worst
 
 
-def part(game, var, share):
+def seed_file(game, var, share, sd):
+    """Row of one seed, for runs split by seed (`seed k`, then `join`)."""
+    return os.path.join("R14_parts", "seeds", f"{game}_{var}_{share:.4f}_s{sd}.json")
+
+
+def part(game, var, share, seed_only=None, join=False):
+    """One part.  seed_only: compute that seed alone and store its row.
+    join: read the six stored rows instead of computing them."""
     p, cur, days, m_hi, b_hi, info = setup(game)
     print(f"{game}: {info['days']} days, uncurtailed bins filled "
           f"{info['n_bins_filled_mef']}/{info['n_bins_filled_beta']} "
@@ -223,8 +220,12 @@ def part(game, var, share):
     cl = MixtureCliff(H, m_hi, b_hi, ramp=R11.RAMP)
     t0 = time.time()
     rows = []
-    for sd in range(R11.SEEDS):
-        rows.append(point(p, cl, share, sd))
+    for sd in ([seed_only] if seed_only is not None else range(R11.SEEDS)):
+        if join:
+            rows.append(json.load(open(os.path.join(
+                RES, seed_file(game, var, share, sd)))))
+        else:
+            rows.append(point(p, cl, share, sd))
         r = rows[-1]
         g = r["nash"]["ratio"] - 1.0
         print(f"  seed {sd}: NE {r['nash']['ratio']:.4f} "
@@ -234,6 +235,10 @@ def part(game, var, share):
               f"strategic {100*(r['static_cliff']['ratio']-1)/max(g,1e-15):6.1f}%"
               f" | cert {r['cliff_cert']:.1e} | {time.time()-t0:.0f}s",
               flush=True)
+    if seed_only is not None:
+        os.makedirs(os.path.join(PARTS, "seeds"), exist_ok=True)
+        save(seed_file(game, var, share, seed_only), rows[0])
+        return
     s = R11.summarise(rows)
     chk = check_fixed_against_R11(rows, var, share) if game == "fixed" \
         else None
@@ -286,6 +291,9 @@ if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] == "merge":
         merge()
     elif len(sys.argv) >= 4 and sys.argv[1] in GAMES:
-        part(sys.argv[1], sys.argv[2], R11.SHARES[int(sys.argv[3])])
+        part(sys.argv[1], sys.argv[2], R11.SHARES[int(sys.argv[3])],
+             seed_only=(int(sys.argv[5]) if len(sys.argv) >= 6
+                        and sys.argv[4] == "seed" else None),
+             join=len(sys.argv) >= 5 and sys.argv[4] == "join")
     else:
         sys.exit(__doc__)
