@@ -525,7 +525,7 @@ figure.**
 | Interior signal noise: exponent in σ | 2.000 | `test_theorems.py` T5 |
 | Two-slot thresholds and the n ≥ 4 window | 0 mismatches | `test_theorems.py` T6 |
 | SHADE fixed point attains the planner | excess 1.8e-13 | `test_theorems.py` T7 |
-| ε-Nash implies `C − C* ≤ n·ε` | 0/80 violations | `test_theorems.py` T8 |
+| ε-Nash implies `C − C* ≤ n·ε`: false in general, struck from the paper | counterexample: gap 2 against n·ε = 0.0025; 0/80 violations on λ = 0 SHADE iterates | `test_theorems.py` T8 |
 | No profitable unilateral deviation at the computed Nash | max relative gain 1.9e-14 | `test_game.py` |
 | Uniqueness: 20 random starts | spread 9.6e-11 | `test_game.py` |
 

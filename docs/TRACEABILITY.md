@@ -17,13 +17,13 @@ of the paper.
 | Exact potential Φ | derivation in the paper; `src/gh/core.py:Instance.potential` | `tests/test_theorems.py` T1 — re-derives Φ from the primitives and differences it against ∂J/∂x | residual 3.3e-13 |
 | Unique pure Nash equilibrium | strict convexity of Φ | `tests/test_game.py` — 20 random starts | spread 8.3e-9 at ftol 1e-15 |
 | Internalisation-gap lemma | algebra | `tests/test_theorems.py` T2 — checks it as an identity in x, not only at an optimum | 1.5e-8 |
-| PoA ≤ 3/(2(1−η)) | proof in the supplement | `tests/test_theorems.py` T3 — 250 random instances | 0 violations, worst 55.1% of the bound |
+| PoA ≤ 3/(2(1−η)) | proof in the supplement | `tests/test_theorems.py` T3 — 250 random instances; `experiments/V20_tightness.py` — 400 random instances | 0 violations; worst 55.1% (T3) and 66.6% (V20) of the bound |
 | PoA bound computable ex ante (η over all 24 hours) | definition of η | `experiments/R8_exante_bound.py` | equals the target-hour bound for the primary specification in all three regions |
 | Generalised bound | proof in the supplement | `tests/test_theorems.py` T4 — 150 piecewise instances | 0 violations |
 | Signal precision, interior case | proof in the supplement | `tests/test_theorems.py` T5 — fits the exponent of E[C(σ)]−C(0) | 2.000 |
 | Two-slot thresholds, n ≥ 4 | closed form in the supplement | `tests/test_theorems.py` T6 | 0 mismatches |
 | SHADE fixed point = planner | proof in the paper | `tests/test_theorems.py` T7 | excess 1.8e-13 |
-| ε-Nash ⟹ C−C\* ≤ nε | proof in the supplement | `tests/test_theorems.py` T8, and `E10_convergence.py` §D checks the ε bound itself | 0/80 and 0/15 violations |
+| ε-Nash ⟹ C−C\* ≤ nε | **false in general, struck from the paper** (the old proof used convexity the wrong way round) | `tests/test_theorems.py` T8 — a two-operator counterexample, and under-converged SHADE iterates with λ = 0; `E10_convergence.py` §D checks the ε bound itself | counterexample: C−C\* = 2 against nε = 0.0025; 0/80 violations on the λ = 0 iterates; 0/15 for the ε bound |
 | Lagged SHADE: local convergence region, γ < 2/n sufficient | linearisation in the paper | `E10_convergence.py` §A–C, labels corrected by `scripts/relabel_E10.py` | no divergence over n ∈ [1,128] and β over 13 orders. Recomputed with the fixed QP solver: §C converges in 69 of 69 runs at γ = 1.8/n; §A–B in 24 of 25 runs with γ ≤ 2/n (one cap stop within 1e-6, n = 32 at γ = 0.1/n); above 2/n, 19 of 57 do not converge (10 cap stops within 1e-6, 9 SLOW at n = 64) |
 | Every best response and planner value is exact (the QP primitive) | KKT argument in the docstring of `src/gh/core.py:solve_sep_qp` (AI-assisted) | `tests/test_solver.py` — LP first-order certificate on 800 instances, trust-constr and SLSQP comparisons, two pinned blocks; `experiments/_probe_qp_fix.py` — which results the fix of 24 December could change | certificate below 1e-10; no calibrated result changed; affected E10 section C runs recomputed |
 | Commitment-damped SHADE converges globally to the planner (AI-assisted proof) | docstring of `src/gh/shade_jacobi.py` | `tests/test_shade_jacobi.py` — descent inequality, planner value, Frank–Wolfe certificate on 16 random instances; `experiments/R5_convergence.py` | 18 tests pass |
@@ -91,7 +91,7 @@ profiles only.
 |---|---|
 | Cooperative MARL baseline | Not run (GPU training). Reported absent. |
 | Great Britain, Germany | Not calibrated: the NESO feed gives no absolute demand. `data/gb_2024H2.json` is kept and unused. |
-| A tight PoA instance | Open. Best found reaches 55.1% of the bound. |
+| A tight PoA instance | Open. The best found reaches 66.6% of the bound (V20, 400 random instances). |
 | Global convergence of the lagged SHADE iteration | Open. Local, with the region stated. The commitment-damped variant has a global guarantee (see Theory). |
 | Causal marginal emission rates | Not claimed. No instrument is used. |
 | Deadlines from a production trace | Not available in any public trace. Swept. |

@@ -18,9 +18,13 @@ re-derives the claim from the primitives and then tries to break it.
                       n <= 3.
   T7  Theorem 3       every fixed point of SHADE minimises C, and the aggregate
                       is unique while the profile need not be.
-  T8  Theorem 4       an eps-Nash profile of a game with potential C satisfies
-                      C(x) - C(x*) <= n*eps.  (The paper asserts this; here it
-                      is checked numerically as well as proved in the paper.)
+  T8  Theorem 4       the welfare corollary "an eps-Nash profile of a game
+                      with potential C satisfies C(x) - C(x*) <= n*eps" is
+                      FALSE in general, and the paper no longer states it.
+                      T8 checks a counterexample (two operators with opposite
+                      deferral preferences), and that the inequality does hold
+                      on under-converged SHADE iterates without a deferral
+                      penalty, the only case the earlier version of T8 tried.
 
 Run:  python test_theorems.py
 """
@@ -311,8 +315,32 @@ def t7():
 
 # ---------------------------------------------------------------- T8
 def t8():
-    """If x is eps-Nash of a game whose potential is C, then
-    C(x) - C(x*) <= n*eps.  Measure eps directly and check the implication."""
+    """The welfare corollary C(x) - C(x*) <= n*eps for an eps-Nash x.
+
+    It is false in general: the earlier proof used convexity the wrong way
+    round (convexity gives grad_i C(x).(x_i - x_i*) >= C(x) - C(x_i*, x_-i),
+    not <=).  The first check below is a counterexample, and it must keep
+    failing the inequality.  The second measures eps directly on
+    under-converged SHADE iterates with lam = 0, where the inequality happens
+    to hold; that is an observation about these instances, not a proof."""
+    X = [Feasible(E=1.0, u=np.array([1.0, 1.0])) for _ in range(2)]
+    ce = Instance(a=np.array([100.0, 100.0]), m=np.array([100.0, 100.0]),
+                  b=np.array([100.0, 100.0]), X=X,
+                  psi=np.array([[1.0, 0.0], [0.0, 1.0]]),
+                  lam=np.array([1.0, 1.0]))
+    x = np.array([[1.0, 0.0], [0.0, 1.0]])
+    eps = 0.0
+    for i in range(ce.n):
+        s = x.sum(0) - x[i]
+        q = ce.m + 2.0 * ce.b * s + ce.lam[i] * ce.psi[i]
+        xa = x.copy(); xa[i] = solve_sep_qp(q, ce.b, ce.X[i])
+        eps = max(eps, ce.social(x) - ce.social(xa))
+    gap = ce.social(x) - planner_value(ce)
+    check("T8 the n*eps corollary fails on the two-slot counterexample",
+          gap > 100.0 * ce.n * eps,
+          f"C(x) - C(x*) = {gap:.4f} against n*eps = {ce.n * eps:.4f} "
+          f"(eps = {eps:.6f}; 1/800 = {1 / 800:.6f})")
+
     rng = np.random.default_rng(16)
     bad = 0
     worst_slack = np.inf
@@ -342,7 +370,7 @@ def t8():
             bad += 1
         if eps > 0:
             worst_slack = min(worst_slack, n * eps / max(lhs, 1e-12))
-    check("T8 eps-Nash implies C(x) - C(x*) <= n*eps", bad == 0,
+    check("T8 C(x) - C(x*) <= n*eps on lam = 0 SHADE iterates", bad == 0,
           f"{bad}/80 violations, tightest n*eps/gap = {worst_slack:.2f}x")
 
 

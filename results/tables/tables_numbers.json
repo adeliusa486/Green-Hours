@@ -483,6 +483,142 @@
    "CONVERGED": 69
   }
  },
+ "convergence_region|n=4|gamma=0.5000": {
+  "status": "CONVERGED",
+  "rounds": 39,
+  "rate_obs": 0.4999999549235425,
+  "one_minus_gamma": 0.5,
+  "interior_pred": 0.7071067811865476,
+  "interior_fraction": 0.125
+ },
+ "convergence_region|n=4|gamma=0.6667": {
+  "status": "CONVERGED",
+  "rounds": 27,
+  "rate_obs": 0.3333329120790232,
+  "one_minus_gamma": 0.33333333333333337,
+  "interior_pred": 0.9999999999999996,
+  "interior_fraction": 0.125
+ },
+ "convergence_region|n=4|gamma=1.9500": {
+  "status": "CONVERGED",
+  "rounds": 488,
+  "rate_obs": 0.9499999939791638,
+  "one_minus_gamma": 0.95,
+  "interior_pred": 7.870700814625639,
+  "interior_fraction": 0.125
+ },
+ "convergence_region|n=8|gamma=0.2500": {
+  "status": "CONVERGED",
+  "rounds": 84,
+  "rate_obs": 0.7500000123942606,
+  "one_minus_gamma": 0.75,
+  "interior_pred": 0.8660254037844386,
+  "interior_fraction": 0.16145833333333334
+ },
+ "convergence_region|n=8|gamma=0.4000": {
+  "status": "CONVERGED",
+  "rounds": 51,
+  "rate_obs": 0.6000000635482778,
+  "one_minus_gamma": 0.6,
+  "interior_pred": 1.0000000000000004,
+  "interior_fraction": 0.16145833333333334
+ },
+ "convergence_region|n=8|gamma=1.9500": {
+  "status": "CONVERGED",
+  "rounds": 488,
+  "rate_obs": 0.9499997842244402,
+  "one_minus_gamma": 0.95,
+  "interior_pred": 15.610855090543726,
+  "interior_fraction": 0.16145833333333334
+ },
+ "convergence_region|n=16|gamma=0.1250": {
+  "status": "CONVERGED",
+  "rounds": 170,
+  "rate_obs": 0.8750000046872204,
+  "one_minus_gamma": 0.875,
+  "interior_pred": 0.9354143466934853,
+  "interior_fraction": 0.09635416666666667
+ },
+ "convergence_region|n=16|gamma=0.2222": {
+  "status": "CONVERGED",
+  "rounds": 95,
+  "rate_obs": 0.7777778046417234,
+  "one_minus_gamma": 0.7777777777777778,
+  "interior_pred": 0.9999999999999997,
+  "interior_fraction": 0.09635416666666667
+ },
+ "convergence_region|n=16|gamma=1.9500": {
+  "status": "CONVERGED",
+  "rounds": 487,
+  "rate_obs": 0.9499999621619175,
+  "one_minus_gamma": 0.95,
+  "interior_pred": 31.18046779177093,
+  "interior_fraction": 0.09635416666666667
+ },
+ "convergence_region|n=32|gamma=0.0625": {
+  "status": "CONVERGED",
+  "rounds": 333,
+  "rate_obs": 0.9375005223657593,
+  "one_minus_gamma": 0.9375,
+  "interior_pred": 0.9682458365518543,
+  "interior_fraction": 0.14583333333333334
+ },
+ "convergence_region|n=32|gamma=0.1176": {
+  "status": "CONVERGED",
+  "rounds": 181,
+  "rate_obs": 0.882352175249478,
+  "one_minus_gamma": 0.8823529411764706,
+  "interior_pred": 1.0000000000000004,
+  "interior_fraction": 0.14583333333333334
+ },
+ "convergence_region|n=32|gamma=1.9500": {
+  "status": "CONVERGED",
+  "rounds": 486,
+  "rate_obs": 0.9501518642913324,
+  "one_minus_gamma": 0.95,
+  "interior_pred": 62.365232846197216,
+  "interior_fraction": 0.14583333333333334
+ },
+ "convergence_region|section_A": {
+  "runs": 66,
+  "converged_gamma_below_2": 47,
+  "runs_gamma_below_2": 54,
+  "statuses_gamma_above_2": [
+   "CAP_NEAR_OPT",
+   "SLOW"
+  ],
+  "max_abs_rate_minus_one_minus_gamma": 0.30000000000000004
+ },
+ "misreport|n=2": {
+  "market_share_pct": 50.0,
+  "gain_pct": 0.44475057490395187,
+  "gain_settled_pct": -26.812565654535753,
+  "social_cost_pct": 0.049968811266162844
+ },
+ "misreport|n=4": {
+  "market_share_pct": 25.0,
+  "gain_pct": -1.8383291241826298,
+  "gain_settled_pct": -12.005245582634455,
+  "social_cost_pct": 0.0375586513060893
+ },
+ "misreport|n=8": {
+  "market_share_pct": 12.5,
+  "gain_pct": -2.962772846015828,
+  "gain_settled_pct": -6.807733329201913,
+  "social_cost_pct": 9.190163999791518e-08
+ },
+ "misreport|n=16": {
+  "market_share_pct": 6.25,
+  "gain_pct": -3.2337632704131876,
+  "gain_settled_pct": -3.2381188410429185,
+  "social_cost_pct": -4.154609797338991e-07
+ },
+ "misreport|n=32": {
+  "market_share_pct": 3.125,
+  "gain_pct": -3.3210132752598183,
+  "gain_settled_pct": -3.3316579242209476,
+  "social_cost_pct": 1.579909522389101e-07
+ },
  "robustness|Nash excess, primary (\\%)": [
   "1.37",
   "4.26",

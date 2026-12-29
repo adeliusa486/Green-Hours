@@ -259,6 +259,113 @@ def table_convergence():
            "R5_convergence_adversarial.json", "E10_relabelled.json"], note)
 
 
+def table_convergence_region():
+    """E10 section A (recomputed 24 Dec with the fixed solver): the observed
+    contraction rate of lagged SHADE against |1 - gamma| and against the
+    spectral radius the interior linearization predicts.  Rows per n: the
+    sufficient rule gamma = 2/n, the interior stability edge 4/(n+2), and
+    gamma = 1.95, near the edge of plain damping.  Supplement table; it
+    replaces the earlier supplement's convergence-region table, whose rates
+    predate the solver fix."""
+    e10 = load("E10.json")
+    if e10 is None:
+        print("convergence_region: E10 missing, skipped")
+        return
+
+    def find(n, g):
+        for r in e10["A"]:
+            if r["n"] == n and abs(r["gamma"] - g) < 5e-4:
+                return r
+        return None
+
+    def rate(v):
+        return "--" if v is None else (f"{v:.4f}" if v < 1.00005 else f"{v:.2f}")
+
+    lines = ["\\begin{tabular}{@{}rrlrrrr@{}}", "\\toprule",
+             "$n$ & Interior & $\\gamma$ & Rounds & "
+             "\\multicolumn{3}{c}{Contraction rate} \\\\",
+             "\\cmidrule(l){5-7}",
+             " & share & & & observed & $|1-\\gamma|$ & interior \\\\",
+             "\\midrule"]
+    for k, n in enumerate((4, 8, 16, 32)):
+        picks = [(2 / n, "$2/n$"), (4 / (n + 2), "$4/(n{+}2)$"),
+                 (1.95, None)]
+        if k:
+            lines.append("\\addlinespace")
+        for j, (g, rule) in enumerate(picks):
+            r = find(n, g)
+            if r is None:
+                print(f"convergence_region: n={n} gamma={g:.4f} missing, "
+                      "skipped")
+                return
+            gcell = f"{r['gamma']:.4f}" + (f" ({rule})" if rule else "")
+            lead = (f"{n} & {r['interior_fraction']:.3f}" if j == 0
+                    else " & ")
+            lines.append(f"{lead} & {gcell} & {num(r['rounds'], 0)} & "
+                         f"{rate(r['rate_obs'])} & "
+                         f"{rate(r['rate_one_minus_gamma'])} & "
+                         f"{rate(r.get('rate_interior_pred'))} \\\\")
+            NUM[f"convergence_region|n={n}|gamma={r['gamma']:.4f}"] = {
+                "status": r["status"], "rounds": r["rounds"],
+                "rate_obs": r["rate_obs"],
+                "one_minus_gamma": r["rate_one_minus_gamma"],
+                "interior_pred": r.get("rate_interior_pred"),
+                "interior_fraction": r["interior_fraction"]}
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    a = e10["A"]
+    conv = [r for r in a if r["gamma"] < 2]
+    NUM["convergence_region|section_A"] = {
+        "runs": len(a),
+        "converged_gamma_below_2": sum(r["status"] == "CONVERGED"
+                                       for r in conv),
+        "runs_gamma_below_2": len(conv),
+        "statuses_gamma_above_2": sorted({r["status"] for r in a
+                                          if r["gamma"] > 2}),
+        "max_abs_rate_minus_one_minus_gamma": max(
+            abs(r["rate_obs"] - r["rate_one_minus_gamma"]) for r in a
+            if r["gamma"] < 2 and r["rate_obs"] is not None)}
+    note = ("\n% E10 section A, recomputed 24 Dec 2026 with the fixed solver."
+            "\n% Interior share: fraction of (i,t) strictly inside the envelope"
+            " at the fixed point."
+            "\n% Interior: spectral radius of the interior linearization"
+            " (above 1 predicts divergence); observed: fitted rate.")
+    write("convergence_region.tex", lines, ["E10.json"], note)
+
+
+def table_misreport():
+    """V8: what operator 0 gains by submitting a false intention under
+    lagged SHADE, with and without the signed settlement charge, and what
+    the lie does to social cost.  Supplement table (the paper's misreporting
+    claims point to it)."""
+    v8 = load("V8.json")
+    if v8 is None:
+        print("misreport: V8 missing, skipped")
+        return
+
+    def pc(v, d=2):
+        return f"{0.0:.{d}f}" if abs(v) < 0.5 * 10 ** -d else num(v, d)
+
+    lines = ["\\begin{tabular}{@{}rrrrr@{}}", "\\toprule",
+             "$n$ & Share & Gain & Gain, settled & Social cost \\\\",
+             " & (\\%) & (\\%) & (\\%) & change (\\%) \\\\",
+             "\\midrule"]
+    for r in v8["rows"]:
+        lines.append(f"{r['n']} & {r['market_share_pct']:g} & "
+                     f"{pc(r['gain_pct'])} & {pc(r['gain_settled_pct'])} & "
+                     f"{pc(r['social_cost_pct'])} \\\\")
+        NUM[f"misreport|n={r['n']}"] = {
+            k: r[k] for k in ("market_share_pct", "gain_pct",
+                              "gain_settled_pct", "social_cost_pct")}
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    cfg = v8.get("config") or {}
+    note = ("\n% Gain: percentage cut in the misreporting operator's attributed"
+            " footprint (positive = the lie pays); settled: with the signed"
+            " settlement charge; social cost change: manipulated vs truthful."
+            f"\n% Synthetic: T = {cfg.get('T')}, kappa = {cfg.get('kappa')},"
+            f" lambda = 0, {cfg.get('seeds')} instances per n.")
+    write("misreport.tex", lines, ["V8.json"], note)
+
+
 # ---------------------------------------------------------------------------
 def table_robustness():
     """One row per robustness check, one column per region."""
@@ -695,6 +802,8 @@ def main():
     table_abs_impact()
     table_signal_error()
     table_convergence()
+    table_convergence_region()
+    table_misreport()
     table_robustness()
     table_measured_cliff()
     table_spread_bound()

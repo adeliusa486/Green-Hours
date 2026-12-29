@@ -114,17 +114,18 @@ CLAIMS = [
      "jitter_vs_agnostic/sd_ratio_agnostic_over_jitter", 3.8, 5e-2),
 
     # ---- V20: how loose Theorem 1 is, and which factor loses --------------
-    # Section 4.1 quotes these to three decimals, which is the precision at
-    # which a single seed and the twenty-seed mean agree (they differ by
-    # 2.4e-4).  Tolerances are set to span both rather than to pin one.
+    # The supplement quotes these to three decimals.  V20 averages E3's twenty
+    # seeds, the basis of Table 2, so PJM's realised PoA is Table 2's 1.070.
+    # (The stored file used to hold a seed-0 run, where PJM read 1.074 and
+    # 1.084; regenerated 29 Dec 2026 with the current script.)
     ("CAISO realised PoA", "V20.json", "calibrated/CISO/poa", 1.014, 1e-3),
     ("CAISO accounting-only PoA", "V20.json",
      "calibrated/CISO/poa_accounting_only", 1.012, 1e-3),
     ("CAISO strategic factor", "V20.json",
      "calibrated/CISO/strategic_factor_realised", 1.002, 1e-3),
-    ("PJM realised PoA", "V20.json", "calibrated/PJM/poa", 1.074, 2e-3),
+    ("PJM realised PoA", "V20.json", "calibrated/PJM/poa", 1.070, 2e-3),
     ("PJM accounting-only PoA", "V20.json",
-     "calibrated/PJM/poa_accounting_only", 1.084, 2e-3),
+     "calibrated/PJM/poa_accounting_only", 1.080, 2e-3),
     ("worst random fraction of bound", "V20.json",
      "random/frac_of_bound_max", 0.666, 5e-3),
     ("bound violations", "V20.json", "random/violations", 0, 0),
@@ -193,12 +194,12 @@ def test_congestion_is_not_always_harmful():
 
 
 def test_section_4_1_matches_the_artifact_at_its_stated_precision():
-    """Section 4.1 quotes four ratios to three decimals.  A reviewer checking
-    them against results/ must find agreement at that precision, whichever seed
-    basis V20 was last run on."""
+    """The supplement quotes four ratios to three decimals (it was Section 4.1
+    of the earlier draft).  A reviewer checking them against results/ must
+    find agreement at that precision."""
     v = load("V20.json")["calibrated"]
     stated = {("CISO", "poa"): 1.014, ("CISO", "poa_accounting_only"): 1.012,
-              ("PJM", "poa"): 1.074, ("PJM", "poa_accounting_only"): 1.084}
+              ("PJM", "poa"): 1.070, ("PJM", "poa_accounting_only"): 1.080}
     for (ba, key), claim in stated.items():
         got = v[ba][key]
         assert round(got, 3) == claim, \

@@ -77,7 +77,10 @@ if __name__ == "__main__":
             rows.append({
                 "market": lab, "n": n, "rho_bar": rho, "E_bar": E_bar,
                 "epsilon": eps,
-                "n_epsilon": n * eps,           # Theorem 4's welfare loss bound
+                # the old welfare corollary's quantity; that corollary is
+                # false in general (tests/test_theorems.py T8), so this is a
+                # scale, not a bound
+                "n_epsilon": n * eps,
                 "eps_over_gap": eps / gap_abs,
                 "n_eps_over_gap": n * eps / gap_abs,
             })
@@ -106,7 +109,8 @@ if __name__ == "__main__":
                       / rows["Azure trace"]["n_eps_over_gap"]),
         }
     out["headline"] = head
-    print("\nwelfare-loss bound n*epsilon as a multiple of the equilibrium gap")
+    print("\nn*epsilon (not a welfare bound: see T8) as a multiple of the "
+          "equilibrium gap")
     print(f"{'region':<7s} {'Azure n=32':>11s} {'n=3 hyper':>11s} {'ratio':>9s}")
     for ba in BAS:
         h = head[ba]

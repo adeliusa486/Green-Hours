@@ -192,21 +192,19 @@ def test_tost_margin_width_is_disclosed():
         "naive no longer passes the same TOST; the caveat can be dropped"
 
 
-def test_section_4_1_ratios_are_labelled_as_single_seed():
-    """V20's calibrated arm is seed 0; Table 1 is a twenty-seed mean.  PJM
-    differs at three decimals (1.074 vs 1.070), so wherever the four ratios are
-    quoted, the basis must be stated beside them.
-
-    They are quoted in the supplement; the invariant holds wherever they are."""
-    t = _read("supp_proofs.tex")
-    i = t.find("1.084")
-    assert i > 0, "the four decomposition ratios have gone"
-    window = t[max(0, i - 400):i + 300]
-    assert "seed-$0$" in window or "seed $0$" in window, \
-        "the ratios are quoted without saying they are single-seed"
-    assert "1.070" in window, \
-        "Table 1's twenty-seed PJM value must be stated beside the seed-0 one"
-    # and the body must not quietly reacquire them without the same caveat
-    b = _read("main.tex")
-    assert "1.084" not in b, \
-        "Section 4.1 has reacquired the seed-0 ratios; keep them in one place"
+def test_section_4_1_ratios_share_the_main_tables_basis():
+    """V20's calibrated arm averages E3's twenty seeds, the basis of the main
+    results table, so the four ratios and that table print one value for PJM
+    (1.070).  The stored file used to hold a seed-0 run (PJM 1.074 beside the
+    table's 1.070), and the text had to name the basis; it was regenerated on
+    29 Dec 2026.  This reads only the result files, so it runs without the
+    manuscript."""
+    v = _json("V20.json")["calibrated"]
+    e3 = _json("E3.json")
+    assert e3["seeds"] == 20
+    per = e3["table"]["Independent greedy"]["per"]
+    for ba, p in zip(e3["regions"], per):
+        assert v[ba].get("seeds") == 20, f"V20 {ba} is not a twenty-seed mean"
+        assert abs(v[ba]["poa"] - p) <= 1e-9 * p, \
+            f"V20 {ba} PoA {v[ba]['poa']:.10f} is not E3's {p:.10f}"
+    assert round(v["PJM"]["poa"], 3) == 1.070, v["PJM"]["poa"]
