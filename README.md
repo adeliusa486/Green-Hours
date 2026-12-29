@@ -390,7 +390,8 @@ Measured on one core of a laptop. Nothing needs a GPU.
 | `E1_calibrate.py` | ~10 s | |
 | `E8_mef_identification.py` | ~3 min | |
 | `E3_main.py` | **~1 h** | |
-| `E4_E7_ablation.py` | ~20 min | |
+| `E4_E7_ablation.py` | ~80 min | measured 29 Dec with other runs in parallel |
+| `V15_paired_tests.py` | ~75 min | repeats E3's runs, then the paired tests |
 | `E5_when_mechanism_matters.py` | ~60 min | superseded by E9 |
 | `E9_threshold.py` | **~6.6 h** | phase A 3.2 h, phase B 1.5 h, phase C 1.9 h |
 | `E10_convergence.py` | ~30 min | |
@@ -398,7 +399,7 @@ Measured on one core of a laptop. Nothing needs a GPU.
 | `E11_trace_workload.py` | ~40 min | |
 | `test_theorems.py` | ~15 s | |
 | `test_planner_reduction.py` | ~90 s | |
-| Full test suite, `pytest tests -q` | ~11 min | 128 tests, on an otherwise idle machine |
+| Full test suite, `pytest tests -q` | ~20 min | 207 tests (198 pass and 9 skip when the manuscript sources are absent), measured 29 Dec with another run in parallel |
 
 > [!WARNING]
 > **Budget for `E9_threshold.py` and `E3_main.py` before starting them**, and on
