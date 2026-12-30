@@ -1,16 +1,14 @@
-"""Tests for gh.measured_cliff (the curtailment cliff with measured headroom).
+"""The response with measured curtailment (gh.measured_cliff).
 
-Provenance: written with AI assistance for the IJCAI-27 revision.
-
-  1. The breakpoint table reproduces the per-day definition: the marginal at
-     random points equals the mean of the per-day marginals, and the value
-     equals a fine numerical integral of it.
-  2. block_min is optimal: its first-order (Frank-Wolfe) gap is zero to
-     rounding, and no SciPy SLSQP run from random starts finds a lower cost.
+  1. The table of breakpoints reproduces the definition day by day: the marginal at
+     random points is the mean of the daily marginals, and the value is a fine
+     numerical integral of it.
+  2. block_min is optimal: its Frank-Wolfe gap is zero to rounding, and no SLSQP run
+     from a random start finds a lower cost.
   3. planner reaches the optimum over the product of the feasible sets: its
-     certificate is small and SLSQP on the full n*T problem finds nothing
-     lower.  The summed-parameter relaxation is a lower bound and is strictly
-     loose on these heterogeneous instances.
+     certificate is small, and SLSQP on the full problem finds nothing lower.  The
+     problem with summed parameters is a lower bound, strictly below on these
+     instances.
 
 Run:  python -m pytest tests/test_measured_cliff.py -q
 """

@@ -16,38 +16,35 @@ Output, per balancing authority and per hour-of-day bin
     kappa    congestion strength beta*y_peak / (MEF - AEF) at a reference
              flexible share
 
-Three methodological points, each of which changed the numbers
----------------------------------------------------------------
-1.  ACCOUNTING BOUNDARY.  CAISO imports 17.5% of its energy on average and up
-    to 33% in an hour.  Attributing only in-region generation understates its
-    average factor badly, and the carbon-intensity feeds operators actually
-    consume are consumption-based.  We therefore compute consumption-based
-    emissions -- own generation plus net imports priced at the contemporaneous
-    average intensity of the rest of the interconnection, computed from the
-    same file -- and use the SAME boundary for AEF and for MEF.  The
-    production-based variant is reported as a sensitivity.  ERCOT is
-    electrically islanded (|interchange| < 1% of demand), so the two coincide.
+Three choices matter for the numbers
+------------------------------------
+1.  ACCOUNTING BOUNDARY.  Net imports cover 16% of CAISO's demand over the half
+    year and up to 43% in an hour.  Attributing only in-region generation
+    understates its average factor badly, and the carbon-intensity feeds that
+    operators read are consumption-based.  We therefore compute consumption-
+    based emissions (own generation plus net imports, priced at the
+    contemporaneous average intensity of the rest of the interconnection,
+    from the same file) and use the SAME boundary for AEF and for MEF.  The
+    production-based variant is a sensitivity check.  ERCOT is islanded
+    (|interchange| < 1% of demand), so there the two coincide.
 
 2.  REGRESSOR.  MEF is the response of emissions to an increment of load.  A
-    merit-order stack responds to NET load (demand minus variable renewable
-    output): an extra MWh of demand and a lost MWh of wind are the same shock
-    to the dispatchable fleet.  Regressing on demand alone discards the
-    dominant source of variation at a fixed hour, and where renewables are
-    large the estimate collapses -- in ERCOT (VRE = 32% of demand) the
-    demand-only regression has R^2 = 0.02-0.18, returns MEF < AEF in 11 of 24
-    hours, and its bootstrap intervals cover zero.  On net load the same bins
-    give R^2 = 0.94-0.98, MEF = 480-560 gCO2/kWh (a gas turbine, which is what
-    sets ERCOT's margin), and MEF > AEF everywhere.  Net load is the default;
-    demand-only is reported as a sensitivity.  The identifying assumption is
-    stated in the paper: dispatchable output responds to net load, so
-    dE/d(load) = dE/d(net load) at fixed renewable output.
+    dispatchable fleet responds to NET load (demand minus wind and solar): an
+    extra MWh of demand and a lost MWh of wind are the same shock to it.
+    Regressing on demand alone discards the dominant source of variation at a
+    fixed hour.  In ERCOT the demand-only regression has R^2 between 0.02 and
+    0.18 and returns MEF < AEF in 13 of 24 hours.  On net load the same bins
+    give R^2 between 0.94 and 0.98, a marginal factor of 484 to 556 gCO2/kWh
+    (gas), and MEF > AEF everywhere.  Net load is the default and demand-only
+    a sensitivity check.  The identifying assumption is that dispatchable
+    output responds to net load, so that dE/d(load) = dE/d(net load) at fixed
+    renewable output.
 
-3.  PAIRING.  eta_h is a per-slot quantity, so AEF and MEF must come from the
-    SAME hours.  An earlier version divided an AEF averaged over the cleanest
-    decile of individual hours by an MEF taken as the median over all 24
-    hour-of-day bins; that mixes an extreme subset with a central tendency and
-    inflated CAISO's eta from 0.67 to 0.80.  Here every quantity is computed
-    within an hour-of-day bin and eta_h is formed inside the bin.
+3.  PAIRING.  eta_h belongs to one hour, so AEF and MEF must come from the SAME
+    hours.  Dividing an average factor from the cleanest hours by a marginal
+    factor from all hours would mix an extreme subset with a central tendency.
+    Every quantity is therefore computed within an hour-of-day bin and eta_h
+    is formed inside the bin.
 
 What this is not
 ----------------
@@ -55,12 +52,12 @@ These are estimated marginal emission *associations* under the stated
 identifying assumption, not the output of a dispatch model or a causal
 experiment.  Hour-of-day binning and first differencing remove level and
 diurnal confounding; they do not remove simultaneity between demand and
-renewable curtailment, and we say so in the paper.
+renewable curtailment.
 
 Emission factors, gCO2/kWh of generation (direct combustion, IPCC/EPA ranges):
 coal 1000, natural gas 430, petroleum 700, other/unknown 500; nuclear, hydro,
-wind, solar, geothermal, storage 0.  A sensitivity over gas in [370, 550] is
-reported, since gas sets the margin in all three regions.
+wind, solar, geothermal, storage 0.  The gas factor is swept over [370, 550],
+since gas sets the margin in all three regions.
 """
 import csv
 import collections
@@ -83,12 +80,12 @@ FLEX_SHARE = 0.0038          # aggregate flexible load as a share of demand
 CLEAN_DECILE = 0.10          # the hours carbon-aware agents target
 
 # Adjusted-series column indices in the EIA-930 BALANCE file.  The Adjusted
-# series is used throughout: mixing adjusted demand with raw generation, as an
-# earlier version did, compares two different vintages of the same hour.
+# series is used throughout: mixing adjusted demand with raw generation would
+# compare two different vintages of the same hour.
 COL_DEMAND_ADJ = 13
 # The balancing authority's own DAY-AHEAD demand forecast, published before the
 # operating hour.  E1 never uses it; V22 instruments net load with the forecast
-# ERROR (realised minus forecast), which is the unanticipated component of
+# ERROR (realized minus forecast), which is the unanticipated component of
 # demand and therefore moves net load without running through the curtailment
 # decision that makes the OLS slope endogenous.
 COL_DEMAND_FCST = 5
@@ -141,8 +138,7 @@ def load(path=None):
     for each interconnection.  Keeping the fuel breakdown (rather than an
     emissions number) means the import intensity for any gas emission factor is
     a linear combination of arrays already in memory, so the sensitivity sweeps
-    cost nothing -- the earlier version rescanned 61 balancing authorities for
-    every hour on every call and took minutes.
+    cost nothing.
     """
     path = path or CSVP
     fuels = list(FUEL_COL)
@@ -174,14 +170,13 @@ def load(path=None):
         dem[idx] = [x[1] for x in rs]
         gen[idx] = np.nan_to_num(np.array([x[2] for x in rs], float))
         fcst[idx] = [x[3] for x in rs]
-        # `fcst` is carried but never read by E1; only V22 uses it.  Adding it
-        # changes no computation here, and E1.json reproduces byte for byte.
+        # `fcst` is carried for V22.  E1 itself never reads it.
         ba_data[ba] = dict(dem=dem, gen=gen, fcst=fcst)
     order = sorted(hours, key=lambda k: hours[k])
     hod = np.array([k[1] for k in order], int)
     # Calendar labels for the same hour axis.  E1 itself never needs them --
     # every quantity it reports is formed inside an hour-of-day bin -- but the
-    # identification audit (E8) splits those bins by season and by day of week,
+    # specification grid (E8) splits those bins by season and by day of week,
     # and deriving a weekday from row position rather than from the date is the
     # kind of shortcut that silently mislabels a series once a BA misses an
     # hour.  Parsed here, once, from the file's own "Data Date" column.

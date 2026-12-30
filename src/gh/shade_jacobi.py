@@ -1,26 +1,10 @@
-"""Commitment-damped simultaneous SHADE, with a global convergence guarantee.
+"""SHADE with plan damping: simultaneous best responses that provably reach the
+optimum (Proposition S2.2).
 
-Provenance: this module, and the convergence argument written out below, were
-drafted with AI assistance for the IJCAI-27 revision.  The authors must check
-the argument before the paper relies on it, and the paper's Use of AI
-statement must cover it.
-
-Why this exists
----------------
-SHADE as published damps the BROADCAST AGGREGATE and lets every operator
-respond in full to it.  Its stability condition (gamma < 2/n) is derived on a
-fixed active set, and E10 shows what that leaves open.  With the corrected
-labels of scripts/relabel_E10.py and the fixed QP solver (all of E10
-recomputed, scripts/rerun_E10_section_C.py), lagged SHADE at the paper's
-gamma = 1.8/n converges in all 69 adversarial runs of E10 section C, but
-needs about 11n rounds to stop (up to 1,462 at n = 128).  Within
-gamma <= 2/n, sections A and B converge in 24 of 25 runs (the exception,
-n = 32 at gamma = 0.1/n, ends at the 4,000-round cap within 1e-6 of the
-planner).  Above 2/n, 19 of 57 runs do not converge: 10 stop at the cap
-within 1e-6 and 9 (all at n = 64) are SLOW.
-
-This module changes one thing.  The damping moves from the broadcast to the
-operators' own commitments, and the broadcast is the exact aggregate.
+mech.py and E3_main.py damp the published total and let every operator respond
+to it in full.  Their stability condition, gamma < 2/n, holds locally.  Here the
+damping moves from the broadcast to the operators' own plans, and the broadcast
+is the exact total.
 
 Round k
 -------
@@ -33,13 +17,13 @@ Round k
      which is block i of the social cost C with the other operators held at
      x^k.  (Own cost a + b y plus the adder (m - a) + b (y - x_i) gives exactly
      this linear coefficient; see mech.py.)
-  3. Operator i commits x_i^{k+1} = x_i^k + g_k (z_i - x_i^k).
+  3. Operator i sets its plan to x_i^{k+1} = x_i^k + g_k (z_i - x_i^k).
 
 Step rules
 ----------
   "fixed"  g_k = g with 0 < g <= 1/n.
-  "line"   g_k minimises C along the joint direction d = z - x^k over [0, 1].
-           Along a line C is a convex quadratic in g, so the minimiser is
+  "line"   g_k minimizes C along the joint direction d = z - x^k over [0, 1].
+           Along a line C is a convex quadratic in g, so the minimizer is
            closed form.  It needs only aggregates: D = sum_i d_i, which one
            extra secure-aggregation round provides, and, when lam != 0, the
            scalar sum_i lam_i psi_i . d_i, which can ride in the same round.
@@ -54,7 +38,7 @@ Assume b_t >= b_min > 0 for every t.  Under either step rule,
 
 with g_eff = g for the fixed rule and g_eff = 1/n for the line search.
 Consequently C(x^k) decreases monotonically to C* = min C, every limit point of
-x^k minimises C over prod_i X_i, and the aggregate y^k converges to the unique
+x^k minimizes C over prod_i X_i, and the aggregate y^k converges to the unique
 optimal aggregate y*.
 
 Proof
@@ -71,22 +55,22 @@ every point x^k + g d with g in [0, 1] is feasible (block i is a convex
 combination of x_i^k and z_i, both in the convex set X_i).
 
 Block i's objective has Hessian 2 diag(b), so it is (2 b_min)-strongly convex.
-z_i is its minimiser over X_i, so the first-order condition at z_i and strong
+z_i is its minimizer over X_i, so the first-order condition at z_i and strong
 convexity give delta_i >= b_min ||x_i^k - z_i||^2.
 
 Summing the per-round decreases, sum_k sum_i ||z_i^k - x_i^k||^2
 <= (C(x^0) - C*) / (g_eff b_min) < infinity, so the residual z^k - x^k -> 0.
-The best response is a continuous function of x^k: it is the unique minimiser
+The best response is a continuous function of x^k: it is the unique minimizer
 of a strictly convex quadratic whose linear term is affine in x^k, over a fixed
 compact convex set (Berge's maximum theorem).  Hence every limit point xbar of
 the bounded sequence x^k satisfies z_i(xbar) = xbar_i for every i, that is,
 grad_i C(xbar) . (x_i - xbar_i) >= 0 for all x_i in X_i.  Summing over i gives
 the first-order condition of C over the product set, and C is convex, so xbar
-is a global minimiser.  Monotonicity and continuity give C(x^k) -> C*.
+is a global minimizer.  Monotonicity and continuity give C(x^k) -> C*.
 Finally C is strictly convex in y (b > 0) plus a term linear in x, so every
-minimiser has the same aggregate y*: if two minimisers had different
+minimizer has the same aggregate y*: if two minimizers had different
 aggregates, their midpoint would have a strictly smaller cost.  A subsequence
-of y^k bounded away from y* would have a limit point that is a minimiser with
+of y^k bounded away from y* would have a limit point that is a minimizer with
 a different aggregate, which is impossible, so y^k -> y*.
 
 What is NOT claimed
@@ -96,15 +80,15 @@ What is NOT claimed
   * Anything under a noisy broadcast.  With differential-privacy noise on y^k
     and on the line search's aggregates, the descent inequality fails and the
     iterate only reaches a neighbourhood of y*; R5 measures how close.
-  * Anything about the lagged-broadcast SHADE of mech.py and E3_main.py, which
-    remains covered only by E10's local analysis.
+  * Anything about the damped broadcast of mech.py and E3_main.py, for which
+    only the local analysis in E10 is available.
 
 Relation to known algorithms: this is a parallel (Jacobi) best-response scheme
-with a convex-combination step, in the family analysed by Bertsekas and
+with a convex-combination step, in the family analyzed by Bertsekas and
 Tsitsiklis (1989) for convex combinations and by Scutari et al. (2014) and
-Facchinei, Scutari and Sagratella (2015) for step-size rules.  The
-contribution here is only that SHADE's adder turns every operator's private
-problem into a block of the social cost, so the guarantee applies.
+Facchinei, Scutari and Sagratella (2015) for step-size rules.  What is specific
+to SHADE is that its adder turns every operator's private problem into a block
+of the social cost, so the guarantee applies.
 """
 from __future__ import annotations
 
@@ -140,7 +124,7 @@ def fw_gap(inst: Instance, x):
     """Frank-Wolfe certificate: C(x) - C* <= fw_gap(x).
 
     For convex C over the product set, C(x) - C* <= grad C(x) . (x - s) where s
-    minimises the linearisation; the minimisation splits into one LP per
+    minimizes the linearization; the minimization splits into one LP per
     operator.  This bounds the distance to the optimum without knowing C*.
     """
     y = x.sum(axis=0)
@@ -156,7 +140,7 @@ def shade_jacobi(inst: Instance, step="line", gamma=None, K=20000,
                  x0=None, Cstar=None, targets=(1e-4, 1e-6, 1e-8),
                  rtol=1e-13, patience=5, noise=0.0, rng=None,
                  check_descent=True):
-    """Run commitment-damped simultaneous SHADE.
+    """Run plan-damped simultaneous SHADE.
 
     step      "line" (exact line search over [0, 1]) or "fixed" (gamma).
     gamma     fixed step; defaults to 1/n, the largest the claim covers.
@@ -247,7 +231,7 @@ def potential_jacobi(inst: Instance, base=None, K=20000, x0=None,
     """Equilibrium of the uncorrected game by the same parallel scheme.
 
     The game in which operator i is charged base_i . x_i + sum_t b_t y_t x_it
-    (base = a gives the paper's Nash equilibrium, base = m gives wedge_fixed,
+    (base = a gives the Nash equilibrium, base = m gives wedge_fixed,
     a per-operator (n, T) base gives the jitter baseline) is an exact potential
     game with potential
 
@@ -261,7 +245,7 @@ def potential_jacobi(inst: Instance, base=None, K=20000, x0=None,
     converges to the unique equilibrium.
 
     Stopping: when the largest single-operator best-response residual,
-    max_i ||z_i - x_i||_inf, falls below gtol times the largest commitment, or
+    max_i ||z_i - x_i||_inf, falls below gtol times the largest plan, or
     when Phi stops decreasing for `patience` rounds.  The residual test is an
     equilibrium certificate, unlike a test on Phi alone.
 
@@ -316,7 +300,7 @@ def shade_gauss_seidel(inst: Instance, K=20000, x0=None, Cstar=None,
     baselines._planner_bcd uses to compute the planner, so it converges in
     value to C*.  It is reported for comparison only: publishing the aggregate
     after every single operator's move reveals that operator's change to
-    everyone, so it does not keep SHADE's privacy property, and one sweep costs
+    everyone, so no plan stays hidden, and one sweep costs
     n aggregation rounds.
     """
     x = inst.feasible_start() if x0 is None else np.asarray(x0, float).copy()

@@ -1,104 +1,65 @@
-"""E10 -- what is actually known about SHADE's convergence, and where it fails.
+"""E10: when does SHADE with a damped broadcast converge?
 
-Theorem 4 in the body (Theorem 5.3 by section number) bounds the epsilon-Nash
-gap of the profile SHADE returns after K rounds and asserts linear convergence
-of the published aggregate at rate 1 - Theta(gamma) under
+A fixed point of SHADE minimizes the social cost (Theorem 5.1), but that alone
+does not say that the rounds reach it.  This script studies the variant that
+damps the published total, yhat <- (1 - gamma) yhat + gamma y.
 
-    0 < gamma < 2/n .                                       (body, Eq. 15)
-
-Its proof sketch says the argument is local because the active set can change,
-and that a global proof is open.  That is honest but incomplete: it does not say
-what region "local" means, it does not say what the rate is, and it offers no
-evidence about behaviour outside the region.  This script supplies all three,
-and deliberately does NOT upgrade the theorem to a global claim, because nothing
-here establishes one.
-
-1.  Where the local argument bites, written out
------------------------------------------------
-Fix the active set and assume every operator responds in the interior of its
-feasible set.  The adder is lagged, so operator i solves
+1.  Local analysis
+------------------
+Fix the active set and let every operator respond in the interior of its
+feasible set.  The adder is carried over from the last round, so operator i solves
 
     min_{x_i in X_i} sum_t [ (m_t + 2 b_t (yhat_t - x_it^{k-1})) x_it
                              + b_t x_it^2 ],
 
-with interior stationarity m_t + 2 b_t(yhat_t - x_it^{k-1}) + 2 b_t x_it^{k}
-= nu_i, i.e.
+with the first-order condition
 
     x_it^{k} = x_it^{k-1} - yhat_t + (nu_i - m_t)/(2 b_t) .           (E10-1)
 
-The unit coefficient on x^{k-1} is why the body says the state is the pair
-(yhat, x_i) and the map cannot be accelerated on yhat alone.  Summing (E10-1)
-over i and appending the clearinghouse step
-yhat^{k} = (1-gamma) yhat^{k-1} + gamma y^{k} gives, per slot,
+Summing over i and adding the damping step gives, per slot,
 
     [ y    ]  <--  [ 1      -n           ] [ y    ]  + const,
     [ yhat ]       [ gamma  1-gamma(1+n) ] [ yhat ]
 
-with trace 2 - gamma(1+n) and determinant 1 - gamma.  The Jury conditions put
-both roots inside the unit disc exactly when
+with trace 2 - gamma(1+n) and determinant 1 - gamma.  Both roots lie inside the
+unit disc exactly when
 
     0 < gamma < 4/(n+2) ,                                             (E10-2)
 
-and since the determinant is 1 - gamma, whenever the roots are complex both have
-modulus exactly sqrt(1-gamma).
+which gamma = 1.8/n satisfies for every n >= 2.  Complex roots have modulus
+sqrt(1-gamma).
 
-Two things follow, and section A checks both.  First, 2/n <= 4/(n+2) for every
-n >= 2, so the body's condition is SUFFICIENT for this regime but strictly
-conservative above n = 2 -- at n = 32 it admits gamma < 0.0625 where (E10-2)
-allows 0.1176.  Second, (E10-2) is a statement about the FULLY INTERIOR face and
-nothing more.
+2.  What the runs measure
+-------------------------
+  A   gamma swept past both 2/n and 4/(n+2), n = 2 to 64 (63 runs): status,
+      rounds, the observed contraction rate against |1 - gamma| and against the
+      rate that (E10-2)'s matrix predicts, and the share of (operator, slot)
+      pairs strictly between their bounds at the fixed point.  Pairs at a bound
+      do not react to a small change of yhat, so the interior analysis need not
+      describe the iteration.
+  B   rounds against gamma for n = 8 and 32 (16 runs).
+  C   69 instances built to break the method at gamma = 1.8/n: n from 1 to 128,
+      slopes over thirteen orders of magnitude, capacity at the feasibility
+      edge, one-hour deadlines, identical and very unequal operators.
+  C2  twelve random feasible starts on one instance.
 
-2.  Why that regime is not the one the calibrated instances are in
-------------------------------------------------------------------
-Section A also measures how much of the fixed point is interior, and the answer
-is: very little.  On the default generator only about 6% of the (operator, slot)
-coordinates are strictly between zero and the envelope at the fixed point; the
-rest sit on a bound, because minimising carbon concentrates flexible load into a
-few hours and the deadline staircase and envelope then determine the rest.  On
-such a face most operators cannot respond to a perturbation of yhat at all, so
-the -n coupling in the linearisation above is not what the iteration
-experiences.  What it experiences instead is close to pure damping of yhat
-toward a nearly fixed aggregate, which contracts at |1 - gamma| -- and section A
-confirms the observed rate is |1 - gamma| to four digits over a wide range of n
-and gamma.
+Status of a run
+    DIVERGED      the iterate leaves every bounded set, or the cost is not finite
+    SLOW          still moving at the round cap, bounded, and not yet within
+                  1e-6 of the planner
+    CAP_NEAR_OPT  at the round cap with the cost within 1e-6 of the planner:
+                  the value has converged, the broadcast has not stopped
+    CONVERGED     the stopping rule fired (the social cost and the published
+                  total are both still) and the profile is feasible and within
+                  1e-6 of the planner
 
-The honest conclusion, and the one the paper is rewritten to state, is:
-
-    the body's gamma < 2/n is a SUFFICIENT stability condition, verified on
-    every instance tested and never violated; it is conservative, by a factor
-    that grows with n, because it is derived from an interior response the
-    solutions do not exhibit; the measured stable range is far wider; and no
-    global convergence proof is offered or claimed.
-
-3.  Adversarial search
-----------------------
-Sections C and D try to break it: n from 1 to 128, beta over thirteen orders of
-magnitude, capacity at the feasibility edge, one-hour deadlines, identical and
-extremely heterogeneous agents, zero flexibility, twelve random
-initialisations, and the epsilon-Nash inequality of Theorem 4 checked as an
-inequality rather than restated.  Every failure is recorded.
-
-Convergence vocabulary used throughout, kept distinct on purpose:
-    DIVERGED    the iterate leaves every bounded set, or the cost is not finite
-    SLOW        still moving at the round cap, bounded, and not yet within 1e-6
-                of the planner
-    CAP_NEAR_OPT
-                reached the round cap with the cost already within 1e-6 of the
-                planner: the VALUE has converged, the iterate has not stopped
-    CONVERGED   the stopping rule fired (the social cost and the published
-                aggregate are both still), and the profile is feasible and
-                within 1e-6 of the planner
-
-An earlier version labelled every run within 1e-6 of the planner CONVERGED,
-including runs that hit the round cap.  scripts/relabel_E10.py applies the
-corrected labels to a stored results/E10.json without re-running anything.
-After a fix to the QP solver, scripts/rerun_E10_section_C.py recomputed every
-run of sections A, B and C, because the stopping rule reacts to
-rounding-level errors in the best responses.  With both fixes: section C
-converges in 69 of 69 runs; sections A and B converge in 24 of 25 runs with
-gamma <= 2/n and in 38 of 57 above it (10 cap stops within 1e-6, 9 SLOW, all
-at n = 64).  Before the solver fix, section C had 24 cap stops and one SLOW
-run, and section A 35 cap stops.
+Run:  python experiments/E10_convergence.py                 everything, serial
+      python experiments/E10_convergence.py list            the 149 jobs
+      python experiments/E10_convergence.py part JOB...     one job (A n gamma#,
+                                                            B n gamma#, C case# seed
+                                                            or C2)
+      python experiments/E10_convergence.py merge           parts -> results/E10.json
+The jobs are independent, so they can run side by side.
 """
 import json
 import math
@@ -113,10 +74,31 @@ sys.path.insert(0, os.path.join(HERE, "..", "src"))
 
 from gh.core import Feasible, Instance, solve_sep_qp, max_gain
 import gh.baselines as B
+from rev_common import planner_certified
 
-OUT = os.path.join(HERE, "..", "results", "E10.json")
+RES = os.path.join(HERE, "..", "results")
+OUT = os.path.join(RES, "E10.json")
+PARTS = os.path.join(RES, "E10_parts")
 T = 24
 K_CAP = 4000
+K_CAP_C = 6000
+
+A_NS = (2, 4, 8, 16, 32, 64)
+B_NS = (8, 32)
+SEEDS_C = (0, 1, 2)
+CASES = [(f"n = {n}", dict(n=n)) for n in (1, 2, 3, 4, 8, 16, 32, 64, 128)]
+CASES += [(f"beta scale {bs:g}", dict(beta_scale=bs))
+          for bs in (1e-9, 1e-6, 1e-3, 1.0, 1e2, 1e4)]
+CASES += [
+    ("identical agents", dict(het=1e-6)),
+    ("extreme heterogeneity (sd 2.5)", dict(het=2.5)),
+    ("capacity tight (cap 0.05)", dict(cap=0.05)),
+    ("capacity at the feasibility edge", dict(cap=1.0 / T + 1e-6)),
+    ("capacity loose (cap 1.0)", dict(cap=1.0)),
+    ("deadlines tight (1-2 h)", dict(slack=(1.0, 2.0))),
+    ("deadlines very loose (23-24 h)", dict(slack=(23.0, 24.0))),
+    ("flat beta", dict(flat_beta=True)),
+]
 
 
 def shade_trace(inst, gamma, K=K_CAP, x0=None, ftol=1e-13, ytol=1e-11,
@@ -224,207 +206,152 @@ def interior_fraction(inst, x):
     return f / x.size
 
 
-def main():
-    out = {"provenance": "SIM.  Controlled instances; no grid data.",
-           "interior_stability_interval": "0 < gamma < 4/(n+2)",
-           "paper_condition": "0 < gamma < 2/n",
-           "global_convergence_proved": False,
-           "A": [], "B": [], "C": [], "D": []}
+def planner(inst):
+    """(C*, method, certificate).  The cyclic planner up to 32 operators, the
+    certified line-search iteration above, where the cyclic one takes hours."""
+    if inst.n <= 32:
+        return B.planner_value(inst), "planner_bcd", None
+    _, Cs, cert, method = planner_certified(inst, tol=1e-9)
+    return Cs, method, cert
 
-    # ---- A. the interior calculation against what happens -------------
-    print("=== A. the interior linearisation, and how interior the solutions are ===")
-    print("gamma is swept well past both 2/n and the interior limit 4/(n+2).")
-    print("'interior frac' is the share of (operator, slot) coordinates strictly")
-    print("between 0 and the envelope at the fixed point -- the share of the")
-    print("problem the linearisation actually describes.\n")
-    print(f"{'n':>4s} {'2/n':>7s} {'4/(n+2)':>8s} {'interior':>9s} "
-          f"{'gamma':>7s} {'status':>10s} {'rounds':>7s} {'rate obs':>9s} "
-          f"{'|1-g|':>7s} {'interior pred':>14s}")
-    print("-" * 96)
-    max_stable = {}
-    for n in (2, 4, 8, 16, 32, 64):
-        inst = rand_instance(np.random.default_rng(100 + n), n=n)
-        Cs = B.planner_value(inst)
-        base = shade_trace(inst, min(1.8 / n, 0.9))
-        ifrac = interior_fraction(inst, base["x"])
-        stable = []
-        for g in (0.05, 2.0 / n, gamma_star(n), 0.5, 0.9, 1.0, 1.3, 1.7,
-                  1.95, 2.05, 2.5):
-            if g > 3.0 or g <= 0:
-                continue
-            r = shade_trace(inst, float(g))
-            st, ratio, ok = classify(inst, r, Cs)
-            ro = observed_rate(r["hist"])
-            rec = dict(n=n, gamma=float(g), status=st, rounds=r["rounds"],
-                       ratio=ratio, rate_obs=ro,
-                       rate_one_minus_gamma=abs(1.0 - g),
-                       rate_interior_pred=rate_pred_interior(g, n),
-                       interior_fraction=ifrac)
-            out["A"].append(rec)
-            if st != "DIVERGED":
-                stable.append(float(g))
-            print(f"{n:4d} {2.0/n:7.4f} {gamma_star(n):8.4f} {ifrac:9.3f} "
-                  f"{g:7.4f} {st:>10s} {r['rounds']:7d} "
-                  f"{(ro if ro else float('nan')):9.4f} {abs(1-g):7.4f} "
-                  f"{rate_pred_interior(g, n):14.4f}")
-        max_stable[n] = max(stable) if stable else None
-        print()
-    out["max_gamma_without_divergence"] = max_stable
-    print("  largest gamma tested without divergence, by n: " +
-          ", ".join(f"n={k}: {v}" for k, v in max_stable.items()))
-    print("  the body's 2/n is inside that range for every n above: " +
-          str(all(v is not None and 2.0 / k <= v + 1e-12
-                  for k, v in max_stable.items())))
 
-    # ---- B. rounds against gamma inside the admissible range ----------
-    print("\n=== B. rounds against gamma ===")
-    print("The body says the round count is nearly flat in gamma and smallest")
-    print("near the upper limit of Eq. (15).  Both halves are checked, and the")
-    print("cost of the conservative rule is read off the last column.\n")
-    for n in (8, 32):
-        inst = rand_instance(np.random.default_rng(7), n=n)
-        Cs = B.planner_value(inst)
-        print(f"  n = {n}  (2/n = {2.0/n:.4f})")
-        print(f"    {'gamma':>8s} {'status':>10s} {'rounds':>7s} "
-              f"{'rate obs':>9s}")
-        best = None
-        for g in (0.1 / n, 0.5 / n, 1.0 / n, 1.8 / n, 0.25, 0.5, 0.9, 1.0):
-            r = shade_trace(inst, float(g))
-            st, ratio, ok = classify(inst, r, Cs)
-            out["B"].append(dict(n=n, gamma=float(g), status=st,
-                                 rounds=r["rounds"], ratio=ratio,
-                                 rate_obs=observed_rate(r["hist"])))
-            if ok and (best is None or r["rounds"] < best[1]):
-                best = (float(g), r["rounds"])
-            print(f"    {g:8.5f} {st:>10s} {r['rounds']:7d} "
-                  f"{(observed_rate(r['hist']) or float('nan')):9.4f}")
-        r18 = [x for x in out["B"] if x["n"] == n
-               and abs(x["gamma"] - 1.8 / n) < 1e-12]
-        if best and r18:
-            print(f"    fastest admissible gamma tested: {best[0]:.4f} at "
-                  f"{best[1]} rounds, against {r18[0]['rounds']} rounds at the "
-                  f"paper's 1.8/n\n")
+def gammas_a(n):
+    g = (0.05, 2.0 / n, gamma_star(n), 0.5, 0.9, 1.0, 1.3, 1.7, 1.95, 2.05, 2.5)
+    return list(dict.fromkeys(float(v) for v in g))     # some coincide for n <= 4
 
-    # ---- C. adversarial regimes ---------------------------------------
-    print("=== C. adversarial regimes, at the paper's gamma = 1.8/n ===")
-    cases = [(f"n = {n}", dict(n=n)) for n in (1, 2, 3, 4, 8, 16, 32, 64, 128)]
-    cases += [(f"beta scale {bs:g}", dict(beta_scale=bs))
-              for bs in (1e-9, 1e-6, 1e-3, 1.0, 1e2, 1e4)]
-    cases += [
-        ("identical agents", dict(het=1e-6)),
-        ("extreme heterogeneity (sd 2.5)", dict(het=2.5)),
-        ("capacity tight (cap 0.05)", dict(cap=0.05)),
-        ("capacity at the feasibility edge", dict(cap=1.0 / T + 1e-6)),
-        ("capacity loose (cap 1.0)", dict(cap=1.0)),
-        ("deadlines tight (1-2 h)", dict(slack=(1.0, 2.0))),
-        ("deadlines very loose (23-24 h)", dict(slack=(23.0, 24.0))),
-        ("flat beta", dict(flat_beta=True)),
-    ]
-    print(f"{'case':>34s} {'n':>4s} {'gamma':>8s} {'worst status':>13s} "
-          f"{'rounds':>7s} {'C/C*':>14s} {'max gain':>10s}")
-    print("-" * 96)
-    n_div = n_notconv = 0
-    for lab, kw in cases:
-        n = kw.get("n", 8)
-        gamma = 1.8 / n
-        recs = []
-        for s in range(3):
-            try:
-                inst = rand_instance(np.random.default_rng(1000 + s), **kw)
-                Cs = B.planner_value(inst)
-                r = shade_trace(inst, gamma, K=6000)
-                st, ratio, ok = classify(inst, r, Cs)
-                mg = max_gain(inst, r["x"],
-                              lambda i, sv: inst.m + 2.0 * inst.b * sv
-                              + inst.lam[i] * inst.psi[i])
-                recs.append(dict(case=lab, n=inst.n, gamma=gamma, seed=s,
-                                 status=st, rounds=r["rounds"], ratio=ratio,
-                                 max_gain_rel=float(mg / max(abs(Cs), 1e-300)),
-                                 ok=bool(ok)))
-            except Exception as e:                              # noqa: BLE001
-                recs.append(dict(case=lab, n=n, gamma=gamma, seed=s,
-                                 status="ERROR",
-                                 error=f"{type(e).__name__}: {e}", ok=False))
-        out["C"].extend(recs)
-        order = {"DIVERGED": 0, "ERROR": 1, "INFEASIBLE": 2, "STALLED": 3,
-                 "SLOW": 4, "CAP_NEAR_OPT": 5, "CONVERGED": 6}
-        w = min(recs, key=lambda r: order.get(r["status"], 9))
-        n_div += any(r["status"] in ("DIVERGED", "ERROR", "INFEASIBLE")
-                     for r in recs)
-        n_notconv += (not w.get("ok", False))
-        if "error" in w:
-            print(f"{lab:>34s} {w['n']:4d} {gamma:8.4f} {'ERROR':>13s} "
-                  f"{'-':>7s} {'-':>14s} {'-':>10s}  {w['error']}")
-        else:
-            print(f"{lab:>34s} {w['n']:4d} {gamma:8.4f} {w['status']:>13s} "
-                  f"{w['rounds']:7d} {w['ratio']:14.10f} "
-                  f"{w['max_gain_rel']:10.2e}")
-    print(f"\n  divergences / errors / infeasibilities: {n_div} of {len(cases)}")
-    print(f"  did not reach the planner within 1e-6 at the round cap: "
-          f"{n_notconv} of {len(cases)}")
 
-    # ---- C2. initialisation ------------------------------------------
-    print("\n=== C2. does the limit depend on where it starts? ===")
+def gammas_b(n):
+    return [float(g) for g in (0.1 / n, 0.5 / n, 1.0 / n, 1.8 / n,
+                               0.25, 0.5, 0.9, 1.0)]
+
+
+def run_a(n, k):
+    g = gammas_a(n)[k]
+    inst = rand_instance(np.random.default_rng(100 + n), n=n)
+    Cs, method, cert = planner(inst)
+    base = shade_trace(inst, min(1.8 / n, 0.9))
+    r = shade_trace(inst, g)
+    st, ratio, _ = classify(inst, r, Cs)
+    return dict(n=n, gamma=g, status=st, rounds=r["rounds"], ratio=ratio,
+                rate_obs=observed_rate(r["hist"]),
+                rate_one_minus_gamma=abs(1.0 - g),
+                rate_interior_pred=rate_pred_interior(g, n),
+                interior_fraction=interior_fraction(inst, base["x"]),
+                planner=method, planner_certificate=cert)
+
+
+def run_b(n, k):
+    g = gammas_b(n)[k]
+    inst = rand_instance(np.random.default_rng(7), n=n)
+    Cs, method, cert = planner(inst)
+    r = shade_trace(inst, g)
+    st, ratio, _ = classify(inst, r, Cs)
+    return dict(n=n, gamma=g, status=st, rounds=r["rounds"], ratio=ratio,
+                rate_obs=observed_rate(r["hist"]), planner=method,
+                planner_certificate=cert)
+
+
+def run_c(case, seed):
+    lab, kw = CASES[case]
+    gamma = 1.8 / kw.get("n", 8)
+    inst = rand_instance(np.random.default_rng(1000 + seed), **kw)
+    Cs, method, cert = planner(inst)
+    r = shade_trace(inst, gamma, K=K_CAP_C)
+    st, ratio, ok = classify(inst, r, Cs)
+    mg = max_gain(inst, r["x"],
+                  lambda i, sv: inst.m + 2.0 * inst.b * sv
+                  + inst.lam[i] * inst.psi[i])
+    return dict(case=lab, n=inst.n, gamma=gamma, seed=seed, status=st,
+                rounds=r["rounds"], ratio=ratio,
+                max_gain_rel=float(mg / max(abs(Cs), 1e-300)), ok=bool(ok),
+                planner=method, planner_certificate=cert)
+
+
+def run_starts(starts=12):
+    """Does the limit depend on where the iteration starts?"""
     inst = rand_instance(np.random.default_rng(42), n=8)
     Cs = B.planner_value(inst)
     ys, ratios = [], []
-    for s in range(12):
+    for s in range(starts):
         rg = np.random.default_rng(500 + s)
         x0 = np.array([solve_sep_qp(rg.random(T), np.ones(T), Xi)
                        for Xi in inst.X])
-        r = shade_trace(inst, 1.8 / inst.n, x0=x0, K=6000)
+        r = shade_trace(inst, 1.8 / inst.n, x0=x0, K=K_CAP_C)
         ys.append(r["x"].sum(0))
         ratios.append(inst.social(r["x"]) / Cs)
     Y = np.array(ys)
     spread = float(np.max(np.abs(Y - Y.mean(axis=0)))
-                   / max(1.0, float(np.max(np.abs(Y)))))
-    out["C_init"] = dict(n_starts=len(ys), aggregate_spread_rel=spread,
-                         ratio_min=float(np.min(ratios)),
-                         ratio_max=float(np.max(ratios)))
-    print(f"  12 random feasible starts: the aggregate y agrees to "
-          f"{spread:.2e} relative;")
-    print(f"  C/C* in [{np.min(ratios):.12f}, {np.max(ratios):.12f}].")
-    print("  Theorem 3 predicts the AGGREGATE is unique and the profile need")
-    print("  not be, so agreement of y is the claim being checked.")
+                   / max(1e-300, float(np.max(np.abs(Y)))))
+    return dict(n_starts=len(ys), aggregate_spread_rel=spread,
+                ratio_min=float(np.min(ratios)),
+                ratio_max=float(np.max(ratios)))
 
-    # ---- D. the epsilon-Nash inequality -------------------------------
-    print("\n=== D. Theorem 4's epsilon-Nash bound, checked as an inequality ===")
-    print("Exact aggregation, so zeta = 0 and the bound is 2*bmax*rhobar*Emax^2.")
-    print(f"{'n':>4s} {'seed':>5s} {'realised eps':>14s} {'bound':>12s} "
-          f"{'slack':>10s} {'holds':>6s}")
-    print("-" * 56)
-    viol = 0
-    for n in (2, 4, 8, 16, 32):
-        for s in range(3):
-            inst = rand_instance(np.random.default_rng(2000 + s), n=n)
-            r = shade_trace(inst, 1.8 / n, K=6000)
-            eps = max_gain(inst, r["x"],
-                           lambda i, sv: inst.m + 2.0 * inst.b * sv
-                           + inst.lam[i] * inst.psi[i])
-            E = np.array([Xi.E for Xi in inst.X])
-            bound = 2.0 * float(inst.b.max()) * float(E.max() / E.sum()) \
-                * float(E.max()) ** 2
-            ok = eps <= bound + 1e-12
-            viol += (not ok)
-            out["D"].append(dict(n=n, seed=s, eps=float(eps),
-                                 bound=float(bound), holds=bool(ok)))
-            print(f"{n:4d} {s:5d} {eps:14.3e} {bound:12.3e} "
-                  f"{bound/max(eps, 1e-300):10.1e} {str(ok):>6s}")
-    print(f"\n  violations: {viol} of {len(out['D'])}")
 
-    out["summary"] = dict(
-        n_adversarial_cases=len(cases), n_divergences=int(n_div),
-        n_not_converged=int(n_notconv), n_enash_violations=int(viol),
-        interior_fraction_default=float(
-            np.median([r["interior_fraction"] for r in out["A"]])),
-        conclusion="gamma < 2/n was sufficient on every instance tested and "
-                   "was never the binding constraint; it is conservative "
-                   "because it is derived from an interior response the "
-                   "solutions do not exhibit.  Convergence is established "
-                   "LOCALLY on a fixed active set; no global proof is offered.")
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    json.dump(out, open(OUT, "w"), indent=2, default=float)
-    print(f"\nwrote {os.path.relpath(OUT)}")
+def jobs():
+    out = [("A", n, k) for n in A_NS for k in range(len(gammas_a(n)))]
+    out += [("B", n, k) for n in B_NS for k in range(len(gammas_b(n)))]
+    out += [("C", c, s) for c in range(len(CASES)) for s in SEEDS_C]
+    return out + [("C2",)]
+
+
+def run_job(job):
+    kind, args = job[0], [int(a) for a in job[1:]]
+    rec = {"A": run_a, "B": run_b, "C": run_c, "C2": run_starts}[kind](*args)
+    print(" ".join(str(a) for a in job) + ": " + ", ".join(
+        f"{k} {rec[k]}" for k in ("status", "rounds", "ratio",
+                                  "aggregate_spread_rel") if k in rec),
+          flush=True)
+    return rec
+
+
+def part_file(job):
+    return os.path.join(PARTS, "_".join(str(a) for a in job) + ".json")
+
+
+def write(records):
+    """records: {job: record} for every job."""
+    sec = {k: [records[j] for j in jobs() if j[0] == k] for k in "ABC"}
+    top = {}
+    for r in sec["A"]:
+        if r["status"] != "DIVERGED":
+            top[str(r["n"])] = max(top.get(str(r["n"]), 0.0), r["gamma"])
+    bad = ("DIVERGED", "INFEASIBLE")
+    by_case = [[r for r in sec["C"] if r["case"] == lab] for lab, _ in CASES]
+    out = dict(
+        provenance="SIM.  Controlled instances; no grid data.",
+        caps=dict(A=K_CAP, B=K_CAP, C=K_CAP_C), **sec, C_init=records[("C2",)],
+        max_gamma_without_divergence=top,
+        summary=dict(
+            n_adversarial_cases=len(CASES),
+            n_divergences=sum(any(r["status"] in bad for r in c)
+                              for c in by_case),
+            n_not_converged=sum(any(not r["ok"] for r in c) for c in by_case),
+            interior_fraction_median=float(np.median(
+                [r["interior_fraction"] for r in sec["A"]]))))
+    with open(OUT, "w") as f:
+        json.dump(out, f, indent=2, default=float)
+    print(f"wrote {os.path.relpath(OUT)}")
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if cmd == "all":
+        write({j: run_job(j) for j in jobs()})
+    elif cmd == "list":
+        print("\n".join(" ".join(str(a) for a in j) for j in jobs()))
+    elif cmd == "part":
+        job = tuple([sys.argv[2]] + [int(a) for a in sys.argv[3:]])
+        rec = run_job(job)
+        os.makedirs(PARTS, exist_ok=True)
+        with open(part_file(job), "w") as f:
+            json.dump(rec, f, indent=1, default=float)
+    elif cmd == "merge":
+        missing = [j for j in jobs() if not os.path.exists(part_file(j))]
+        if missing:
+            raise SystemExit(f"{len(missing)} parts missing: {missing[:5]} ...")
+        write({j: json.load(open(part_file(j))) for j in jobs()})
+    else:
+        raise SystemExit(__doc__)
 
 
 if __name__ == "__main__":

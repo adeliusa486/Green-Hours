@@ -1,0 +1,57 @@
+% Figure 1, written by make_plots.py from E1.json: do not edit by hand.
+\definecolor{rCA}{HTML}{007E9B}
+\definecolor{rER}{HTML}{D07A2A}
+\definecolor{rPJ}{HTML}{8E2F4F}
+\begin{tikzpicture}
+\begin{axis}[name=a,
+  scale only axis, clip=true,
+  tick label style={font=\figfont, inner sep=1.5pt},
+  /pgf/number format/assume math mode=true,
+  label style={font=\figfont, inner sep=1pt},
+  title style={font=\figfont, anchor=base west,
+               at={(0,1)}, inner sep=0pt, yshift=-1.6pt},
+  grid=major, grid style={gray!16, line width=0.5pt},
+  axis line style={gray!55, line width=0.5pt}, tick style={draw=none},
+  every axis plot/.append style={line width=0.95pt, line join=round},
+  width=3.62cm, height=2.12cm,
+  xmin=-0.4, xmax=23.4, xtick={0,6,12,18}, xticklabels={0:00,6:00,12:00,18:00},
+  ymin=0, ymax=560, ytick={200,400},
+  title={(a) CAISO, g\,CO$_2$/kWh},
+]
+\addplot[name path=hi, draw=none, forget plot] coordinates {(0,474.2) (1,483.5) (2,488.0) (3,484.7) (4,479.0) (5,464.3) (6,467.8) (7,451.7) (8,441.2) (9,416.7) (10,404.9) (11,393.6) (12,383.9) (13,379.7) (14,372.8) (15,369.4) (16,382.0) (17,387.3) (18,424.7) (19,436.7) (20,451.5) (21,456.8) (22,463.6) (23,469.4)};
+\addplot[name path=lo, draw=none, forget plot] coordinates {(0,426.6) (1,433.4) (2,435.2) (3,429.8) (4,426.0) (5,420.4) (6,420.7) (7,415.8) (8,406.7) (9,383.2) (10,367.4) (11,351.0) (12,338.7) (13,342.1) (14,339.9) (15,340.8) (16,354.4) (17,362.0) (18,397.8) (19,410.6) (20,421.6) (21,420.9) (22,426.2) (23,425.7)};
+\addplot[name path=ca, draw=none, forget plot] coordinates {(0,292.5) (1,292.2) (2,289.2) (3,287.4) (4,287.3) (5,288.4) (6,293.6) (7,289.0) (8,228.4) (9,157.4) (10,132.8) (11,122.7) (12,119.9) (13,120.7) (14,126.4) (15,138.5) (16,169.3) (17,212.9) (18,254.6) (19,292.6) (20,310.8) (21,309.1) (22,305.2) (23,299.3)};
+\addplot[name path=cm, draw=none, forget plot] coordinates {(0,451.8) (1,459.0) (2,461.3) (3,456.2) (4,452.2) (5,442.5) (6,443.3) (7,435.9) (8,424.8) (9,401.3) (10,386.0) (11,373.0) (12,361.9) (13,362.5) (14,358.3) (15,356.8) (16,368.7) (17,375.5) (18,409.8) (19,423.0) (20,434.6) (21,438.4) (22,443.9) (23,446.1)};
+\addplot[rCA!9, draw=none] fill between[of=cm and ca];
+\addplot[rCA!32, draw=none] fill between[of=hi and lo];
+\addplot[rCA, dash pattern=on 3pt off 1.4pt] coordinates {(0,451.8) (1,459.0) (2,461.3) (3,456.2) (4,452.2) (5,442.5) (6,443.3) (7,435.9) (8,424.8) (9,401.3) (10,386.0) (11,373.0) (12,361.9) (13,362.5) (14,358.3) (15,356.8) (16,368.7) (17,375.5) (18,409.8) (19,423.0) (20,434.6) (21,438.4) (22,443.9) (23,446.1)};
+\addplot[rCA] coordinates {(0,292.5) (1,292.2) (2,289.2) (3,287.4) (4,287.3) (5,288.4) (6,293.6) (7,289.0) (8,228.4) (9,157.4) (10,132.8) (11,122.7) (12,119.9) (13,120.7) (14,126.4) (15,138.5) (16,169.3) (17,212.9) (18,254.6) (19,292.6) (20,310.8) (21,309.1) (22,305.2) (23,299.3)};
+\draw[black!65, line width=0.5pt, {Bar[width=2.6pt]}-{Bar[width=2.6pt]}] (axis cs:11,122.7) -- (axis cs:11,373.0);
+\node[font=\figfont, anchor=west, inner sep=1.5pt] at (axis cs:11,248) {3.0$\times$};
+\node[font=\figfont, anchor=south, inner sep=1.5pt] at (axis cs:12.4,452) {marginal};
+\node[font=\figfont, anchor=north west, inner sep=1.5pt] at (axis cs:14.6,128) {average};
+\end{axis}
+\begin{axis}[at={(a.south east)}, anchor=south west, xshift=0.62cm,
+  scale only axis, clip=true,
+  tick label style={font=\figfont, inner sep=1.5pt},
+  /pgf/number format/assume math mode=true,
+  label style={font=\figfont, inner sep=1pt},
+  title style={font=\figfont, anchor=base west,
+               at={(0,1)}, inner sep=0pt, yshift=-1.6pt},
+  grid=major, grid style={gray!16, line width=0.5pt},
+  axis line style={gray!55, line width=0.5pt}, tick style={draw=none},
+  every axis plot/.append style={line width=0.95pt, line join=round},
+  width=3.62cm, height=2.12cm,
+  xmin=-0.4, xmax=23.4, xtick={0,6,12,18}, xticklabels={0:00,6:00,12:00,18:00},
+  ymin=0, ymax=0.76, ytick={0.2,0.4,0.6}, yticklabels={0.2,0.4,0.6},
+  title={(b) unpriced share $\eta_t$},
+]
+\addplot[rCA] coordinates {(0,0.3525) (1,0.3635) (2,0.3731) (3,0.3700) (4,0.3647) (5,0.3483) (6,0.3378) (7,0.3369) (8,0.4623) (9,0.6079) (10,0.6561) (11,0.6711) (12,0.6687) (13,0.6672) (14,0.6472) (15,0.6118) (16,0.5407) (17,0.4332) (18,0.3786) (19,0.3082) (20,0.2848) (21,0.2948) (22,0.3124) (23,0.3291)};
+\addplot[rER, dash pattern=on 4pt off 1.3pt] coordinates {(0,0.3736) (1,0.3866) (2,0.3895) (3,0.3821) (4,0.3677) (5,0.3490) (6,0.3139) (7,0.3119) (8,0.3974) (9,0.4588) (10,0.4868) (11,0.4920) (12,0.4838) (13,0.4693) (14,0.4484) (15,0.4268) (16,0.3755) (17,0.2861) (18,0.2333) (19,0.2120) (20,0.2349) (21,0.2836) (22,0.3170) (23,0.3464)};
+\addplot[rPJ, dash pattern=on 3pt off 1.2pt on 0.9pt off 1.2pt] coordinates {(0,0.4291) (1,0.4109) (2,0.3991) (3,0.3896) (4,0.3772) (5,0.3524) (6,0.3367) (7,0.3320) (8,0.3712) (9,0.3981) (10,0.4037) (11,0.3147) (12,0.3839) (13,0.3760) (14,0.3698) (15,0.3490) (16,0.3525) (17,0.3356) (18,0.3249) (19,0.3218) (20,0.3533) (21,0.3827) (22,0.4147) (23,0.2579)};
+\node[font=\figfont, anchor=west, inner sep=1.5pt] at (axis cs:15.2,0.655) {CAISO};
+\node[font=\figfont, anchor=south, inner sep=1.5pt] at (axis cs:12.6,0.492) {ERCOT};
+\node[font=\figfont, anchor=north, inner sep=1.5pt] at (axis cs:13.4,0.335) {PJM};
+\end{axis}
+\path[use as bounding box] (current bounding box.south west) rectangle (current bounding box.north east);
+\end{tikzpicture}

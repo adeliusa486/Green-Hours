@@ -1,27 +1,27 @@
-"""E3 -- the main comparison.
+"""E3: the main comparison (three grids, 32 operators, 20 seeds).
 
-Grid side is measured: per-hour-of-day AEF, MEF and beta for CAISO, ERCOT and
-PJM from EIA-930 (Jul-Dec 2024), on the consumption boundary with the net-load
-regressor, exactly as in E1.  Workload side is synthetic: operator sizes,
-deadline staircases and power envelopes come from the generator, because the
-production traces (Azure, Borg, Alibaba) are not redistributable.  So this is a
-REAL-GRID / SYNTHETIC-WORKLOAD experiment and is labelled that way throughout.
+Grid side, measured: hourly AEF, MEF and beta for CAISO, ERCOT and PJM from
+EIA-930 (July to December 2024), on the consumption boundary with the net-load
+regressor, exactly as in E1.  Workload side, synthetic: operator sizes, deadline
+staircases and power envelopes come from the generator below.  E11 repeats the
+comparison on a workload derived from the Azure trace.
 
-Baselines run: carbon-agnostic, naive forecast-taking, static MEF signalling,
-independent greedy (Nash), threshold deferral, randomized jitter, proportional
-cap, SHADE, responsive MEF (oracle), planner.  Cooperative MARL is NOT run
-(GPU training) and is reported as absent, not as a number.
+Methods: carbon-agnostic, naive forecast-taking, static MEF signalling,
+independent greedy (the equilibrium), threshold deferral, randomized jitter,
+proportional cap, SHADE, responsive MEF, planner.
 
-Three things this script records that an earlier version silently did:
+The script also records
 
-  * how often the model hypotheses MEF >= AEF and beta >= 0 have to be imposed
-    on the measured hourly profile, and what share of the load-carrying hours
-    they touch;
-  * eta on the REALISED active set A (the slots carrying flexible load in the
-    equilibrium or the planner solution), which is the quantity Theorem 1 needs,
-    rather than eta on a decile chosen before the game is solved;
-  * SHADE's residual at the round it stops, so its distance from the planner is
-    attributable to convergence or to the mechanism rather than left ambiguous.
+  * how often the hypotheses MEF >= AEF and beta >= 0 have to be imposed on the
+    measured hourly profile, and what share of the load-carrying hours they
+    touch;
+  * eta on the active set A (the slots that carry flexible load in the
+    equilibrium or in the planner solution), which is what the price-of-anarchy
+    bound needs;
+  * SHADE's residual at the round it stops, which separates its convergence
+    error from an error of the mechanism.
+
+Run:  python experiments/E3_main.py          writes results/E3.json
 """
 import json
 import os
@@ -48,9 +48,9 @@ NICE = {"CISO": "CAISO", "ERCO": "ERCOT", "PJM": "PJM"}
 
 def conform(aef, mef, beta):
     """Impose the model's hypotheses on the measured profile, and say how much
-    had to be imposed.  MEF >= AEF is Theorem 1's hypothesis; beta > 0 is
-    Proposition 1's.  Clipping a negative beta to (almost) zero REMOVES
-    congestion, so it is conservative for every claim in the paper."""
+    had to be imposed.  MEF >= AEF is a hypothesis of Theorem 4.3, beta > 0 one
+    of Proposition 4.1.  A negative beta is raised to a small positive floor, so
+    the hour carries almost no congestion.  V14 tests what that choice does."""
     n_mef = int(np.sum(mef < aef))
     n_beta = int(np.sum(beta < 0))
     mef = np.maximum(mef, aef)
@@ -83,7 +83,7 @@ def build(aef, mef, beta, daily_MWh, seed):
 
 def shade(inst, K=SHADE_K, gamma=None, ftol=1e-12, ytol=1e-9,
           patience=5, return_rounds=False):
-    """SHADE, Eq. (10)-(11).  The local marginal is
+    """SHADE with a damped broadcast.  The local marginal is
 
         a + b*(yhat - x_i) + 2*b*x_i  +  [(m - a) + b*(yhat - x_i)]
 
@@ -92,7 +92,7 @@ def shade(inst, K=SHADE_K, gamma=None, ftol=1e-12, ytol=1e-9,
     Convergence is declared only when BOTH the social cost and the published
     aggregate have stopped moving, for `patience` consecutive rounds.  Either
     test alone is unsafe.  Stopping on the aggregate alone reports a round count
-    several times too large, because with no deferral penalty the minimiser of C
+    several times too large, because with no deferral penalty the minimizer of C
     is a face and the aggregate keeps drifting inside it after the objective has
     settled.  Stopping on the objective alone fires on transient plateaus: at a
     4% flexible share the damped iteration sat within 1e-12 of its own cost for
@@ -300,8 +300,7 @@ if __name__ == "__main__":
     out = os.path.join(os.path.dirname(__file__), "..", "results", "E3.json")
     json.dump({"provenance": "REPLAY-GRID / SIM-WORKLOAD. Grid: EIA-930 "
                              "Jul-Dec 2024, consumption boundary, net-load "
-                             "regressor. Workload: synthetic. MARL omitted "
-                             "(GPU training).",
+                             "regressor. Workload: synthetic.",
                "n": N, "T": T, "seeds": SEEDS, "flex_share": FLEX_SHARE,
                "lam": LAM, "shade_K": SHADE_K,
                "regions": BAS, "conformance": conf,

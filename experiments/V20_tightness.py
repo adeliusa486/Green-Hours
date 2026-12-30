@@ -1,36 +1,18 @@
-"""V20 -- how loose is Theorem 1, and which factor is doing the losing?
+"""V20: how much of the price-of-anarchy bound can be reached?
 
-Theorem 1 gives PoA <= (3/2)(1-eta)^-1, which is 4.56 in CAISO.  The measured
-equilibrium ratio is 1.0138.  A bound that overstates the quantity it bounds by
-a factor of a hundred invites the question of what it is for, and the paper has
-not answered it.
+Theorem 4.3 gives PoA <= (3/2) / (1 - eta), a product of a strategic and an
+accounting factor.
 
-The bound is a product of two worst cases:
+  A. random       400 random instances with b_t >= 0 and MEF_t >= AEF_t
+  B. adversarial  360 two-slot instances with a wedge on the slot that looks cheaper
+  C. calibrated   the instances of the main comparison (20 seeds per region), as they
+                  are and with the slope scaled down by 1e-6 for operators and planner
+                  alike, which leaves only the accounting part
 
-    3/2            attained only when the equilibrium over-concentrates so that
-                   y_t = 1.5 y*_t on the slots carrying curvature;
-    (1-eta)^-1     attained only when ALL load sits in the single slot that
-                   maximises eta over the active set.
+For each instance the realized ratio is set against the bound with the largest eta
+over the slots that carry load in the equilibrium or in the planner's solution.
 
-They pull in opposite directions.  Concentrating everything into the
-max-eta slot is what makes the second factor tight, and it is exactly what
-leaves no room for the first: with load in one slot there is nothing to
-misallocate.  So the product is not attained by any instance, and the interesting
-question is how close an adversary can get.
-
-This script answers it three ways.
-
-  A. RANDOM SEARCH over instances satisfying Theorem 1's hypotheses
-     (beta_t >= 0, mef_t >= aef_t), reporting realised PoA as a fraction of
-     the bound.
-  B. ADVERSARIAL CONSTRUCTION: two slots, a wedge on one, curvature tuned to
-     make the equilibrium over-concentrate, caps forcing a split.
-  C. DECOMPOSITION on the calibrated instances: the realised PoA against the
-     accounting-only PoA (the same instance with beta = 0) and against the
-     bound, to say how much of the looseness is the max-over-slots in eta and
-     how much is the 3/2.
-
-Writes results/V20.json.
+Run:  python experiments/V20_tightness.py      -> results/V20.json
 """
 import json
 import os
@@ -50,7 +32,7 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 
 def poa_of(inst):
-    """Realised PoA and the Theorem 1 bound on the realised active set."""
+    """Realized ratio and the bound of Theorem 4.3 over the slots in use."""
     xn = _ne(inst)
     Cs = B.planner_value(inst)
     xs, _sweeps = B._planner_bcd(inst)     # returns (profile, sweeps)
@@ -65,7 +47,7 @@ def poa_of(inst):
 
 
 def random_instance(rng):
-    """An instance satisfying Theorem 1's hypotheses, drawn wide."""
+    """A random instance that meets the assumptions of Theorem 4.3."""
     T = int(rng.integers(2, 6))
     n = int(rng.integers(2, 9))
     a = rng.uniform(10, 400, T)
@@ -82,8 +64,8 @@ def random_instance(rng):
 
 
 def adversarial(delta_eta, beta, n, cap_frac):
-    """Two slots: slot 0 cheap on the published factor and carrying the wedge,
-    slot 1 honest.  Caps force the equilibrium to spill into slot 1."""
+    """Two slots.  Slot 0 has the lower average factor and carries the wedge, slot
+    1 has none.  Caps below 1 force part of the load into slot 1."""
     a = np.array([100.0, 100.0 * (1.0 + delta_eta)])
     m = np.array([a[0] / (1.0 - 0.85), a[1]])       # wedge on the cheap slot
     b = np.array([beta, beta])
@@ -94,9 +76,9 @@ def adversarial(delta_eta, beta, n, cap_frac):
 
 
 if __name__ == "__main__":
-    out = {"provenance": "SYNTHETIC.  Tightness of Theorem 1: how much of the "
-                         "bound an adversary can realise, and how the two "
-                         "factors trade off.  No grid data.",
+    out = {"provenance": "SYNTHETIC (random, adversarial) and REPLAY-GRID / "
+                         "SIM-WORKLOAD (calibrated).  Realized ratio against "
+                         "the bound of Theorem 4.3.",
            "random": {}, "adversarial": {}, "calibrated": {}}
 
     # ---- A. random search ------------------------------------------------
@@ -124,7 +106,7 @@ if __name__ == "__main__":
                          [r["bound"] for r in rows]) + 1e-9)),
                      "worst_case": best}
     print(f"A. random instances: {len(rows)}")
-    print(f"   worst realised PoA {pa.max():.4f}, "
+    print(f"   worst realized PoA {pa.max():.4f}, "
           f"largest fraction of its own bound {fr.max():.3f}, "
           f"median {np.median(fr):.3f}, violations {out['random']['violations']}")
 
@@ -155,11 +137,7 @@ if __name__ == "__main__":
           f"{out['adversarial']['frac_max']:.3f} of its bound")
     print(f"   {badv}")
 
-    # ---- C. decomposition on the calibrated instances --------------------
-    # Averaged over E3's OWN twenty seeds, not a single one.  An earlier
-    # version used seed 0 and the manuscript then printed 1.0136 in Section 4.1
-    # beside Table 1's twenty-seed 1.0138 -- two values for one quantity, which
-    # reads as an inconsistency even though neither is wrong.
+    # ---- C. the calibrated instances, over E3's twenty seeds -------------
     from E1_calibrate import BAS, load, hourly_profile
     from E3_main import build, conform, SEEDS
     print(f"C. calibrated instances, mean over {SEEDS} seeds ...", flush=True)
@@ -171,12 +149,8 @@ if __name__ == "__main__":
         for s in range(SEEDS):
             inst = build(a, m2, b2, dm, s)
             r = poa_of(inst)
-            # The same instance with the congestion channel switched off: what
-            # the accounting wedge alone costs at equilibrium.  The solver needs
-            # strictly positive curvature, so use 1e-6 of the measured level
-            # rather than exactly zero -- the congestion term is then six orders
-            # of magnitude below the wedge and the equilibrium is the
-            # accounting one.
+            # The same instance almost without congestion.  The solver needs a
+            # positive slope, so it is scaled by 1e-6 and not set to zero.
             flat = Instance(a=inst.a, m=inst.m, b=inst.b * 1e-6, X=inst.X,
                             psi=inst.psi, lam=inst.lam, arrival=inst.arrival)
             r0 = poa_of(flat)
@@ -197,15 +171,14 @@ if __name__ == "__main__":
             "poa_accounting_only_sd": float(np.std(poas0, ddof=1)),
             "accounting_factor_bound": 1.0 / (1.0 - eta),
             "strategic_factor_realised": poa / poa0,
-            # sign matters: < 1 means removing congestion makes things WORSE,
-            # i.e. the externality is partly corrective on that grid
+            # True when the gap grows once congestion is removed
             "congestion_is_corrective": bool(poa < poa0),
         }
         c = out["calibrated"][ba]
         print(f"   {ba}: PoA {c['poa']:.4f}  bound {c['bound']:.2f}  "
               f"({100*c['frac_of_bound']:.1f}% of it); accounting-only PoA "
               f"{c['poa_accounting_only']:.4f}, accounting factor alone "
-              f"{c['accounting_factor_bound']:.2f}, strategic factor realised "
+              f"{c['accounting_factor_bound']:.2f}, strategic factor realized "
               f"{c['strategic_factor_realised']:.5f}"
               f"{'  [congestion CORRECTIVE]' if c['congestion_is_corrective'] else ''}",
               flush=True)

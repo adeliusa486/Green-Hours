@@ -1,10 +1,12 @@
-"""Validate the fast separable-QP primitive against a general-purpose solver.
+"""The separable quadratic program behind every experiment, against other solvers.
 
-The whole experiment programme rests on solve_sep_qp being exact, so it is
-checked against scipy SLSQP and trust-constr on random instances that
-exercise the deadline staircase, saturated envelopes, and near-infeasible
-corners, and certified with an LP first-order bound (lp_certificate) on
-envelopes that put the water level on a breakpoint and on near-linear costs.
+solve_sep_qp has to be exact: best responses, the equilibrium and the planner are all
+built on it.  It is compared with SciPy's SLSQP and trust-constr on random instances
+with deadline staircases, full power limits and nearly infeasible corners.  It is
+also certified with a first-order bound from a linear program (lp_certificate) on
+instances where the water level falls on a breakpoint and on nearly linear costs.
+
+Run:  python tests/test_solver.py      or  python -m pytest tests/test_solver.py
 """
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
@@ -45,14 +47,10 @@ def random_instance(rng, T=12, with_stair=True):
 
 
 def brute_trust(q, c, X: Feasible, x0):
-    """A stronger reference than SLSQP.
+    """Reference value from trust-constr, for sets on which SLSQP stops early.
 
-    SLSQP was the only reference here for several drafts and it was not enough:
-    it reports success=False on these sets and still returns whatever point it
-    reached, so a solver that agreed with it agreed with a non-solution.
-    trust-constr handles the linear inequality chain properly, and is started
-    both from the candidate and from a flat profile so a shared local basin
-    cannot hide a difference.
+    It is started from the candidate and from a flat profile, and only points
+    that meet the constraints count.
     """
     from scipy.optimize import Bounds, LinearConstraint
     T = X.T
@@ -76,16 +74,11 @@ def brute_trust(q, c, X: Feasible, x0):
 
 
 def spiky_instance(rng, T=None):
-    """The family that broke the old staircase decomposition.
-
-    Two ingredients together, neither sufficient alone: a staircase with a
-    large late jump -- what a short deferral horizon against a bursty arrival
-    profile produces, and what E11's trace-derived sets have -- and curvature
-    spanning three orders of magnitude across slots, which the measured beta
-    does.  With both, the box relaxation puts its mass late, a prefix looks
-    violated that is NOT active at the optimum, and forcing it to equality
-    excludes the optimum.  `random_instance` above generates neither, which is
-    why 400 passing cases said nothing about this one.
+    """A staircase with a large late jump, as short deadlines after a burst of
+    arrivals produce it (E11), and curvature that differs by three orders of
+    magnitude between slots, as the measured slopes do.  Together they give
+    prefixes that look violated in the relaxation without the staircase and are
+    not active at the optimum.
     """
     T = T or int(rng.integers(8, 25))
     E = float(rng.uniform(1, 10))
@@ -105,15 +98,8 @@ def spiky_instance(rng, T=None):
     return q, c, Feasible(E=E, u=u, R=R)
 
 
-def test_staircase_regression():
-    """The exact block E11 exposed, plus the family it came from.
-
-    The failure was not a tolerance: the old routine returned a point 1.5%
-    above the block optimum, which propagated into a planner cost ABOVE the
-    cost of a feasible baseline -- a ratio below one, which is impossible, and
-    is what made it visible.  Both halves of this test failed before the
-    active-set repair in gh.core.solve_sep_qp and pass after it.
-    """
+def test_late_staircase_jumps():
+    """One stored block from E11 and 120 random instances of the same kind."""
     p = os.path.join(os.path.dirname(__file__),
                      "staircase_regression_block.npz")
     if os.path.exists(p):
@@ -121,12 +107,12 @@ def test_staircase_regression():
         X = Feasible(E=float(d["E"]), u=d["u"], R=d["R"])
         q, c = d["q"], d["c"]
         x = solve_sep_qp(q, c, X)
-        assert X.check(x, tol=1e-7), "regression block: infeasible"
+        assert X.check(x, tol=1e-7), "stored block: infeasible"
         mine = float(q @ x + c @ (x * x))
         ref = brute_trust(q, c, X, x)
         assert ref is not None
         rel = (mine - ref) / max(1.0, abs(ref))
-        assert rel < 1e-7, (f"regression block: solver is {rel:.3e} above the "
+        assert rel < 1e-7, (f"stored block: solver is {rel:.3e} above the "
                             f"reference ({mine} vs {ref})")
 
     rng = np.random.default_rng(5)
@@ -137,21 +123,20 @@ def test_staircase_regression():
             x = solve_sep_qp(q, c, X)
         except ValueError:
             continue
-        assert X.check(x, tol=1e-7), "spiky family: infeasible point"
+        assert X.check(x, tol=1e-7), "random instance: infeasible point"
         ref = brute_trust(q, c, X, x)
         if ref is None:
             continue
         worst = max(worst, (float(q @ x + c @ (x * x)) - ref)
                     / max(1.0, abs(ref)))
-    assert worst < 1e-7, f"spiky family: worst relative excess {worst:.3e}"
-    return worst
+    print(f"late staircase jumps: worst excess over trust-constr {worst:.3e}")
+    assert worst < 1e-7, f"worst relative excess {worst:.3e}"
 
 
 def lp_certificate(q, c, X: Feasible, x):
     """C(x) - C* <= g.(x - s) for a convex C, where g = q + 2 c x and s
-    minimises g.s over X.  The LP is solved by HiGHS, so this certifies the
-    QP solution with an independent solver and needs no reference QP (the
-    SLSQP and trust-constr references above can stop early)."""
+    minimizes g.s over X.  The linear program is solved by HiGHS, so this
+    certifies the solution without a reference value for the QP."""
     g = q + 2 * c * x
     s = solve_sep_lp(g, X)
     return float(g @ (x - s)) / max(1.0, float(np.abs(g).max() * X.E))
@@ -191,17 +176,9 @@ def tie_instance(rng, kind):
 
 
 def test_breakpoint_ties_and_near_linear_costs():
-    """The water-filling error that E10's 'capacity loose' instance exposed.
-
-    With u_t = E the optimum fills one slot exactly, so the water level sits
-    on a breakpoint followed by a flat stretch of S(nu).  The old routine then
-    solved on the wrong segment and spread the energy almost evenly: the
-    pinned block below came out at 18.347 against an optimum of 11.874 (55%
-    above).  On 300 cases per family the old routine was wrong in 31 (u=E),
-    13 (u=E/k) and 292 (tiny-c), with certificates up to 1.07, 0.65 and 3e-4.
-    None of the families sampled before generated u_t >= E, an envelope that
-    divides E, or near-linear costs.
-    """
+    """With u_t = E the optimum can fill one slot exactly, so that the water level
+    sits on a breakpoint followed by a flat stretch of S(nu).  One stored block
+    with a known optimum and 200 random instances of each kind."""
     p = os.path.join(os.path.dirname(__file__), "waterfill_tie_block.npz")
     if os.path.exists(p):
         d = np.load(p)
@@ -223,9 +200,9 @@ def test_breakpoint_ties_and_near_linear_costs():
         assert worst < 1e-10, f"{kind}: worst certificate {worst:.3e}"
 
 
-def test_certificate_on_the_older_families():
-    """The decomposition in solve_sep_qp, certified on the families that the
-    SLSQP and trust-constr comparisons use."""
+def test_certificate_on_random_instances():
+    """The certificate on the instances that the comparisons with SLSQP and
+    trust-constr use."""
     rng = np.random.default_rng(13)
     worst = 0.0
     for k in range(200):
@@ -243,7 +220,8 @@ def test_certificate_on_the_older_families():
     assert worst < 1e-10, f"worst certificate {worst:.3e}"
 
 
-def main():
+def test_against_slsqp():
+    """Never above SLSQP's value, up to its tolerance, on 400 random instances."""
     rng = np.random.default_rng(7)
     worst_obj, worst_feas = 0.0, 0.0
     n_better = 0
@@ -269,20 +247,26 @@ def main():
     assert worst_obj < 1e-7, "fast solver is not matching the reference"
     assert worst_feas < 1e-7
 
-    # LP path
+
+def test_linear_program():
+    """solve_sep_lp against the quadratic program with vanishing curvature."""
     rng = np.random.default_rng(11)
     for k in range(60):
         q, c, X = random_instance(rng, T=10, with_stair=(k % 2 == 0))
         x = solve_sep_lp(q, X)
         assert X.check(x, tol=1e-7)
-        # compare against QP with vanishing curvature
         xq = solve_sep_qp(q, np.full(X.T, 1e-9), X)
         assert float(q @ x) <= float(q @ xq) + 1e-6
-    print("  LP path feasible and optimal on 60 instances")
-    w = test_staircase_regression()
-    print(f"  staircase regression (spiky R, wide curvature): worst excess "
-          f"{w:.3e} over trust-constr on 120 instances, plus the pinned block")
-    print("PASS")
+    print("solve_sep_lp feasible and optimal on 60 instances")
+
+
+def main():
+    test_against_slsqp()
+    test_linear_program()
+    test_late_staircase_jumps()
+    test_breakpoint_ties_and_near_linear_costs()
+    test_certificate_on_random_instances()
+    print("ALL PASS")
 
 
 if __name__ == "__main__":

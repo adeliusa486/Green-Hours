@@ -1,42 +1,27 @@
-"""The curtailment cliff: a piecewise dispatch response, and what it does to
-the accounting/strategic decomposition.
+"""A kinked dispatch response, for the synthetic curtailment experiments.
 
-Motivation (REVIEW2 section 5).  The paper's motivating figure is a *threshold*:
-emissions barely respond to added load inside the zero-carbon headroom, then
-jump once deferred load crosses it.  The theory replaces that with a
-second-order expansion about D_t, which fixes eta_t *before any flexible load is
-placed* and therefore cannot represent headroom exhaustion as something the
-agents cause.  V9 then showed the strategic share only clears the 15% Plan A
-gate at kappa ~ 16 under the smooth model, which is not a plausible calibration.
-
-The question this module answers: does putting the curvature where the physics
-actually puts it -- concentrated at the headroom boundary rather than spread
-evenly across the horizon -- raise the strategic share?
-
-WHAT IS AND IS NOT CHANGED
---------------------------
-Changed: the SOCIAL cost.  The true emissions increment from flexible load y in
-slot t is piecewise quadratic,
+While wind or solar output is curtailed, added load is served by it and emits
+almost nothing.  Past that headroom the marginal factor jumps.  The quadratic
+response of gh.core cannot represent the jump, so this module replaces the
+SOCIAL cost.  The emissions caused by flexible load y in slot t are piecewise
+quadratic,
 
     dE_t(y) = m_lo*y + b_lo*y^2                                   y <= H
             = m_lo*H + b_lo*H^2 + m_hi*(y-H) + b_hi*(y-H)^2       y >  H
 
-with m_hi >= m_lo + 2*b_lo*H so the marginal is non-decreasing and dE is convex.
+with m_hi >= m_lo + 2*b_lo*H, so that the marginal is non-decreasing and dE is
+convex.
 
-NOT changed: the AGENT's cost.  Agents are still charged an affine attributed
-factor a_t + b_t*y_t.  This is deliberate and it is the paper's own thesis:
-carbon accounting is a crude linear attribution of a realised average, while
-physics is the cliff.  The mismatch between the two IS the effect being
-measured.  Keeping J_i affine also means every existing result about the
-EQUILIBRIUM -- the exact potential, uniqueness, the water-filling local step --
-continues to hold unchanged.
+What the operators are charged does not change.  They still pay the affine
+attributed factor a_t + b_t*y_t, because carbon accounting attributes a realized
+average whatever the physics does.  The exact potential, the uniqueness of the
+equilibrium and the water-filling step of gh.core therefore stay valid.
 
-WHY WE DO NOT ALSO MAKE THE AGENT COST PIECEWISE.  If the charged factor c_t(y)
-is not affine then no exact potential exists: an exact potential needs
-d/dx_j [c(y) + x_i c'(y)] to be symmetric in i,j, which forces c'' = 0.  A
-piecewise-affine c would therefore cost Proposition 3.1 its proof and require a
-Rosen diagonal-strict-concavity argument instead.  That is a genuine theory
-change and is left for the paper's Phase 3 proper; it is NOT smuggled in here.
+The charged factor is deliberately not made piecewise as well.  An exact
+potential needs d/dx_j [c(y) + x_i c'(y)] to be symmetric in i and j, which
+forces c'' = 0.
+
+gh.measured_cliff has the same idea with measured headroom.
 """
 
 from __future__ import annotations
@@ -85,15 +70,14 @@ class Cliff:
         return np.where(y <= self.H, lo, hi)
 
     def marginal_inv(self, nu):
-        """Generalised inverse of the marginal: the largest x >= 0 whose
+        """Generalized inverse of the marginal: the largest x >= 0 whose
         subdifferential of dE at x contains nu.
 
         The marginal JUMPS at the kink, from m_lo + 2*b_lo*H up to m_hi, so for
         nu strictly inside that gap no x solves marginal(x) = nu and the
-        correct value is exactly H.  Getting this wrong -- extrapolating the
-        lower branch past H -- makes the solver place load beyond the headroom
-        that the true marginal never justifies, and it silently returns
-        suboptimal profiles.  (It did; see tests/test_cliff_solver.py.)
+        correct value is exactly H.  Extrapolating the lower branch past H
+        would place load beyond the headroom that the true marginal never
+        justifies (tests/test_cliff_solver.py checks this).
         """
         nu = np.asarray(nu, float)
         nu_top_lo = self.m_lo + 2.0 * self.b_lo * self.H   # marginal just below H
@@ -108,7 +92,7 @@ class Cliff:
 
 
 # --------------------------------------------------------------------------
-# separable minimisation of a piecewise-quadratic over the feasible set
+# separable minimization of a piecewise-quadratic over the feasible set
 # --------------------------------------------------------------------------
 
 def _waterfill_pw(cl: Cliff, idx, E, u, tol=1e-13, iters=200):
@@ -205,12 +189,10 @@ def planner_cliff(inst: Instance, cl: Cliff) -> float:
     set is a strict relaxation of the product of the feasible sets when the
     operators' staircases or E/u ratios differ (gh.baselines.planner_aggregate
     explains why), so in general this is a LOWER bound on C(x*).  On the
-    instances V10 and V11 build (gh.instances.make_instance) it is exact: on
-    all 48 of V10's instances an exact planner (gh.measured_cliff.planner,
-    Gauss-Seidel with a Frank-Wolfe certificate, the jump replaced by a ramp
-    of 1e-4 of the headroom) agrees with it to 1.5e-13, certificates at most
-    1.2e-9 (checked 24 December 2026).  For other instance families use
-    gh.measured_cliff.
+    instances V10 and V11 build (gh.instances.make_instance) it is exact: an
+    exact planner (gh.measured_cliff.planner, the jump replaced by a ramp of
+    1e-4 of the headroom) agrees with it to 1.5e-13 on all 48 of V10's
+    instances.  For other instance families use gh.measured_cliff.
     """
     if not np.allclose(inst.lam, 0.0):
         raise NotImplementedError("cliff planner assumes lam = 0")

@@ -1,5 +1,5 @@
 {
- "provenance": "Derived from results/E8.json; no re-estimation.  Specification sensitivity of beta and kappa, the quantities the negative result depends on, reported beside eta, the quantity Section 6 already audits.",
+ "provenance": "Derived from results/E8.json; no re-estimation.",
  "preferred": "consumption|netload|ols|full",
  "regions": [
   "CISO",

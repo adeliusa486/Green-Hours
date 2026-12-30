@@ -1,33 +1,28 @@
-"""Exact minimiser of a separable cliff cost over the fleet's feasible set.
+"""Exact minimizer of a separable cliff cost over the operators' joint feasible set.
 
-Provenance: written with AI assistance for the IJCAI-27 revision.
+The sweeping planner of gh.measured_cliff stalls on some one-day cliffs.  This
+module solves the same problem from its structure.
 
-R11's planner (Gauss-Seidel sweeps plus a Frank-Wolfe step) stalls on some
-one-day cliffs.  On 2024-07-02 (headroom 1063 MWh, R15's first run) it stopped
-at its 400-round cap with certificates 7e-4 to 1.2e-3 on all six seeds.  This
-module solves the same problem exactly from its structure.
-
-Each X_i is the base polytope of the polymatroid with rank f_i (R13, checked
-there against the LP on random orders), so Y = sum_i X_i is the base polytope
-B(F) with F = sum_i f_i.  min_{y in B(F)} sum_t V_t(y_t), with V_t convex and
-its marginal G_t continuous and strictly increasing, is solved by the
-decomposition algorithm (Fujishige 1980, "Lexicographically optimal base of a
-polymatroid with respect to a weight vector"; Groenevelt 1991, "Two algorithms
-for maximizing a separable concave function over a polymatroid feasible
-region"):
-  1. on ground set U with rank g, take the y with y(U) = g(U) at one level
-     lambda: y_t = G_t^{-1}(lambda), or 0 where G_t(0) >= lambda;
-  2. if g(A) - y(A) >= 0 for every A in U, y is optimal on U;
-  3. otherwise take the maximal minimiser A* of g(A) - y(A).  Some optimum is
-     tight on A*, and the problem splits into g restricted to A* and g
-     contracted by A*.
+Each X_i is the base polytope of the polymatroid with rank f_i (R13), so
+Y = sum_i X_i is the base polytope B(F) with F = sum_i f_i.  The decomposition
+algorithm (Fujishige 1980, "Lexicographically optimal base of a polymatroid with
+respect to a weight vector"; Groenevelt 1991, "Two algorithms for maximizing a
+separable concave function over a polymatroid feasible region") solves
+min_{y in B(F)} sum_t V_t(y_t) for convex V_t with a continuous, strictly
+increasing marginal G_t:
+  1. on the ground set U with rank g, take the y with y(U) = g(U) at one level
+     lambda: y_t = G_t^{-1}(lambda), or 0 where G_t(0) >= lambda
+  2. if g(A) - y(A) >= 0 for every A in U, y is optimal on U
+  3. otherwise take the maximal minimizer A* of g(A) - y(A).  Some optimum is
+     tight on A*, and the problem splits into g restricted to A* and g contracted
+     by A*
 Every subproblem is a pair (C, U) of disjoint hour sets with rank
-g(A) = F(C | A) - F(C).  F is tabulated for all 2^T hour sets
-(R13b.ranks_all), so step 2 is one pass over a table.
+g(A) = F(C | A) - F(C).  F is tabulated for all 2^T hour sets (R13b.ranks_all),
+so step 2 is one pass over a table.
 
-The answer does not rest on the theory above.  An LP splits y into schedules
-x_i in X_i, and R11's planner, started from them, must certify the point with
-its own Frank-Wolfe certificate (gh.measured_cliff.fw_gap).
+The result is certified independently.  An LP splits y into schedules x_i in X_i,
+and the planner of gh.measured_cliff, started from them, has to certify the point
+with its own Frank-Wolfe gap.
 """
 import numpy as np
 from scipy import sparse
@@ -39,11 +34,10 @@ from gh.measured_cliff import planner
 def _inverse(cl, rows):
     """G_t^{-1} on each slot as a function of the level, built from the nodes.
 
-    Inside the headroom G_t has slope 2 b_lo (about 1e-8), so
-    cl.marginal_inv, which divides by the slope, turns a rounding error of
-    1e-10 in a breakpoint into a jump of about 0.01 MWh in y.  Interpolating
-    through the nodes (G_t(p_k), p_k) is continuous by construction and never
-    divides by that slope.  Past the last node the slope is 2 b_hi."""
+    Inside the headroom G_t has a slope of about 1e-8.  cl.marginal_inv divides
+    by it and would turn a rounding error of 1e-10 in a breakpoint into a jump of
+    0.01 MWh in y.  Interpolating through the nodes (G_t(p_k), p_k) avoids the
+    division.  Past the last node the slope is 2 b_hi."""
     nodes = []
     for t in rows:
         k = int(np.isfinite(cl.pts[t]).sum())
@@ -114,12 +108,12 @@ def decompose(cl, F, tol=1e-10):
             continue
         near = idx[gap <= mn + tol * scale]
         A = int(np.bitwise_or.reduce(near)) & U
-        if A == U:                     # rounding: fall back to one minimiser
+        if A == U:                     # rounding: take a single minimizer
             A = int(idx[int(np.argmin(gap))]) & U
         if A in (0, U):
             # gap(empty) = 0 and gap(U) = g(U) - y(U) = 0 up to rounding, so
-            # a minimiser below -tol is neither; reaching here means y(U)
-            # missed g(U) by more than tol.
+            # a minimizer below -tol is neither.  Reaching this line means that
+            # y(U) missed g(U) by more than tol.
             raise RuntimeError(f"decomposition made no progress: y(U) - g(U)"
                                f" = {-float(gap[-1]):.3e}")
         stack.append((C, A))
@@ -156,7 +150,7 @@ def split(Xs, y):
 
 
 def exact_point(cl, F, Xs, cert_tol=1e-10, polish=20):
-    """Decompose, split, and let R11's planner certify (and polish) the point.
+    """Decompose, split, and let the sweeping planner certify the point.
 
     Returns the planner's dict (x, cost, rounds, cert, hist) plus the
     decomposition's own cost and number of splits."""

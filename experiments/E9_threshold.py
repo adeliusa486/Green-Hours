@@ -1,56 +1,28 @@
-"""E9 -- at what scale of flexible datacenter demand does coordination start to matter?
+"""E9: from which share of flexible load on does a load-independent signal fall short?
 
-E5 answered a version of this on six flexible shares and read the crossing off a
-linear interpolation between two of them.  That is one number resting on one
-segment, and it is the number this paper's practical claim depends on, so it
-gets a proper treatment here:
+Two thresholds, each the smallest share of flexible load in demand at which a
+quantity crosses a level:
 
-  * a dense, log-spaced share grid rather than six points;
-  * two thresholds with different meanings, both stated as definitions rather
-    than discovered post hoc;
-  * a threshold computed PER SEED, so what is reported is a distribution and an
-    inter-seed range rather than a single crossing of a mean curve;
-  * sensitivity to the seven things that could move it -- the number of
-    operators, workload heterogeneity, deadline slack, the curvature beta, the
-    accounting boundary, the estimator, and signal precision;
-  * uncertainty propagated from E8: the thresholds are recomputed on the
-    hourly factors each ALTERNATIVE specification of the marginal-emissions
-    estimator produces, so the interval quoted in the paper is an interval over
-    the identification uncertainty and not only over workload seeds.
+  strategic share   The gap splits into C(nash) -> C(wedge_fixed) -> C(planner).
+                    wedge_fixed charges the right marginal level but leaves every
+                    operator with its own congestion only, so the second part is the
+                    unpriced congestion.  Level: 25% of the gap.
+  static signal     The part of the gap that the exact marginal factor leaves when
+                    it is published as a fixed number.  Levels: 5% and 25%.
 
-Two thresholds
---------------
-sigma_strat(theta)   the smallest flexible share at which the STRATEGIC share of
-                     the equilibrium gap reaches theta.  The gap decomposes as
+Each threshold is computed per workload seed on a logarithmic grid of shares and
+reported with its median and range.
 
-                       C(nash) -> C(wedge_fixed) -> C(planner)
+  A. dense         34 shares, six seeds, the preferred estimates
+  B. sensitivity   CAISO, 11 shares, three seeds, one change at a time: number of
+                   operators, their sizes, deadlines, power limits, slope
+  C. propagation   six specifications of the factors (E8), 11 shares, three seeds
+  D. headline      percentiles over A and C together
 
-                     where wedge_fixed charges agents the marginal factor level
-                     but leaves them seeing only their own congestion, so the
-                     residual from there to the planner is exactly the
-                     congestion externality.  theta = 0.25 is the reported
-                     default: below a quarter, correcting the published number
-                     dominates anything a mechanism can add, and the honest
-                     recommendation is to fix the signal.  This is the
-                     THEORETICALLY meaningful threshold -- it is about the model,
-                     not about any one remedy.
+SHADE takes much longer than the other rules and is run at every fifth share of A,
+as a check that it attains the planner's cost.
 
-sigma_static(theta)  the smallest share at which publishing a level-correct but
-                     LOAD-INDEPENDENT marginal factor stops closing 1 - theta of
-                     the equilibrium gap.  theta = 0.05 reproduces E5's
-                     definition; theta = 0.25 is reported beside it.  This is the
-                     DEPLOYMENT threshold -- it is the point at which the cheap
-                     intervention stops being enough and a load-responsive
-                     mechanism such as SHADE earns its complexity.
-
-Neither is a property of the grid alone: both depend on the workload, which is
-why they are swept rather than quoted.
-
-Cost note.  SHADE costs about ten seconds an instance against half a second for
-the rest, and Theorem 3 (verified numerically in E3, and again here on a
-subgrid) says it attains the planner exactly.  It is therefore run on a coarse
-subgrid as a check rather than on every point of the dense one, and the log says
-which points carried it.
+Run:  python experiments/E9_threshold.py      -> results/E9.json
 """
 import json
 import math
@@ -93,7 +65,7 @@ T = 24
 def build(aef, mef, beta, daily_MWh, share, seed, n=N_DEFAULT,
           size_sigma=SIGMA_DEFAULT, slack=SLACK_DEFAULT, cap_frac=CAP_FRAC,
           beta_scale=1.0):
-    """E3's generator with the axes E9 sweeps exposed as arguments."""
+    """E3's workload generator with its parameters as arguments."""
     rng = np.random.default_rng(seed)
     w = rng.lognormal(0.0, size_sigma, n)
     w /= w.sum()
@@ -130,9 +102,9 @@ def one_point(prof, share, seed, want_shade=False, **kw):
     kappa = float(np.mean(b[A] * y[A] / np.maximum(m[A] - a[A], 1e-9))) \
         if A.any() else float("nan")
     gap = ne - 1.0
-    # strategic share: what remains once the accounting wedge is repaired
+    # strategic share: what remains once the level is right
     strat = (wf - 1.0) / gap if gap > 1e-12 else float("nan")
-    # what a level-correct but load-independent published factor leaves
+    # what the exact marginal factor leaves as a fixed signal
     static_leaves = (ms - 1.0) / gap if gap > 1e-12 else float("nan")
     row = dict(nash=ne, wedge_fixed=wf, mef_static=ms, agnostic=ag,
                kappa=kappa, gap=gap, strategic_share=strat,
@@ -281,7 +253,7 @@ def main():
               f"{fmt(t['static25'])}")
 
     # ---- B. sensitivity of the thresholds ------------------------------
-    print("\n\n=== B. is the threshold fragile? one axis at a time, CAISO ===")
+    print("\n\n=== B. sensitivity of the thresholds, CAISO ===")
     coarse = np.geomspace(0.002, 0.20, 11)
     coarse_seeds = range(3)
     axes = [
@@ -306,11 +278,8 @@ def main():
         t = r["thresholds"]
         print(f"   {lab:>32s} {fmt(t['strat']):>26s} {fmt(t['static05']):>26s}")
 
-    # ---- C. uncertainty propagated from the identification audit -------
-    print("\n\n=== C. the same thresholds under E8's alternative estimators ===")
-    print("Each row re-estimates the hourly AEF, MEF and beta under a different")
-    print("defensible specification and recomputes the threshold on it, so the")
-    print("range below is identification uncertainty rather than seed noise.")
+    # ---- C. six specifications of the factors (E8) ----------------------
+    print("\n\n=== C. the same thresholds under E8's other specifications ===")
     specs = [("consumption", "netload", "ols", "full"),
              ("production", "netload", "ols", "full"),
              ("consumption_gas", "netload", "ols", "full"),
@@ -345,8 +314,8 @@ def main():
                   f"{fmt(t['strat']):>24s} {fmt(t['static05']):>24s}")
         print()
 
-    # ---- D. headline intervals -----------------------------------------
-    print("=== D. the threshold, over BOTH sources of uncertainty ===")
+    # ---- D. percentiles over A and C -----------------------------------
+    print("=== D. thresholds over seeds and specifications ===")
     head = {}
     for ba in BAS:
         vals_s, vals_t = [], []
@@ -387,12 +356,11 @@ def main():
     out["today_multiple"] = {
         ba: (None if head[ba]["static"]["median"] is None
              else head[ba]["static"]["median"] / TODAY) for ba in BAS}
-    print(f"\n  today's measured flexible share is {100*TODAY:.2f}% of regional "
-          f"demand; the deployment threshold sits at")
+    print(f"\n  static threshold over the {100*TODAY:.2f}% reference share")
     for ba in BAS:
         mm = out["today_multiple"][ba]
         if mm:
-            print(f"    {NICE[ba]:>6s}  {mm:.1f}x today")
+            print(f"    {NICE[ba]:>6s}  {mm:.1f}x")
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     json.dump(out, open(OUT, "w"), indent=2, default=float)

@@ -1,11 +1,8 @@
 """E8 -- how well is the marginal emission factor actually identified?
 
 E1 reports one specification: consumption boundary, net-load regressor, day-over-day
-first differences inside an hour-of-day bin, slope through the origin.  That is a
-defensible choice, and E1 shows two of the three alternatives it was chosen over.
-It is not, on its own, an identification argument.  This script supplies one, by
-asking whether the numbers the paper depends on survive the choices a sceptical
-reviewer would make differently.
+first differences inside an hour-of-day bin, slope through the origin.  This
+script asks whether the numbers that matter survive other defensible choices.
 
 What is varied
 --------------
@@ -64,8 +61,8 @@ FALSIFICATION  two placebos that a spurious regression would fail:
                         as the contemporaneous one would indicate a common
                         trend rather than a response
 
-Output: results/E8.json, and a printed identification verdict per region on the
-four-level scale the paper uses (strong / moderate / weak / not identified).
+Output: results/E8.json, and a printed identification verdict per region on a
+four-level scale (strong / moderate / weak / not identified).
 """
 import collections
 import json
@@ -104,7 +101,7 @@ HAC_LAGS = 5                     # days; the differences are daily inside a bin
 
 
 # ---------------------------------------------------------------------------
-# series construction, generalised over the accounting boundary
+# series construction, generalized over the accounting boundary
 # ---------------------------------------------------------------------------
 
 def series(store, ba, ef_gas=EF_GAS_DEFAULT, boundary="consumption"):
@@ -112,8 +109,7 @@ def series(store, ba, ef_gas=EF_GAS_DEFAULT, boundary="consumption"):
 
     `boundary` extends E1's two with two further defensible attributions of
     imported energy.  All four use the SAME boundary for the average factor and
-    for the marginal regression, which is the property that matters: E1's audit
-    found that mixing them was one of the three errors that moved the headline.
+    for the marginal regression.
     """
     F = factors(ef_gas)
     fuels = store["fuels"]
@@ -162,8 +158,7 @@ def _hac_se(X, resid, XtX_inv, lags=HAC_LAGS):
     """Newey-West standard errors.  The observations inside an hour-of-day bin
     are consecutive days, so their residuals are serially correlated: a
     heatwave lasts a week and moves both the load and the units that serve it.
-    An i.i.d. interval on this data is optimistic, and reporting one would be
-    the same class of error as the pairing bug E1 fixed."""
+    An i.i.d. interval on this data would be too narrow."""
     n, k = X.shape
     u = X * resid[:, None]
     S = u.T @ u
@@ -473,7 +468,7 @@ def estimate(store, ba, boundary, regressor, estimator, window,
 
 
 # ---------------------------------------------------------------------------
-# aggregation to the quantities the paper reports
+# aggregation to the reported quantities
 # ---------------------------------------------------------------------------
 
 def target_hours(aef_obs, hr, eta_finite):
@@ -506,7 +501,7 @@ def summarise(res, ef_gas=EF_GAS_DEFAULT):
     # eta = 1 - AEF/MEF is monotone increasing in MEF, so a HAC interval on MEF
     # maps to one on eta by substituting the endpoints.  AEF is a mean over
     # ~180 hours and its sampling error is an order of magnitude smaller, so it
-    # is held fixed; the paper says so.
+    # is held fixed.
     m, s = mef[hstar], se[hstar]
     lo_m, hi_m = m - 1.96 * s, m + 1.96 * s
     def _eta(mm):
@@ -555,9 +550,9 @@ def block_bootstrap_mef(store, ba, boundary, regressor, hour, nboot=400,
     """Moving-block bootstrap of the slope in one hour-of-day bin.
 
     Blocks are seven consecutive days, so a week-long weather episode is
-    resampled whole rather than shredded.  This is the interval the paper
-    quotes; the i.i.d. bootstrap E1 used is narrower and, on autocorrelated
-    residuals, wrong in the optimistic direction.
+    resampled whole rather than shredded.  This is the interval that is
+    reported; the i.i.d. bootstrap in E1 is narrower and, on autocorrelated
+    residuals, too optimistic.
     """
     dat = series(store, ba, EF_GAS_DEFAULT, boundary)
     hr, dem, E, vre, wind, solar, ni, idx = dat
@@ -604,7 +599,7 @@ def verdict(spread_rel, ci_rel, r2_med, sign_ok, placebo_ratio, lead_ratio,
       cost; and
 
       the RATIO eta = 1 - AEF/MEF formed inside one hour-of-day bin, which is
-      the only quantity Theorem 1 uses.
+      the only quantity the price-of-anarchy bound uses.
 
     The ratio is the better determined of the two, and not by accident: a
     specification that raises the estimated marginal factor usually raises the
@@ -644,7 +639,7 @@ def main():
     print(f"  {store['n_hours']} hours, {len(store['ba'])} balancing authorities")
 
     out = {"provenance": "REPLAY -- EIA-930 BALANCE Adjusted, Jul-Dec 2024, "
-                         "public.  Identification audit of the marginal "
+                         "public.  Specification grid for the marginal "
                          "emission factor estimator used in E1.",
            "hac_lags": HAC_LAGS, "min_obs": MIN_OBS,
            "boundaries": BOUNDARIES, "regressors": REGRESSORS,
@@ -660,9 +655,9 @@ def main():
     print("-" * 116)
     grid = collections.defaultdict(list)
     for ba in BAS:
-        # vary one axis at a time from the primary, which is what a reviewer
-        # asks for: a full cross product would be 540 cells of which most
-        # differ from the primary in three ways at once and say nothing.
+        # vary one axis at a time from the primary: a full cross product would
+        # be 540 cells, most of which differ from the primary in three ways at
+        # once and say nothing about any one of them.
         cells = [("consumption", "netload", "ols", "full")]
         cells += [(b, "netload", "ols", "full") for b in BOUNDARIES[1:]]
         cells += [("consumption", r, "ols", "full") for r in REGRESSORS[1:]]

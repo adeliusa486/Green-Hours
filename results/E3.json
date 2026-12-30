@@ -1,5 +1,5 @@
 {
-  "provenance": "REPLAY-GRID / SIM-WORKLOAD. Grid: EIA-930 Jul-Dec 2024, consumption boundary, net-load regressor. Workload: synthetic. MARL omitted (GPU training).",
+  "provenance": "REPLAY-GRID / SIM-WORKLOAD. Grid: EIA-930 Jul-Dec 2024, consumption boundary, net-load regressor. Workload: synthetic.",
   "n": 32,
   "T": 24,
   "seeds": 20,

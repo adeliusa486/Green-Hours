@@ -1,8 +1,7 @@
 {
   "eid": "V2",
-  "title": "Signal precision by regime, local behaviour at small sigma",
+  "title": "Expected cost against the noise in the signal, two slots",
   "provenance": "SYNTHETIC",
-  "git": "no-git",
   "config": {
     "D": 100.0,
     "beta": 1.0,
@@ -69,8 +68,7 @@
     "InteriorC2": 0.05553353120101231,
     "InteriorC2Pred": 0.05536332179930796,
     "InteriorC2RelErr": 0.003074407318284784,
-    "CornerC1": -69.68219080460604,
-    "Falsified": "yes"
+    "CornerC1": -69.68219080460604
   },
   "rows": [
     {
@@ -330,5 +328,5 @@
       "delta_cost": 37.0523342985598
     }
   ],
-  "runtime_s": 142.2
+  "runtime_s": 204.2
 }

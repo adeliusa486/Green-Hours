@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fetch the Azure 2019 VM trace (CC BY 4.0) used by E11.
-# 437 MB; not committed.  See data/README.md for the schema and the checksum.
+# 437 MB.  data/README.md has the checksum.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p data/azure2019

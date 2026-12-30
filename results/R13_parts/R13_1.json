@@ -1,5 +1,5 @@
 {
- "provenance": "REPLAY-GRID (EIA-930, CAISO curtailment) / SIM-WORKLOAD; search, not a proof of the maximum",
+ "provenance": "REPLAY-GRID (EIA-930, CAISO curtailment) / SIM-WORKLOAD; search, a lower bound on the maximum",
  "seeds": 6,
  "restarts": 40,
  "results": {

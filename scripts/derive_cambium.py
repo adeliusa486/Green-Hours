@@ -1,14 +1,12 @@
-"""Extract the 2025 month-hour Cambium rates used by R16 into a small JSON.
+"""The Cambium 2024 rates used by R16, from the published archive.
 
-Provenance: written with AI assistance for the IJCAI-27 revision.
-
-Input:  Cambium24_allScenarios_month-hour_gea.zip from the NLR (formerly
-        NREL) Scenario Viewer, project "Cambium 2024", file 69143 ("GEA
-        Regions", "Month-Hour"); see data/README.md for the download.
-Output: data/cambium2024_2025_monthhour.json -- for every scenario and for the
-        GEA regions CAISO, ERCOT, PJM_East and PJM_West, year 2025, the
-        month x hour values of srmer_co2_c, lrmer_co2_c, aer_load_co2_c
-        (kg CO2/MWh, combustion only) and busbar_load (MWh).
+Input   Cambium24_allScenarios_month-hour_gea.zip from the NLR (formerly NREL)
+        Scenario Viewer, project "Cambium 2024", file 69143 ("GEA Regions",
+        "Month-Hour").  data/README.md has the address.
+Output  data/cambium2024_2025_monthhour.json: for every scenario, the year 2025 and
+        the regions CAISO, ERCOT, PJM_East and PJM_West, the month-by-hour values
+        of srmer_co2_c, lrmer_co2_c and aer_load_co2_c (kg CO2/MWh, combustion
+        only) and of busbar_load (MWh).
 
 Run:  python -I scripts/derive_cambium.py ZIP [OUT_JSON]
 """

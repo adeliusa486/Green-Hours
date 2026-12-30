@@ -1,23 +1,24 @@
-"""E4 + E7 -- operational metrics and the SHADE ablation, on calibrated grids.
+"""E4 and E7: operational metrics, and SHADE with one part removed.
 
-These were the last two placeholder tables in the supplementary material.  Both
-run on the same real-grid / synthetic-workload instances as E3, so the numbers
-are comparable to the main table row for row.
+Same real-grid, synthetic-workload instances as E3, so the numbers compare with
+the main comparison row for row.
 
-E4, operational metrics per method:
-    peak-to-mean of aggregate flexible load
-    price uplift proxy in the targeted hours (beta * y, the congestion term the
-      grid clears against, in gCO2/kWh-equivalent per MWh)
-    deadline violations (should be zero: every method returns a feasible point,
-      and we assert it)
+E4, per method:
+    peak-to-mean ratio of the aggregate flexible load
+    congestion proxy in the targeted hours (beta * y, in gCO2/kWh)
+    deadline violations (zero: every method returns a feasible point, and the
+      script checks it)
     bytes exchanged per operator per day
 
-E7, ablation: each design choice in SHADE removed in turn.
-    no adder                 operators see the broadcast aggregate, no externality
-    no own-load subtraction  pi built from yhat instead of yhat - x_i (over-corrects)
-    no own-congestion term   local step becomes linear (under-corrects, oscillates)
-    no damping               gamma = 1
-    hourly adder             adder coarsened to 3-hour blocks
+E7, SHADE without
+    the adder                 operators see the broadcast total, no externality
+    the own-load subtraction  the adder uses yhat instead of yhat - x_i and
+                              over-corrects
+    the own-congestion term   the local step becomes linear and under-corrects
+    damping                   gamma = 1
+    hourly resolution         the adder is coarsened to 3-hour blocks
+
+Run:  python experiments/E4_E7_ablation.py   writes results/E4_E7.json
 """
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))

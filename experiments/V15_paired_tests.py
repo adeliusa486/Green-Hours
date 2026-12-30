@@ -1,25 +1,18 @@
-"""V15 -- paired significance tests for Table 1, from E3's stored per-seed data.
+"""V15: paired tests for the main comparison.
 
-Table 1 reports a mean, a standard deviation and a paired bootstrap interval,
-and a reviewer can reasonably object that the comparison the paper's framing
-leans on hardest -- carbon-agnostic at 1.0401 against the equilibrium at 1.0419
--- is a difference of 0.0018 against standard deviations as large as 0.0046.
-Overlapping error bars are not a test, and the seeds are paired: every method
-sees the same twenty generated workloads on the same three grids, so the
-comparison should use that pairing rather than throw it away.
+Every method of the main comparison sees the same twenty workloads on the same
+three grids, so methods can be compared pair by pair.  The script runs E3's
+methods on E3's seeds, keeps the ratio of every run, and reports for each method
+against the equilibrium
 
-This script re-runs E3's methods on E3's seeds, keeps the per-seed ratios
-instead of only their summary, and reports for each method against the
-equilibrium:
+  * the mean paired difference and its 95% interval over seeds and regions
+  * a two-sided Wilcoxon signed-rank test on the 60 pairs
+  * Cohen's d_z for paired samples, the size of the difference in units of its
+    standard deviation
 
-  * the mean paired difference and its 95% interval, over seeds x regions;
-  * a Wilcoxon signed-rank statistic, which assumes neither normality nor equal
-    variance and is the appropriate test for 60 paired observations;
-  * Cohen's d_z for paired samples, because a p-value on 60 pairs says only that
-    a difference exists and the paper needs to say whether it matters.
+and the same for the 20 pairs of each region.  All per-run ratios are stored.
 
-Writes results/V15.json.  No new modelling: same instances, same solver, same
-seeds as E3.
+Run:  python experiments/V15_paired_tests.py      -> results/V15.json
 """
 import json
 import os
@@ -36,11 +29,11 @@ from E1_calibrate import BAS, load, hourly_profile
 from E3_main import (METHODS, NICE, SEEDS, build, conform, _ne)
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "results", "V15.json")
-REF = "Independent greedy"          # the equilibrium: Table 1's baseline
+REF = "Independent greedy"          # the equilibrium
 
 
 def paired(diff):
-    """Summarise a vector of paired differences (method - equilibrium)."""
+    """Summarize a vector of paired differences (method - equilibrium)."""
     d = np.asarray(diff, float)
     n = len(d)
     mean = float(d.mean())
@@ -98,11 +91,8 @@ if __name__ == "__main__":
                                   "equilibrium, pooled and per region"},
            "tests": {}, "by_region": {}, "per_seed": {}}
 
-    # Pooling seeds across regions treats the region as a nuisance dimension,
-    # which sits badly with this paper's own argument that the three regions
-    # differ qualitatively -- CAISO's average factor inverts, PJM's marginal
-    # factor swings.  So report each region on its own as well.  The ratios are
-    # stored region-major, SEEDS at a time.
+    # The regions differ in kind, so each is also tested on its own.  The
+    # ratios are stored region by region, SEEDS at a time.
     for k, b in enumerate(BAS):
         sl = slice(k * SEEDS, (k + 1) * SEEDS)
         rb = np.asarray(per[REF], float)[sl]
@@ -115,7 +105,6 @@ if __name__ == "__main__":
             if ok.sum() < 5:
                 continue
             out["by_region"][b][name] = paired(v[ok] - rb[ok])
-    # keep the raw ratios so a later question needs no rerun
     out["per_seed"] = {n: [None if not np.isfinite(x) else float(x)
                            for x in per[n]] for n, _ in METHODS}
     print(f"\npaired against '{REF}' ({len(ref)} pairs = "
@@ -131,7 +120,7 @@ if __name__ == "__main__":
         verdict = ("worse than equilibrium" if r["mean_diff"] > 0
                    else "better than equilibrium")
         if not r["significant_at_05"]:
-            verdict = "NOT DISTINGUISHABLE from the equilibrium"
+            verdict = "no significant difference"
         print(f"{name:28s} {r['mean_diff']:+11.5f} {r['p_value']:10.2e} "
               f"{r['cohens_dz']:8.2f}  {verdict}")
 

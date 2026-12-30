@@ -1,55 +1,31 @@
-"""E11 -- the main comparison on a trace-derived workload instead of a generated one.
+"""E11: the main comparison on workloads derived from the Azure trace.
 
-Everything on the workload side of Table 1 was generated: operator sizes
-log-normal with sigma = 0.6, deadline slack uniform on two to twenty-four hours,
-a Gaussian arrival bump, an envelope of a flat 35% of daily energy.  This script
-replaces the parts of that a real production trace can replace, keeps the parts
-it cannot, and reports whether the conclusions move.
+The main comparison (E3) generates its workload: log-normal operator sizes,
+deadlines between two and twenty-four hours, a Gaussian arrival bump, and a power
+envelope of 35% of the daily energy.  Here the trace replaces what it can.
 
-Source
-------
-Azure Public Dataset V2 (the 2019 VM trace), CC BY 4.0, reduced by
-`derive_azure_workload.py` to `data/azure2019/derived_workload.json`.
+From the trace (data/azure2019/derived_workload.json, derive_azure_workload.py)
+  sizes       the n largest subscriptions become the n operators
+  arrivals    each operator's own daily profile of flexible-work starts,
+              weighted by core-hours
+  envelope    each operator's peak number of concurrent delay-insensitive cores
+              per hour of day, scaled to its energy
 
-Taken from the trace
---------------------
-  operator count and sizes   the 5,248 subscriptions with delay-insensitive
-                             load, and their shares of delay-insensitive
-                             core-hours.  The top n by size become the n
-                             operators; their relative sizes are the trace's,
-                             not a log-normal's.  The largest holds 4.5% of
-                             flexible core-hours, which is the market-share
-                             parameter rho-bar of Theorem 4.
-  arrival shape              each operator's own diurnal profile of flexible
-                             work starts, weighted by core-hours.
-  power envelope             each operator's per-hour peak concurrent
-                             delay-insensitive core count over the thirty days,
-                             normalised, in place of the flat 35% cap.
+Assumed and swept
+  deadlines   the trace has none.  Work that arrives by hour h is due by h + H,
+              with H in {2, 4, 8, 12, 24} hours
+  rotation    the trace has no clock time, so all 24 alignments of the arrival
+              profile with the grid's day are run
+  level       the total is scaled to the flexible share of regional demand
 
-Still assumed, and swept
-------------------------
-  deferral horizon           no public trace records deadlines.  The staircase
-                             is built from a horizon H: work arriving by hour h
-                             must be complete by h + H.  H is swept over
-                             {2, 4, 8, 12, 24} hours.
-  diurnal phase              trace timestamps carry no timezone, so the arrival
-                             curve is known only up to a rotation.  All 24
-                             alignments against the grid clock are run and the
-                             range reported.  This doubles as a question worth
-                             asking anyway: how much of the result depends on
-                             whether a datacenter's busy hours coincide with the
-                             green hour?
-  energy level               core-hours are a proxy; the aggregate is scaled to
-                             the flexible share of regional demand exactly as in
-                             the synthetic setting.
+Sections of the output (results/E11.json)
+  A_main       every method of the main comparison, over 24 alignments and three
+               selections of operators
+  B_phase      the alignments one by one (CAISO)
+  C_horizon    the deadline sweep (CAISO)
+  D_threshold  E9's two thresholds on this workload
 
-Reported
---------
-A  Table 1's methods on the trace-derived workload, against the synthetic one.
-B  the phase sweep: the equilibrium gap and the mechanism's benefit at each of
-   the 24 possible alignments.
-C  the deferral-horizon sweep.
-D  the flexible-share thresholds of E9, recomputed on the trace workload.
+Run:  python experiments/E11_trace_workload.py
 """
 import json
 import os
@@ -70,6 +46,11 @@ from E9_threshold import crossing, THETA_STRAT, THETA_STATIC
 
 DERIVED = os.path.join(HERE, "..", "data", "azure2019", "derived_workload.json")
 OUT = os.path.join(HERE, "..", "results", "E11.json")
+E3_OUT = os.path.join(HERE, "..", "results", "E3.json")
+E3_NAMES = {"nash": "Independent greedy", "agnostic": "Carbon-agnostic",
+            "naive": "Naive forecast-taking", "threshold": "Threshold deferral",
+            "jitter": "Randomized jitter", "mef_static": "Static MEF signalling",
+            "shade": "SHADE (ours)"}
 NICE = {"CISO": "CAISO", "ERCO": "ERCOT", "PJM": "PJM"}
 
 T = 24
@@ -81,13 +62,12 @@ H_DEFAULT = 12
 
 def build_trace(aef, mef, beta, daily_MWh, ops, share=SHARE, n=N,
                 horizon=H_DEFAULT, phase=0, jitter_seed=None):
-    """An Instance whose operator sizes, arrival shape and envelope come from
-    the trace, and whose deadlines come from `horizon`.
+    """An Instance with sizes, arrivals and envelopes from the trace and
+    deadlines from `horizon`.
 
-    `phase` rotates every operator's arrival profile by the same number of hours
-    against the grid clock, which is the unknown the trace cannot pin down.
-    `jitter_seed`, when given, resamples which n of the top operators are used,
-    so the result is not a property of one particular slice.
+    `phase` rotates every operator's arrival profile by the same number of
+    hours.  With `jitter_seed` the n operators are drawn at random from the top
+    128, without it they are the n largest.
     """
     sel = ops[:n]
     if jitter_seed is not None:
@@ -100,9 +80,8 @@ def build_trace(aef, mef, beta, daily_MWh, ops, share=SHARE, n=N,
     for i, o in enumerate(sel):
         a_i = np.roll(np.asarray(o["arrival_hod"], float), phase)
         a_i = a_i / max(a_i.sum(), 1e-12)
-        # envelope: the operator's own demonstrated per-hour peak concurrency,
-        # scaled so its daily energy fits.  Floored so a slot the trace never
-        # used is not made infeasible by an exactly-zero cap.
+        # envelope: the operator's peak concurrency per hour, scaled so that
+        # its daily energy fits, with a floor for hours the trace never used
         pk = np.roll(np.asarray(o["peak_cores_hod"], float), phase)
         pk = np.maximum(pk, 0.05 * pk.max() if pk.max() > 0 else 1.0)
         u = E[i] * pk / pk.sum() * (T / max(horizon, 1)) * 1.6
@@ -172,11 +151,7 @@ def main():
           f"top32 {sd['log_size_sd_top32']:.2f}  "
           f"(generator assumes {sd['generator_sigma_for_comparison']})")
     print(f"  {100*d['censoring']['frac_flexible_spanning_whole_window']:.1f}% "
-          f"of flexible VMs span the whole 30-day window, so this is "
-          f"long-running")
-    print("  capacity rather than short batch work; deferral here means "
-          "modulating")
-    print("  the power of running capacity, which is what the model represents.")
+          f"of flexible VMs span the whole 30-day window")
 
     print("\nloading EIA-930 ...")
     store = load()
@@ -197,19 +172,13 @@ def main():
            "n": N, "share": SHARE, "horizon_default": H_DEFAULT,
            "A_main": {}, "B_phase": {}, "C_horizon": {}, "D_threshold": {}}
 
-    # ---- A. the main comparison, trace against synthetic ---------------
-    print("\n=== A. Table 1's methods on the trace-derived workload ===")
-    print("Mean over 24 diurnal alignments x 3 operator slices; the synthetic")
-    print("column is E3's number on the same grid.\n")
-    syn_ref = {"CISO": dict(nash=1.0138, agnostic=1.0313, naive=1.0142,
-                            threshold=1.0460, jitter=1.0145,
-                            mef_static=1.0001, shade=1.0000),
-               "ERCO": dict(nash=1.0423, agnostic=1.0329, naive=1.0425,
-                            threshold=1.0312, jitter=1.0394,
-                            mef_static=1.0000, shade=1.0000),
-               "PJM": dict(nash=1.0696, agnostic=1.0560, naive=1.0923,
-                           threshold=1.1054, jitter=1.0665,
-                           mef_static=1.0000, shade=1.0000)}
+    # ---- A. the main comparison -----------------------------------------
+    print("\n=== A. the main comparison on the trace-derived workload ===")
+    print("Mean over 24 alignments x 3 operator selections.  The synthetic")
+    print("column is E3's mean on the same grid.\n")
+    e3 = json.load(open(E3_OUT))
+    syn_ref = {ba: {k: e3["table"][name]["per"][e3["regions"].index(ba)]
+                    for k, name in E3_NAMES.items()} for ba in BAS}
     keys = ["agnostic", "naive", "nash", "threshold", "jitter", "mef_static",
             "shade"]
     for ba in BAS:
@@ -239,10 +208,8 @@ def main():
               f"{100*m['static_leaves']:8.1f}%")
         print()
 
-    # ---- B. the phase sweep --------------------------------------------
-    print("=== B. how much depends on the unknown diurnal alignment? ===")
-    print("The trace fixes the SHAPE of flexible-work arrival but not its phase")
-    print("against the grid clock.  All 24 rotations, CAISO.\n")
+    # ---- B. the alignments ---------------------------------------------
+    print("=== B. all 24 alignments of the arrival profile, CAISO ===\n")
     print(f"    {'phase (h)':>10s} {'Nash':>9s} {'agnostic':>9s} "
           f"{'staticMEF':>10s} {'kappa':>8s} {'strategic':>10s}")
     ph_rows = []
@@ -268,7 +235,7 @@ def main():
         n_alignments_carbon_aware_wins=int(beats))
 
     # ---- C. the deferral horizon ---------------------------------------
-    print("\n=== C. the deferral horizon, the one thing the trace cannot fix ===")
+    print("\n=== C. the deferral horizon, CAISO ===")
     print(f"    {'horizon (h)':>12s} {'Nash':>9s} {'staticMEF':>10s} "
           f"{'SHADE':>9s} {'kappa':>8s} {'strategic':>10s}")
     for H in HORIZONS:

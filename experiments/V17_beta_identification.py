@@ -1,32 +1,16 @@
-"""V17 -- how well is BETA identified?  The half of the audit E8 never reported.
+"""V17: how much the slope and kappa vary across specifications.
 
-Section 6 audits the identification of eta, the ratio Theorem 1 uses, and finds
-it better identified than the marginal factor's level: eta moves 13-24% across
-specifications while the level spans 43%.  That is true and it is the wrong
-reassurance, because eta is not what the paper's negative result rests on.
+Reads the estimates stored in results/E8.json and summarizes eta, beta and kappa over
+two groups of cells per region:
 
-The negative result -- that the congestion channel is small, that a
-level-correct static factor suffices, that SHADE is redundant at today's share
--- is a statement about BETA, the rate at which the marginal factor rises with
-load, and about kappa, the congestion term's size relative to the accounting
-wedge.  Neither is reported anywhere in the manuscript as a function of
-specification.  This script reads E8's cells and reports them.
+  spec    the twelve combinations of boundary, regressor and estimator on the full
+          window.  Same sample, different modeling choice
+  window  the eight subsamples at the preferred specification
 
-It re-estimates nothing.  Every number is already in results/E8.json; what is
-new is reading the beta and kappa columns instead of only the eta column.
+rel_range is the largest minus the smallest value, divided by the median.  Nothing is
+estimated again.
 
-Two groupings, because they answer different questions:
-
-  SPEC   -- the 12 (boundary x regressor x estimator) cells at the full window.
-            This is the apples-to-apples set: same sample, different modelling
-            choice.  It is the uncertainty that should propagate into the
-            threshold.
-  WINDOW -- the 8 sampling windows at the preferred specification.  This is
-            sample variation, not specification variation, and it is reported
-            separately because a season or a renewable tercile is a different
-            population, not a different estimate of the same one.
-
-Writes results/V17.json.
+Run:  python experiments/V17_beta_identification.py      -> results/V17.json
 """
 import json
 import os
@@ -44,7 +28,7 @@ PREFERRED = "consumption|netload|ols|full"
 
 
 def spread(vals):
-    """Summarise a set of estimates of one quantity across specifications."""
+    """Summary of several estimates of one quantity."""
     v = np.asarray([x for x in vals if x is not None and np.isfinite(x)], float)
     if v.size == 0:
         return None
@@ -52,8 +36,6 @@ def spread(vals):
     lo, hi = float(v.min()), float(v.max())
     return {
         "n": int(v.size), "min": lo, "max": hi, "median": med,
-        # relative range about the median: the scale-free measure Section 6
-        # already uses for eta and the MEF level, so the three are comparable
         "rel_range": float((hi - lo) / abs(med)) if med != 0 else None,
         # ratio of largest to smallest, defined only when the sign is constant
         "ratio": float(hi / lo) if lo > 0 else None,
@@ -66,10 +48,7 @@ if __name__ == "__main__":
         e8 = json.load(f)
     cells = e8["cells"]
 
-    out = {"provenance": "Derived from results/E8.json; no re-estimation.  "
-                         "Specification sensitivity of beta and kappa, the "
-                         "quantities the negative result depends on, reported "
-                         "beside eta, the quantity Section 6 already audits.",
+    out = {"provenance": "Derived from results/E8.json; no re-estimation.",
            "preferred": PREFERRED, "regions": BAS, "by_region": {}}
 
     print(f"{'region':<7s} {'group':<8s} {'quantity':<7s} {'n':>3s} "
@@ -101,7 +80,7 @@ if __name__ == "__main__":
         out["by_region"][ba] = row
         print("-" * 80)
 
-    # The headline comparison: beta and kappa against eta, on the SPEC group.
+    # eta, beta and kappa side by side over the twelve specifications
     head = {}
     for ba in BAS:
         s = out["by_region"][ba]["spec"]

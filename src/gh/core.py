@@ -1,31 +1,30 @@
-"""
-Core model for the carbon-aware deferral game.
+"""Core model of the carbon-aware deferral game.
 
-Parameterisation: the model is stated in terms of three
-*measured* primitives per slot rather than a fitted no-intercept quadratic.
+Three quantities per slot describe the grid:
 
     a_t   published average emission factor at the forecast operating point,
-          i.e. AEF_t(D_t).                                    [gCO2/kWh]
-    m_t   true marginal emission factor at that point,
-          i.e. MEF_t(D_t).                                    [gCO2/kWh]
-    b_t   response curvature: d(MEF)/d(load), the rate at which the marginal
-          factor rises with additional flexible load.         [gCO2/kWh/MWh]
+          AEF_t(D_t).                                           [gCO2/kWh]
+    m_t   marginal emission factor at that point, MEF_t(D_t).   [gCO2/kWh]
+    b_t   the slope beta_t.  Flexible load y adds m_t y + b_t y^2 to
+          emissions, so the marginal factor rises by 2 b_t y.
+                                                            [gCO2/kWh/MWh]
 
-The old parameterisation E_t(L) = alpha*L + beta*L^2 is the special case
-m_t - a_t = beta_t * D_t, and it forces alpha_t >= 0, hence m_t/a_t <= 2 and
-eta_t <= 0.5.  The (a, m, b) form has no such cap.  See tests/test_b1_cap.py.
+A quadratic without an intercept, E_t(L) = alpha L + beta L^2, would tie the
+wedge m_t - a_t to beta_t D_t and cap the unpriced share at one half.  The
+(a, m, b) form has no such cap.
 
 Costs
 -----
     y_t = sum_i x_it                       aggregate flexible load in slot t
-    J_i(x) = sum_t x_it (a_t + b_t y_t) + lam_i sum_t psi_it x_it     (agent)
+    J_i(x) = sum_t x_it (a_t + b_t y_t) + lam_i sum_t psi_it x_it  (operator)
     C(x)   = sum_t [ m_t y_t + b_t y_t^2 ] + sum_i lam_i sum_t psi_it x_it
     Phi(x) = sum_t [ a_t y_t + (b_t/2)(y_t^2 + sum_i x_it^2) ]
              + sum_i lam_i sum_t psi_it x_it                      (potential)
 
-Every equilibrium concept in this file reduces to repeated solution of one
-primitive: a separable convex quadratic over the feasible polytope X_i.  The
-three concepts differ only in the linear coefficient handed to that primitive.
+Everything in this file reduces to repeated solution of one problem: a
+separable convex quadratic over the feasible polytope X_i.  Equilibrium,
+planner and the wedge-free regime differ only in the linear coefficient handed
+to that problem.
 """
 
 from __future__ import annotations
@@ -92,13 +91,8 @@ def _waterfill_level(q, c, E, u):
     the capacity of the slots already full (E = u_t for one slot, E = k u for
     a flat envelope) the search can land on such a segment.  S is constant
     there, so the equation is solved on the last segment AT OR BEFORE it with
-    positive slope.  An earlier version took the last positive-slope segment
-    of the whole event stream, which is a wrong segment; the residual patch
-    then spread the energy almost evenly over the horizon, and in one E10
-    instance a best response came out 55% above the block optimum.  E10's
-    'capacity loose' and 'capacity tight' cases exposed it (an envelope of 1
-    or 0.05 times E makes such ties certain); tests/test_solver.py now samples
-    that family.  If the linear solve still leaves a residual above rounding
+    positive slope (tests/test_solver.py samples such ties).  If the linear
+    solve still leaves a residual above rounding
     (tiny curvature makes the intercepts huge), nu is found by bisection on S,
     which is monotone and cannot pick a wrong segment.  The last rounding
     residual goes to the slots with the lowest (or highest) marginal cost.
@@ -202,13 +196,6 @@ def solve_sep_qp(q, c, X: Feasible, _tol=1e-11):
     Every prefix j < k* has nu_j <= nu_k*, so filling [.., k*] at the single
     level nu_k* meets its inner constraints.  The levels are constant on each
     block and fall only across chosen prefixes, which are tight: KKT holds.
-
-    This replaces a primal active-set routine that forced prefixes to equality
-    and released one only when the release stayed feasible.  That routine can
-    stop short of the optimum whenever a release must be combined with
-    another change (a block between two forced prefixes with every slot at a
-    bound is one such case), and its water-filling call had the flat-segment
-    error described in _waterfill_level, which is the one seen in practice.
     """
     q = np.asarray(q, float)
     c = np.asarray(c, float)
@@ -269,9 +256,7 @@ def solve_sep_lp(q, X: Feasible):
     if res.success:
         return res.x
     # HiGHS occasionally ends with model status 'Unknown' on these small
-    # LPs (it did inside an R1b certificate on CAISO).  The greedy below is
-    # exact, so it is the fallback; HiGHS stays first so that results where
-    # the LP has several optimal vertices are unchanged.
+    # LPs.  The greedy below is exact, so it is the fallback.
     x = _lp_greedy(np.asarray(q, float), X)
     if not X.check(x, tol=1e-9):
         raise RuntimeError(f"LP failed: {res.message}; greedy infeasible")
@@ -285,7 +270,7 @@ def _lp_greedy(q, X: Feasible):
     chain of suffix capacities x(k+1 .. T-1) <= E - R_k.  Suffixes and
     singletons form a laminar family, so X is the base polytope of a
     polymatroid, and on a polymatroid base the greedy rule (cheapest slot
-    first, each raised as far as every set containing it allows) minimises a
+    first, each raised as far as every set containing it allows) minimizes a
     linear objective.
     """
     T, u, E = X.T, np.asarray(X.u, float), float(X.E)
@@ -340,7 +325,7 @@ class Instance:
         return 1.0 - self.a / self.m
 
     def poa_bound(self, active=None) -> float:
-        """Theorem 1 bound, 3/(2(1-eta)) with eta = max over active slots."""
+        """The price-of-anarchy bound 3/(2(1-eta)), eta = max over active slots."""
         e = self.eta if active is None else self.eta[active]
         return 1.5 / (1.0 - float(np.max(e)))
 
@@ -348,18 +333,18 @@ class Instance:
         return float(np.sum(self.lam[:, None] * self.psi * x))
 
     def social(self, x) -> float:
-        """C(x), Eq. (8) in the (a, m, b) parameterisation."""
+        """The social cost C(x)."""
         y = x.sum(axis=0)
         return float(np.sum(self.m * y + self.b * y ** 2)) + self.pen(x)
 
     def potential(self, x) -> float:
-        """Phi(x), Eq. (9)."""
+        """The exact potential Phi(x)."""
         y = x.sum(axis=0)
         return float(np.sum(self.a * y + 0.5 * self.b * (y ** 2 + (x ** 2).sum(axis=0)))) \
             + self.pen(x)
 
     def agent_cost(self, x, i) -> float:
-        """J_i(x), Eq. (5)."""
+        """J_i(x), what operator i is charged."""
         y = x.sum(axis=0)
         return float(np.sum(x[i] * (self.a + self.b * y))
                      + self.lam[i] * np.sum(self.psi[i] * x[i]))
@@ -389,7 +374,7 @@ def _br_loop(inst: Instance, lin_coef, x0=None, damp=1.0, iters=4000,
 
     Two stopping rules, and which one is right depends on the objective.
 
-      * On the ITERATE (`tol`), the historical rule.  Correct when the
+      * On the ITERATE (`tol`).  Correct when the
         objective is strictly convex in the full profile.
       * On the OBJECTIVE VALUE (`obj`, `ftol`), used when it is not.
 
@@ -397,8 +382,7 @@ def _br_loop(inst: Instance, lin_coef, x0=None, damp=1.0, iters=4000,
     of magnitude -- CAISO's beta runs from 5e-6 to 8e-3 across the day, because
     the estimated marginal factor barely moves with load in half the hours --
     so the potential is nearly flat in those coordinates and the iterate crawls
-    while the value has already converged to twelve digits.  Waiting on the
-    iterate turned a four-second solve into one that did not finish.  Where a
+    while the value has already converged to twelve digits.  Where a
     caller passes `obj`, convergence is declared when the objective stops
     improving for `patience` consecutive sweeps, and the caller is expected to
     check the residual it actually cares about (for an equilibrium: the largest
@@ -437,7 +421,7 @@ def _br_loop(inst: Instance, lin_coef, x0=None, damp=1.0, iters=4000,
 
 def max_gain(inst: Instance, x, lin_coef, curv=None):
     """Largest improvement any single operator can make, as a fraction of the
-    objective the loop was minimising.  This is the residual that matters for an
+    objective the loop was minimizing.  This is the residual that matters for an
     equilibrium claim, and it is what the tests check."""
     c = inst.b if curv is None else curv
     y = x.sum(axis=0)
@@ -451,7 +435,7 @@ def max_gain(inst: Instance, x, lin_coef, curv=None):
 
 
 def nash(inst: Instance, signal=None, **kw):
-    """Unique pure Nash equilibrium = argmin Phi (Proposition 1).
+    """Unique pure Nash equilibrium = argmin Phi (Proposition 4.1).
 
     `signal` optionally replaces the common a_t with a per-operator perceived
     signal (n, T), which is how the precision experiments inject dispersion.
@@ -484,9 +468,8 @@ def wedge_fixed(inst: Instance, **kw):
     externality, with the accounting wedge (m - a) removed.
 
     Comparing Nash -> wedge_fixed -> planner therefore splits the equilibrium
-    gap into an accounting component and a strategic component, which is the
-    split a reviewer will demand once they notice that eta > 0 holds even at
-    n = 1.
+    gap into an accounting component and a strategic component.  The accounting
+    component is there even at n = 1.
     """
     def lin(i, s):
         return inst.m + inst.b * s + inst.lam[i] * inst.psi[i]
@@ -496,10 +479,9 @@ def wedge_fixed(inst: Instance, **kw):
 
 
 def mef_signal_equilibrium(inst: Instance, **kw):
-    """Baseline B8: agents charged the *responsive* marginal factor
-    m_t + 2 b_t y_t instead of the average factor.  This is the fix the paper
-    itself recommends in its discussion, and it over-corrects: the resulting
-    perceived marginal is m + 2 b y + 2 b x_i."""
+    """Agents charged the *responsive* marginal factor m_t + 2 b_t y_t
+    instead of the average factor.  It over-corrects: the resulting perceived
+    marginal is m + 2 b y + 2 b x_i."""
     def lin(i, s):
         return inst.m + 2.0 * inst.b * s + inst.lam[i] * inst.psi[i]
 
@@ -530,7 +512,7 @@ def nash_two_slot(inst: Instance, signal=None, iters=200, tol=1e-14):
     with dA_i = A_i2 - A_i1 and S = sum_j E_j.  So the equilibrium is the root
     of F(y_1) = sum_i x_i1(y_1) = y_1.  Each clipped term is non-increasing in
     y_1, hence F(y_1) - y_1 is strictly decreasing and the root is unique --
-    which is Proposition 1 specialised to two slots, and lets us bisect instead
+    which is Proposition 4.1 specialised to two slots, and lets us bisect instead
     of iterating best response.
 
     (A damped Jacobi iteration does NOT work here: the aggregate map has gain

@@ -1,23 +1,19 @@
-"""Regression test for the planner denominator.
+"""The planner's cost C*, which every reported ratio is divided by.
 
-Every ratio the paper reports is C(x)/C(x*), so C(x*) has to be the minimum of
-C over the *product* set prod_i X_i.  An earlier version computed it by
-replacing that product set with the single feasible set carrying the summed
-parameters (E = sum E_i, u = sum u_i, R = sum R_i) and solving one QP in the
-aggregate.  That set is a strict relaxation whenever operators differ in their
-E/u ratio or their deadline staircase, so the "planner" cost came out too low
-and every ratio measured against it came out too high.
+C* is the minimum of C over the product of the operators' feasible sets.  A tempting
+shortcut puts one operator with the summed energy, power limits and deadlines in
+their place and solves a single quadratic program for the total load.  That set is
+larger whenever operators differ in E/u or in their deadlines, so the shortcut
+returns a cost that is too low.
 
-This test pins three things:
+  1. The planner's cost agrees with SciPy's SLSQP on the full problem in all
+     operators and slots.
+  2. The shortcut is a lower bound, strictly below C* on most instances with
+     different operators, and exact for identical ones.
+  3. The profile returned by _planner_fast is feasible for every operator and has
+     the cost C*.
 
-  1. the exact planner value agrees with SciPy SLSQP on the full n*T problem;
-  2. the aggregate relaxation is a genuine LOWER bound, and is strictly loose on
-     instances with heterogeneous staircases -- so the bug cannot be
-     reintroduced silently;
-  3. the profile `_planner_fast` returns is feasible for every operator and
-     attains the exact value.
-
-Run:  python test_planner_reduction.py
+Run:  python tests/test_planner_reduction.py      or with pytest
 """
 import os
 import sys
@@ -33,8 +29,7 @@ from gh.baselines import planner_value, planner_aggregate, _planner_fast  # noqa
 
 def random_instance(rng, homogeneous=False):
     """One random instance.  `homogeneous` gives every operator the same E/u
-    ratio and the same staircase, which is the only regime in which the
-    aggregate relaxation is tight."""
+    ratio and the same staircase, the case in which the shortcut is exact."""
     T = int(rng.integers(6, 20))
     n = int(rng.integers(2, 9))
     a = rng.uniform(50.0, 400.0, T)
@@ -58,7 +53,7 @@ def random_instance(rng, homogeneous=False):
 
 
 def slsqp_planner(inst):
-    """C(x*) from SciPy, as an independent second opinion."""
+    """C* from SciPy, on the full problem."""
     from scipy.optimize import minimize, LinearConstraint, Bounds
     n, T = inst.n, inst.T
 
@@ -110,11 +105,11 @@ def main():
         exact = planner_value(inst)
         lb = aggregate_lower_bound(inst)
 
-        # 1. agreement with an independent solver
+        # 1. against SciPy
         ref = slsqp_planner(inst)
         worst_vs_slsqp = max(worst_vs_slsqp, abs(exact - ref) / abs(ref))
 
-        # 2. the relaxation is a lower bound, and is usually strictly loose
+        # 2. the shortcut is a lower bound, usually a strict one
         if exact < lb - 1e-7 * abs(lb):
             n_below_lb += 1
         slack = (exact - lb) / abs(exact)
@@ -128,7 +123,7 @@ def main():
             n_infeasible += 1
         assert abs(inst.social(xp) - exact) <= 1e-6 * abs(exact)
 
-    # the relaxation must be TIGHT when operators are homogeneous
+    # and exact for identical operators
     worst_hom = 0.0
     for _ in range(40):
         inst = random_instance(rng, homogeneous=True)
@@ -140,17 +135,13 @@ def main():
     print(f"  exact planner vs SLSQP, {trials} instances : "
           f"worst relative gap {worst_vs_slsqp:.3e}")
     print(f"  exact planner below the aggregate bound    : {n_below_lb}")
-    print(f"  aggregate relaxation strictly loose        : {n_loose}/{trials} "
-          f"(worst {100 * worst_slack:.2f}% -- this is the bug it replaced)")
-    print(f"  relaxation tight on homogeneous operators  : worst "
+    print(f"  shortcut strictly below C*                 : {n_loose}/{trials} "
+          f"(by up to {100 * worst_slack:.2f}%)")
+    print(f"  shortcut exact for identical operators     : worst "
           f"{worst_hom:.3e}")
     print(f"  infeasible planner profiles                : {n_infeasible}")
 
-    # 1e-5, not 1e-6.  The measured gap is 3.0e-6 and does not move across
-    # SciPy 1.10.1, 1.11.4, 1.12.0, 1.14.1 and 1.15.3, so what the old
-    # threshold was pinning is SLSQP's own convergence on this problem rather
-    # than the accuracy of the exact planner.  The criteria that bear on the
-    # paper's claim are the three below it, and they hold to 1e-12.
+    # SLSQP itself stops up to 3e-6 above C* on these instances, hence 1e-5.
     ok = (worst_vs_slsqp < 1e-5 and n_below_lb == 0 and n_infeasible == 0
           and n_loose > trials // 2 and worst_hom < 1e-9)
     print("  ALL PASS" if ok else "  FAIL")
@@ -158,11 +149,7 @@ def main():
 
 
 def test_all():
-    """Run the reduction check under pytest.
-
-    Without this the module defines no test_* function, so pytest collects
-    nothing here and the planner denominator goes unverified.
-    """
+    """Entry point for pytest."""
     assert main() == 0
 
 

@@ -1,26 +1,20 @@
-"""V11 -- does SHADE still work when the grid response is a cliff?
+"""V11: SHADE when the grid's response has a kink.
 
-V10 showed the piecewise response changes the SIZE and
-COMPOSITION of the equilibrium gap, but said nothing about whether the mechanism
-still closes it.  If SHADE only works against the smooth quadratic it was
-derived from, the mechanism contribution is an artefact of the approximation.
+V10's instances, scored with the piecewise social cost against its planner:
 
-Three configurations, all evaluated against the CLIFF social cost and the CLIFF
-planner:
+  nash           the uncorrected equilibrium (operators charged a_t + b_t y_t)
+  shade_smooth   SHADE with the adder built from the smooth slope b_t, that is,
+                 with a curvature the grid does not have
+  shade_cliff    SHADE with the adder built from the piecewise marginal at the
+                 published total, which needs the headroom
 
-  nash            uncorrected equilibrium (agents charged a_t + b_t*y_t)
-  shade-smooth    SHADE with the adder it uses today: built from the smooth
-                  beta_t.  MISSPECIFIED under a cliff -- the clearinghouse
-                  believes a curvature the grid does not have.
-  shade-cliff     SHADE with an adder built from the true piecewise marginal
-                  evaluated at the published aggregate.  This is what a
-                  clearinghouse that knew the headroom would publish.
+The difference between the last two is the price of the wrong slope.  For each
+variant the best result over a grid of damping steps is kept (GAMMA_NS), because
+the steeper slope above the headroom needs a smaller step.
 
-The gap between shade-smooth and shade-cliff is the price of model
-misspecification, and it is the number a referee should be shown: it says
-whether the mechanism degrades gracefully when the world is not quadratic.
+Synthetic instances (gh.instances, `kappa` is kappa_0 in the supplement).
 
-SYNTHETIC.
+Run:  python experiments/V11_shade_under_cliff.py      -> results/V11.json
 """
 import sys, os, json
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
@@ -40,13 +34,9 @@ def _ne(inst):
 
 
 def shade_run(inst, cl=None, K=60, gamma=None, tol=1e-9):
-    """SHADE with the corrected operator step.  If `cl` is given the adder uses
-    the true piecewise marginal; otherwise it uses the smooth beta_t.
-
-    Operator i minimises  sum_t [ (pi_it + lam*psi) x + b_t x^2 ]  over X_i,
-    with the adder held constant at the previous round's aggregate, exactly as
-    Algorithm 1 specifies.  Only the adder changes between the two variants.
-    """
+    """SHADE with a damped broadcast.  The adder uses the piecewise marginal if
+    `cl` is given and the smooth slope b_t otherwise.  It is held fixed at the
+    last published total, as in Algorithm S1."""
     n, Tt = inst.n, inst.T
     gamma = gamma or 1.8 / n
     x = inst.feasible_start()
@@ -55,17 +45,12 @@ def shade_run(inst, cl=None, K=60, gamma=None, tol=1e-9):
     for _ in range(K):
         for i in range(n):
             y_mi = yhat - x[i]
-            # The local step minimises sum_t (q_t x + b_t x^2), so operator i's
-            # perceived marginal is  q_t + 2*b_t*x_it  with
-            # q = a + b*y_{-i} + pi + lam*psi.  The adder must therefore satisfy
-            #     pi = (social marginal at y) - a - b*y_{-i} - 2*b*x_i
-            #        = (social marginal at y) - a - b*y - b*x_i     (at y = y_{-i}+x_i)
-            # Check: for the smooth response the social marginal is m + 2*b*y,
-            # which gives pi = (m - a) + b*y - b*x_i = (m - a) + b*y_{-i},
-            # exactly Eq. (11).  Dropping the -b*y term (as a first version of
-            # this script did) over-charges by b*y and makes the "corrected"
-            # mechanism perform WORSE than the misspecified one -- which is how
-            # the error was caught.
+            # The local step minimizes sum_t (q_t x + b_t x^2), so operator i
+            # sees the marginal q_t + 2 b_t x_it with q = a + b y_{-i} + pi
+            # + lam psi.  At y = y_{-i} + x_i the adder therefore has to be
+            #     pi = (social marginal at y) - a - b y - b x_i .
+            # For the smooth response the social marginal is m + 2 b y, and
+            # pi = (m - a) + b y_{-i}, the adder of Eq. (10).
             if cl is None:
                 pi = (inst.m - inst.a) + inst.b * y_mi
             else:
@@ -84,11 +69,9 @@ GAMMA_NS = [1.8, 0.9, 0.5, 0.25, 0.1]   # gamma * n
 
 
 def best_over_gamma(inst, cl, use_cliff, Cs):
-    """Best achievable ratio over the damping grid, and the largest gamma*n
-    that was still stable.  The stability bound gamma < 2/n in the paper is
-    derived for the SMOOTH response; past the headroom the effective curvature
-    is `jump` times larger, so the admissible gamma shrinks accordingly and a
-    single constant tuned on the quadratic model is no longer safe."""
+    """Lowest ratio over the damping grid, and the gamma*n that attains it.
+    Above the headroom the slope is `jump` times larger, so a step that is safe
+    for the smooth response can be too large."""
     best, best_g = np.inf, None
     for gn in GAMMA_NS:
         x = shade_run(inst, cl if use_cliff else None, gamma=gn / inst.n)
@@ -126,12 +109,11 @@ for kap in KAPPAS:
 print()
 rs = [r["removed_smooth"] for r in rows]
 rc = [r["removed_cliff"] for r in rows]
-print(f"gap removed, adder built from the smooth beta (misspecified): "
+print(f"gap removed, adder built from the smooth slope               : "
       f"{100*np.nanmin(rs):.1f}%-{100*np.nanmax(rs):.1f}%")
 print(f"gap removed, adder built from the true piecewise marginal   : "
       f"{100*np.nanmin(rc):.1f}%-{100*np.nanmax(rc):.1f}%")
-print("gamma*n columns show the damping each variant needed; the cliff-aware "
-      "adder is unstable at the smooth model's setting.")
+print("g*n: the damping step (times n) at which each variant did best")
 
 out = os.path.join(os.path.dirname(__file__), "..", "results", "V11.json")
 json.dump({"n": N, "T": T, "seeds": SEEDS, "rows": rows,

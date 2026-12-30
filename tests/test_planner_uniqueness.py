@@ -1,19 +1,15 @@
-"""Is the planner minimiser unique in the PROFILE, or only in the AGGREGATE?
+"""The planner's solution is unique in the total load, not in who runs it.
 
-Theorem 5.2 as drafted said C is strictly convex in y, therefore the fixed point
-is unique.  That implication does not hold for the full profile x.  For a fixed
-slot the Hessian of the quadratic social term with respect to (x_1t,...,x_nt) is
+For a fixed slot the Hessian of C in (x_1t, ..., x_nt) is 2 beta_t 1 1^T, which has
+rank one.  C is therefore strictly convex in the total y and only convex in the
+profile x: moving load between operators without changing y keeps the cost.  The
+potential of Proposition 4.1 has the additional term sum_i x_it^2, which makes the
+equilibrium unique as a profile.
 
-    2 * beta_t * 1 1^T ,
+  1. Two different feasible profiles with the same total have the same cost.
+  2. No change of the total lowers the cost.
 
-which is rank one -- positive semidefinite, not positive definite.  Contrast
-Proposition 4.1, whose potential carries an extra sum_i x_it^2 and so has
-Hessian beta_t (I + 1 1^T), which IS positive definite.  That diagonal term is
-exactly what C lacks.
-
-So: with lam = 0, any redistribution of load between operators that preserves
-the aggregate y and stays feasible attains the same social cost.  This test
-constructs one and measures it.
+Run:  python tests/test_planner_uniqueness.py      or with pytest
 """
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
@@ -38,7 +34,7 @@ def test_profile_non_uniqueness():
     y = planner_aggregate(inst)
     Cstar = planner_value(inst)
 
-    # two DIFFERENT feasible profiles with the SAME aggregate
+    # two different feasible profiles with the same total
     xA = np.vstack([y / 2.0, y / 2.0])
     half = y / 2.0
     # pick two slots that both carry load, so a swap stays feasible both ways
@@ -66,11 +62,10 @@ def test_profile_non_uniqueness():
 
     assert profile_gap > 1e-3, "failed to construct a genuinely different profile"
     assert cost_gap < 1e-9, "costs should be identical"
-    print("  => the minimiser is NOT unique in the profile; it is unique in y.")
 
 
 def test_aggregate_is_unique():
-    """The aggregate, by contrast, is pinned: C is strictly convex in y."""
+    """C is strictly convex in y."""
     inst = symmetric_instance()
     y = planner_aggregate(inst)
     C = lambda yy: float(np.sum(inst.m * yy + inst.b * yy ** 2))
@@ -86,7 +81,6 @@ def test_aggregate_is_unique():
         worst = max(worst, base - C(yy))
     print(f"  best improving aggregate perturbation: {worst:.3e}")
     assert worst < 1e-9
-    print("  => the aggregate minimiser is unique.")
 
 
 if __name__ == "__main__":

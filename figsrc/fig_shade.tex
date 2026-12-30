@@ -1,0 +1,116 @@
+% One round of SHADE at full text width (7.0 in), vector TikZ at print size.
+% Build:  python build_figures.py fig_shade   (writes ../figures/fig_shade.pdf)
+% The pictograms are the PNG files in icons/.  The steps are those of Algorithm S1.
+% The y axis starts at the top edge and points up, so all heights are negative.
+\definecolor{cteal}{RGB}{31,119,140}
+\definecolor{cochre}{RGB}{201,120,49}
+\definecolor{cslate}{RGB}{88,101,120}
+\definecolor{cmoss}{RGB}{110,142,96}
+\definecolor{cclay}{RGB}{168,86,74}
+\newcommand{\MEF}{\mathrm{MEF}}
+\newcommand{\AEF}{\mathrm{AEF}}
+\newcommand{\icon}[2]{\includegraphics[height=#2]{icons/#1.png}}
+\newcommand{\head}[2]{{\figbold\textcolor{#1}{\MakeUppercase{#2}}}}
+\begin{tikzpicture}[x=1cm,y=1cm,
+  every node/.style={inner sep=0pt, outer sep=0pt, font=\figfont, align=center},
+  flow/.style={-{Latex[length=1.75mm,width=1.55mm]}, line width=0.9pt,
+               rounded corners=1.5pt},
+  card/.style={draw=cteal, line width=0.9pt, fill=white, rounded corners=2.6pt},
+  tag/.style={draw=cochre, line width=0.8pt, fill=white, rounded corners=1.8pt,
+              minimum height=0.50cm, minimum width=0.92cm}]
+\path[use as bounding box] (0,-5.84) rectangle (17.78,0);
+
+% ---- column heads ----------------------------------------------------------
+\node at (1.53,-0.15) {\head{cslate}{Electrical grid}};
+\node at (4.95,-0.15) {\head{cmoss!88!black}{Clearinghouse}};
+\node at (10.88,-0.15) {\head{cteal}{Private operators}};
+\node at (16.02,-0.15) {\head{cochre!92!black}{Secure aggregation}};
+
+% ---- grid ------------------------------------------------------------------
+\node[anchor=north] at (1.53,-0.93) {\icon{grid}{1.90cm}};
+\node at (1.53,-3.08) {EIA-930, hourly};
+\foreach \y/\s/\t in {-3.60/\AEF_t/published, -4.05/\MEF_t/from few providers,
+                      -4.50/\beta_t/weakly identified}{
+  \node[anchor=base west] at (0.02,\y) {$\s$};
+  \node[anchor=base west] at (0.97,\y) {\t};}
+
+% ---- clearinghouse ---------------------------------------------------------
+\node[anchor=south] (srv) at (4.50,-2.52) {\icon{server}{1.42cm}};
+\node[anchor=south] (sg)  at (5.55,-2.40) {\icon{sigma_g}{0.80cm}};
+\node[anchor=base west] at (3.66,-3.02) {$\hat y^{(k)}=\hat y^{(k-1)}$};
+\node[anchor=base west] at (3.66,-3.49) {$\phantom{\hat y}+\gamma\,\big(z^{(k)}-\hat y^{(k-1)}\big)$};
+\node[anchor=base] at (4.95,-3.93) {$\gamma=1.8/n$};
+\node[anchor=base] at (4.95,-4.37) {receives the sum only,};
+\node[anchor=base] at (4.95,-4.73) {never a schedule};
+
+\draw[flow, cslate] (2.86,-1.86) -- (srv.west |- 0,-1.86);
+\node[anchor=south, text=cslate!85!black] at (3.40,-1.77) {public\\factors};
+
+% ---- private operators -----------------------------------------------------
+\draw[cteal, dashed, line width=0.9pt, dash pattern=on 3.2pt off 2pt,
+      fill=cteal!7, rounded corners=4pt] (7.60,-4.92) rectangle (14.16,-0.92);
+\node at (10.88,-1.14) {{\figbold Private:} no schedule leaves this boundary};
+
+\draw[card] (7.80,-1.88) rectangle (10.10,-1.38);
+\node at (8.28,-1.63) {\icon{rack}{0.37cm}};
+\node[anchor=west] at (8.66,-1.63) {Operator $1$};
+\draw[card] (11.66,-1.88) rectangle (13.96,-1.38);
+\node at (12.14,-1.63) {\icon{rack}{0.37cm}};
+\node[anchor=west] at (12.52,-1.63) {Operator $n$};
+\node at (10.88,-1.63) {$\cdots$};
+
+\draw[card] (7.86,-4.84) rectangle (14.02,-2.24);
+\draw[card] (7.74,-4.76) rectangle (13.94,-2.16);
+\node[anchor=west, fill=white, inner xsep=2pt] at (7.96,-2.16) {{\figbold Operator} $i$};
+
+\foreach \x/\n/\t/\ic/\s in {%
+  8.24/1/jobs/job/\X_i, 9.37/2/last plan/calendar/x_i^{(k-1)},
+  10.61/3/adder/calc/\pi_i^{(k)}, 12.02/4/water-filling/chart/x_i^{(k)},
+  13.41/5/mask/dblock/{}}{
+  \node[anchor=base] at (\x,-2.63) {{\figbold\n} \t};
+  \node at (\x,-3.05) {\icon{\ic}{0.53cm}};
+  \node[anchor=base] at (\x,-3.66) {$\s$};}
+\foreach \xa/\xb in {8.58/9.02, 9.72/10.28, 10.94/11.64, 12.38/13.02}
+  \draw[-{Latex[length=1.4mm,width=1.3mm]}, cteal, line width=0.8pt] (\xa,-3.05) -- (\xb,-3.05);
+\draw[cteal!35, line width=0.5pt] (7.90,-3.85) -- (13.78,-3.85);
+\node[anchor=base west] at (7.92,-4.17) {{\figbold 3}\hspace{4pt}%
+  $\pi_{it}^{(k)}=\MEF_t-\AEF_t+\beta_t\,\hat y_{-i,t}$};
+\node[anchor=base west] at (7.92,-4.61) {{\figbold 4}\hspace{4pt}%
+  $x_i^{(k)}=\arg\min_{x\in\X_i}\sum_t\big(q_{it}\,x_t+\beta_t x_t^2\big)$};
+
+% ---- broadcast (clearinghouse -> every operator) ---------------------------
+\draw[flow, cmoss!88!black, line width=1.1pt] (sg.east |- 0,-1.99) -- (7.60,-1.99);
+\node[anchor=south, text=cmoss!60!black] at (6.76,-1.88) {broadcast};
+\node[anchor=north] at (6.76,-2.08) {$\hat y^{(k-1)}$};
+\node[anchor=north, text=cmoss!60!black] at (6.76,-2.53) {and factors};
+
+% ---- secure aggregation ----------------------------------------------------
+\node (so) at (16.42,-2.36) {\icon{sigma_o}{0.80cm}};
+\node (pl) at (17.30,-2.34) {\icon{padlock}{0.76cm}};
+\node[anchor=west] at (14.38,-1.14) {masked plans};
+\node[tag] (m1) at (14.88,-1.60) {$x_1^{(k)}$};
+\node[tag] (mi) at (14.88,-2.36) {$x_i^{(k)}$};
+\node[tag] (mn) at (14.88,-3.12) {$x_n^{(k)}$};
+\draw[flow, cochre] (m1.east) -- (so.north west);
+\draw[flow, cochre] (mi.east) -- (so.west);
+\draw[flow, cochre] (mn.east) -- (so.south west);
+\node[anchor=base] at (16.62,-3.42) {$z^{(k)}=\sum_i x_i^{(k)}$};
+\node[anchor=base] at (16.02,-4.13) {only the sum is revealed};
+\node[anchor=base] at (16.02,-4.53) {(hides $x_i$ if $n\ge 3$)};
+
+% ---- the loop: the sum goes back to the clearinghouse ----------------------
+\draw[flow, cochre, line width=1.1pt] (so.north) -- (16.42,-0.60) -- (5.55,-0.60) -- (sg.north);
+\node[fill=white, inner xsep=3pt] at (10.88,-0.60)
+  {$z^{(k)}$ returns to the clearinghouse, and round $k+1$ starts};
+
+% ---- settlement ------------------------------------------------------------
+\draw[cclay, line width=0.8pt, fill=white, rounded corners=2.6pt]
+  (0.02,-5.82) rectangle (17.76,-5.04);
+\node at (0.46,-5.43) {\icon{gauge}{0.54cm}};
+\node[anchor=west] at (0.90,-5.43) {\head{cclay}{Settlement}};
+\node[anchor=west] at (2.92,-5.43) {after the day, operator $i$ reports};
+\node[anchor=west] at (6.98,-5.43)
+  {$\sum_t x_{it}^{\mathrm{run}}\big(\AEF_t+\beta_t y_t+\pi_{it}\big)$};
+\node[anchor=west, align=left] at (11.32,-5.43)
+  {the adder applies to the energy that was run and can\\be checked against the meter, and no money moves};
+\end{tikzpicture}

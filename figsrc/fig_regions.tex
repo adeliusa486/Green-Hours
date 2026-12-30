@@ -1,0 +1,141 @@
+% Supplement, written by make_plots.py from E1.json: do not edit by hand.
+\definecolor{rCA}{HTML}{007E9B}
+\definecolor{rER}{HTML}{D07A2A}
+\definecolor{rPJ}{HTML}{8E2F4F}
+\begin{tikzpicture}
+\begin{axis}[name=t0, 
+  scale only axis, clip=true,
+  tick label style={font=\figfont, inner sep=1.5pt},
+  /pgf/number format/assume math mode=true,
+  label style={font=\figfont, inner sep=1pt},
+  title style={font=\figfont, anchor=base west,
+               at={(0,1)}, inner sep=0pt, yshift=-1.6pt},
+  grid=major, grid style={gray!16, line width=0.5pt},
+  axis line style={gray!55, line width=0.5pt}, tick style={draw=none},
+  every axis plot/.append style={line width=0.95pt, line join=round},
+  xmin=-0.7, xmax=23.7, xtick={0,6,12,18}, xticklabels={0:00,6:00,12:00,18:00},
+  set layers, width=4.9cm, height=2.35cm, ymin=0, ymax=660, ytick={200,400,600},
+  title={(a) CAISO, g\,CO$_2$/kWh},
+]
+\begin{pgfonlayer}{axis background}
+\fill[black!6] (axis cs:8.5,0) rectangle (axis cs:16.5,660);
+\end{pgfonlayer}
+\addplot[name path=hi, draw=none, forget plot] coordinates {(0,474.2) (1,483.5) (2,488.0) (3,484.7) (4,479.0) (5,464.3) (6,467.8) (7,451.7) (8,441.2) (9,416.7) (10,404.9) (11,393.6) (12,383.9) (13,379.7) (14,372.8) (15,369.4) (16,382.0) (17,387.3) (18,424.7) (19,436.7) (20,451.5) (21,456.8) (22,463.6) (23,469.4)};
+\addplot[name path=lo, draw=none, forget plot] coordinates {(0,426.6) (1,433.4) (2,435.2) (3,429.8) (4,426.0) (5,420.4) (6,420.7) (7,415.8) (8,406.7) (9,383.2) (10,367.4) (11,351.0) (12,338.7) (13,342.1) (14,339.9) (15,340.8) (16,354.4) (17,362.0) (18,397.8) (19,410.6) (20,421.6) (21,420.9) (22,426.2) (23,425.7)};
+\addplot[rCA!32, draw=none] fill between[of=hi and lo];
+\addplot[rCA, dash pattern=on 3pt off 1.4pt] coordinates {(0,451.8) (1,459.0) (2,461.3) (3,456.2) (4,452.2) (5,442.5) (6,443.3) (7,435.9) (8,424.8) (9,401.3) (10,386.0) (11,373.0) (12,361.9) (13,362.5) (14,358.3) (15,356.8) (16,368.7) (17,375.5) (18,409.8) (19,423.0) (20,434.6) (21,438.4) (22,443.9) (23,446.1)};
+\addplot[rCA] coordinates {(0,292.5) (1,292.2) (2,289.2) (3,287.4) (4,287.3) (5,288.4) (6,293.6) (7,289.0) (8,228.4) (9,157.4) (10,132.8) (11,122.7) (12,119.9) (13,120.7) (14,126.4) (15,138.5) (16,169.3) (17,212.9) (18,254.6) (19,292.6) (20,310.8) (21,309.1) (22,305.2) (23,299.3)};
+\node[font=\figfont, anchor=south, inner sep=1.5pt] at (axis cs:3.2,500) {marginal};
+\node[font=\figfont, anchor=north, inner sep=1.5pt] at (axis cs:3.2,272) {average};
+\end{axis}
+\begin{axis}[at={($(t0.south west)+(0,-0.82cm)$)}, anchor=north west,
+  scale only axis, clip=true,
+  tick label style={font=\figfont, inner sep=1.5pt},
+  /pgf/number format/assume math mode=true,
+  label style={font=\figfont, inner sep=1pt},
+  title style={font=\figfont, anchor=base west,
+               at={(0,1)}, inner sep=0pt, yshift=-1.6pt},
+  grid=major, grid style={gray!16, line width=0.5pt},
+  axis line style={gray!55, line width=0.5pt}, tick style={draw=none},
+  every axis plot/.append style={line width=0.95pt, line join=round},
+  xmin=-0.7, xmax=23.7, xtick={0,6,12,18}, xticklabels={0:00,6:00,12:00,18:00},
+  set layers, width=4.9cm, height=1.75cm, ymin=-11, ymax=11, ytick={-8,-4,0,4,8}, yticklabels={$-$8,$-$4,0,4,8},
+  title={(d) CAISO, $\beta_t$, g/kWh per GWh},
+]
+\begin{pgfonlayer}{axis background}
+\fill[black!6] (axis cs:8.5,-11) rectangle (axis cs:16.5,11);
+\end{pgfonlayer}
+\draw[black!55, line width=0.5pt] (axis cs:-0.7,0) -- (axis cs:23.7,0);
+\addplot[ybar, bar width=3.6pt, bar shift=0pt, draw=none, fill=rCA] coordinates {(8,1.663) (9,4.210) (10,6.061) (11,7.224) (12,8.011) (13,6.247) (14,5.527) (15,3.999) (16,1.587) (17,1.305)};
+\addplot[ybar, bar width=3.3pt, bar shift=0pt, draw=rCA, fill=white, line width=0.5pt] coordinates {(0,-7.559) (1,-7.044) (2,-8.032) (3,-6.718) (4,-7.748) (5,-8.744) (6,-6.681) (7,-2.521) (18,-0.017) (19,-2.171) (20,-2.866) (21,-2.910) (22,-3.272) (23,-5.078)};
+\end{axis}
+\begin{axis}[name=t1, at={($(t0.south east)+(0.8cm,0)$)}, anchor=south west,
+  scale only axis, clip=true,
+  tick label style={font=\figfont, inner sep=1.5pt},
+  /pgf/number format/assume math mode=true,
+  label style={font=\figfont, inner sep=1pt},
+  title style={font=\figfont, anchor=base west,
+               at={(0,1)}, inner sep=0pt, yshift=-1.6pt},
+  grid=major, grid style={gray!16, line width=0.5pt},
+  axis line style={gray!55, line width=0.5pt}, tick style={draw=none},
+  every axis plot/.append style={line width=0.95pt, line join=round},
+  xmin=-0.7, xmax=23.7, xtick={0,6,12,18}, xticklabels={0:00,6:00,12:00,18:00},
+  set layers, width=4.9cm, height=2.35cm, ymin=0, ymax=660, ytick={200,400,600},
+  title={(b) ERCOT, g\,CO$_2$/kWh},
+]
+\begin{pgfonlayer}{axis background}
+\fill[black!6] (axis cs:7.5,0) rectangle (axis cs:15.5,660);
+\end{pgfonlayer}
+\addplot[name path=hi, draw=none, forget plot] coordinates {(0,563.5) (1,570.4) (2,568.9) (3,568.6) (4,563.6) (5,562.9) (6,554.6) (7,553.5) (8,546.8) (9,535.7) (10,552.6) (11,564.0) (12,574.9) (13,572.9) (14,564.7) (15,548.7) (16,536.9) (17,509.2) (18,504.6) (19,513.9) (20,526.1) (21,541.9) (22,547.3) (23,555.4)};
+\addplot[name path=lo, draw=none, forget plot] coordinates {(0,537.7) (1,542.0) (2,544.2) (3,538.1) (4,534.3) (5,532.3) (6,520.8) (7,518.2) (8,514.6) (9,507.3) (10,521.5) (11,533.6) (12,537.0) (13,536.1) (14,524.0) (15,514.2) (16,503.7) (17,469.6) (18,460.4) (19,474.5) (20,496.3) (21,515.8) (22,517.1) (23,525.0)};
+\addplot[rER!32, draw=none] fill between[of=hi and lo];
+\addplot[rER, dash pattern=on 3pt off 1.4pt] coordinates {(0,550.8) (1,555.9) (2,556.0) (3,553.4) (4,548.3) (5,547.3) (6,536.6) (7,532.6) (8,531.5) (9,521.6) (10,536.5) (11,549.0) (12,555.3) (13,553.8) (14,540.9) (15,531.3) (16,518.9) (17,490.7) (18,484.3) (19,495.2) (20,511.2) (21,527.2) (22,532.2) (23,539.4)};
+\addplot[rER] coordinates {(0,345.0) (1,341.0) (2,339.5) (3,341.9) (4,346.7) (5,356.3) (6,368.2) (7,366.5) (8,320.3) (9,282.3) (10,275.4) (11,278.9) (12,286.7) (13,293.9) (14,298.4) (15,304.5) (16,324.1) (17,350.3) (18,371.3) (19,390.2) (20,391.1) (21,377.7) (22,363.5) (23,352.5)};
+\end{axis}
+\begin{axis}[at={($(t1.south west)+(0,-0.82cm)$)}, anchor=north west,
+  scale only axis, clip=true,
+  tick label style={font=\figfont, inner sep=1.5pt},
+  /pgf/number format/assume math mode=true,
+  label style={font=\figfont, inner sep=1pt},
+  title style={font=\figfont, anchor=base west,
+               at={(0,1)}, inner sep=0pt, yshift=-1.6pt},
+  grid=major, grid style={gray!16, line width=0.5pt},
+  axis line style={gray!55, line width=0.5pt}, tick style={draw=none},
+  every axis plot/.append style={line width=0.95pt, line join=round},
+  xmin=-0.7, xmax=23.7, xtick={0,6,12,18}, xticklabels={0:00,6:00,12:00,18:00},
+  set layers, width=4.9cm, height=1.75cm, ymin=-1.2, ymax=2.8, ytick={-1,0,1,2}, yticklabels={$-$1,0,1,2},
+  title={(e) ERCOT, $\beta_t$, g/kWh per GWh},
+]
+\begin{pgfonlayer}{axis background}
+\fill[black!6] (axis cs:7.5,-1.2) rectangle (axis cs:15.5,2.8);
+\end{pgfonlayer}
+\draw[black!55, line width=0.5pt] (axis cs:-0.7,0) -- (axis cs:23.7,0);
+\addplot[ybar, bar width=3.6pt, bar shift=0pt, draw=none, fill=rER] coordinates {(0,2.011) (1,1.600) (2,0.793) (3,0.229) (4,0.227) (5,0.993) (6,1.052) (7,0.703) (8,0.386) (9,0.272) (10,0.958) (11,1.376) (12,1.068) (13,0.571) (14,0.327) (15,0.042) (16,0.345) (17,0.819) (21,0.300) (22,1.344) (23,2.231)};
+\addplot[ybar, bar width=3.3pt, bar shift=0pt, draw=rER, fill=white, line width=0.5pt] coordinates {(18,-0.069) (19,-0.453) (20,-0.291)};
+\end{axis}
+\begin{axis}[name=t2, at={($(t1.south east)+(0.8cm,0)$)}, anchor=south west,
+  scale only axis, clip=true,
+  tick label style={font=\figfont, inner sep=1.5pt},
+  /pgf/number format/assume math mode=true,
+  label style={font=\figfont, inner sep=1pt},
+  title style={font=\figfont, anchor=base west,
+               at={(0,1)}, inner sep=0pt, yshift=-1.6pt},
+  grid=major, grid style={gray!16, line width=0.5pt},
+  axis line style={gray!55, line width=0.5pt}, tick style={draw=none},
+  every axis plot/.append style={line width=0.95pt, line join=round},
+  xmin=-0.7, xmax=23.7, xtick={0,6,12,18}, xticklabels={0:00,6:00,12:00,18:00},
+  set layers, width=4.9cm, height=2.35cm, ymin=0, ymax=660, ytick={200,400,600},
+  title={(c) PJM, g\,CO$_2$/kWh},
+]
+\begin{pgfonlayer}{axis background}
+\fill[black!6] (axis cs:-0.5,0) rectangle (axis cs:4.5,660);
+\fill[black!6] (axis cs:7.5,0) rectangle (axis cs:14.5,660);
+\end{pgfonlayer}
+\addplot[name path=hi, draw=none, forget plot] coordinates {(0,619.2) (1,593.1) (2,578.2) (3,566.2) (4,553.6) (5,540.3) (6,530.4) (7,521.5) (8,549.0) (9,570.9) (10,577.3) (11,560.8) (12,560.9) (13,557.1) (14,555.6) (15,546.4) (16,554.8) (17,552.2) (18,549.6) (19,548.9) (20,578.1) (21,606.3) (22,630.5) (23,499.6)};
+\addplot[name path=lo, draw=none, forget plot] coordinates {(0,562.5) (1,534.7) (2,518.2) (3,512.3) (4,510.0) (5,496.7) (6,493.1) (7,486.5) (8,508.8) (9,532.9) (10,535.5) (11,419.5) (12,523.7) (13,515.5) (14,513.5) (15,500.1) (16,512.6) (17,513.3) (18,511.3) (19,510.1) (20,536.4) (21,560.4) (22,578.8) (23,428.5)};
+\addplot[rPJ!32, draw=none] fill between[of=hi and lo];
+\addplot[rPJ, dash pattern=on 3pt off 1.4pt] coordinates {(0,591.4) (1,564.6) (2,549.3) (3,540.1) (4,533.7) (5,519.2) (6,512.2) (7,504.9) (8,528.5) (9,551.5) (10,558.1) (11,486.7) (12,542.3) (13,536.4) (14,534.6) (15,523.8) (16,534.6) (17,532.2) (18,530.9) (19,530.7) (20,558.5) (21,581.8) (22,602.3) (23,465.2)};
+\addplot[rPJ] coordinates {(0,337.6) (1,332.6) (2,330.1) (3,329.7) (4,332.4) (5,336.3) (6,339.8) (7,337.3) (8,332.3) (9,331.9) (10,332.8) (11,333.5) (12,334.1) (13,334.7) (14,336.9) (15,341.0) (16,346.1) (17,353.6) (18,358.4) (19,359.9) (20,361.2) (21,359.1) (22,352.5) (23,345.2)};
+\end{axis}
+\begin{axis}[at={($(t2.south west)+(0,-0.82cm)$)}, anchor=north west,
+  scale only axis, clip=true,
+  tick label style={font=\figfont, inner sep=1.5pt},
+  /pgf/number format/assume math mode=true,
+  label style={font=\figfont, inner sep=1pt},
+  title style={font=\figfont, anchor=base west,
+               at={(0,1)}, inner sep=0pt, yshift=-1.6pt},
+  grid=major, grid style={gray!16, line width=0.5pt},
+  axis line style={gray!55, line width=0.5pt}, tick style={draw=none},
+  every axis plot/.append style={line width=0.95pt, line join=round},
+  xmin=-0.7, xmax=23.7, xtick={0,6,12,18}, xticklabels={0:00,6:00,12:00,18:00},
+  set layers, width=4.9cm, height=1.75cm, ymin=-1.2, ymax=4.8, ytick={-1,0,1,2,3,4}, yticklabels={$-$1,0,1,2,3,4},
+  title={(f) PJM, $\beta_t$, g/kWh per GWh},
+]
+\begin{pgfonlayer}{axis background}
+\fill[black!6] (axis cs:-0.5,-1.2) rectangle (axis cs:4.5,4.8);
+\fill[black!6] (axis cs:7.5,-1.2) rectangle (axis cs:14.5,4.8);
+\end{pgfonlayer}
+\draw[black!55, line width=0.5pt] (axis cs:-0.7,0) -- (axis cs:23.7,0);
+\addplot[ybar, bar width=3.6pt, bar shift=0pt, draw=none, fill=rPJ] coordinates {(0,3.349) (1,3.706) (2,4.014) (3,3.832) (4,2.490) (5,1.652) (6,1.403) (7,1.815) (8,2.354) (9,2.478) (10,2.122) (11,2.917) (12,1.021) (13,1.252) (14,1.141) (15,1.261) (16,1.312) (17,1.241) (18,1.329) (19,1.177) (20,1.274) (21,1.440) (22,2.125) (23,0.629)};
+\end{axis}
+\end{tikzpicture}

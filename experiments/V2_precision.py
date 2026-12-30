@@ -1,54 +1,43 @@
-"""V2 -- Theorem 2's inequality is conditional, not unconditional.
+"""V2: does noise in the operators' signals lower the expected cost?
 
-The draft states, unconditionally,
+Theorem S3.1 and Proposition S3.2 on two slots with n = 16 equal operators.
+Operator i reads a_t + sigma xi_it with independent standard normal xi_it.
 
-    there exists sigma_bar > 0 such that C_ne(sigma) <= C_ne(0)
-    for all sigma in [0, sigma_bar]
+Interior equilibrium.  Best responses are linear in the signal and
 
-and invokes Assumption 1 only to upgrade weak to strict.  That is the wrong way
-round, and the two-slot family settles it because the interior case has a
-closed form.
+    y_1 = E/2 + (sum_i dA_i) / (2 b (n+1)) ,   dA_i = A_i2 - A_i1 ,
 
-Interior case, in closed form
------------------------------
-When no operator is clipped, best response is affine and the equilibrium is
+so the noise leaves E[y_1] unchanged and adds variance, Var[sum_i dA_i] =
+2 n sigma^2.  Hence E[C](sigma) - C(0) = n sigma^2 / (b (n+1)^2) > 0, which is
+Theorem S3.1 for two slots with equal slopes.
 
-    y_1 = S/2 + (sum_i dA_i) / (2*b*(n+1)),     dA_i = A_i2 - A_i1
+Equilibrium with all load in slot 1.  Noise can only move load one way, so a
+first-order term appears, and it can be negative.  Four settings of the price gap
+Delta cover the interior case, the lower edge of the window of Proposition S3.2,
+its middle, and a gap above it.
 
-which is LINEAR in the signal.  So mean-zero noise leaves E[y_1] unchanged and
-only adds variance.  With A_it = a_t + s*xi_it and xi ~ N(0,1),
-Var[sum_i dA_i] = 2*n*s^2, hence
+For each setting the script averages the cost over DRAWS common draws and fits
+c1 sigma + c2 sigma^2 to the small values of sigma.  Figure S1 plots the rows.
 
-    E[C](s) - C(0) = 2*b*Var[y_1] = n*s^2 / ( b*(n+1)^2 )   >  0
-
-Strictly positive, at order s^2, with no first-order term.  Noise HURTS.  So no
-sigma_bar > 0 exists for an interior instance and the unconditional claim is
-false.  Under Assumption 1 the envelope makes the response one-sided, a
-first-order term appears, and its sign can be negative -- which is the theorem
-the draft should be stating.
-
-Test: fit  E[C](s) - C(0) = c1*s + c2*s^2  on small s.  The sign of c1 is the
-whole question.  Common random numbers across the s-grid keep the curve smooth.
+Run:  python experiments/V2_precision.py      -> results/V2.json
 """
 from common import Result, banner
 import numpy as np
 from gh.core import nash_two_slot
 from gh.instances import two_slot
 
-banner("V2", "Signal precision: Theorem 2 holds only under Assumption 1")
+banner("V2", "Noise in the signal, two slots")
 
 D, beta, n = 100.0, 1.0, 16
 DRAWS = 20000
 
-lo = beta * D * (1 + 1 / n)
-hi = 2 * beta * D * (1 - 1 / n)
-print(f"n = {n},  D = {D},  beta = {beta}")
-print(f"corner threshold  Delta >= {lo:.2f}   spreading helps  Delta < {hi:.2f}")
-print(f"regime B window   [{lo:.2f}, {hi:.2f})\n")
+lo = beta * D * (1 + 1 / n)         # all load in slot 1 from here on
+hi = 2 * beta * D * (1 - 1 / n)     # below this, spreading load saves emissions
+print(f"n = {n},  E = {D},  beta = {beta}")
+print(f"window of Proposition S3.2: [{lo:.2f}, {hi:.2f})\n")
 
-# Each regime gets its own noise scale, because the characteristic scale
-# differs: for the interior case it is b*E_i (the width before clipping), for a
-# corner case it is the distance from the operator's indifference point.
+# Each setting has its own noise scale: for the interior case the energy of one
+# operator times beta, otherwise the distance to the point of indifference.
 Emed = D / n
 REGIMES = [
     # label,            Delta,                 s-grid
@@ -58,7 +47,7 @@ REGIMES = [
     ("D corner (gap too wide)", 1.45 * hi,     np.array([0, 4, 8, 12, 16, 24, 32, 48.])),
 ]
 
-res = Result("V2", "Signal precision by regime, local behaviour at small sigma",
+res = Result("V2", "Expected cost against the noise in the signal, two slots",
              {"D": D, "beta": beta, "n": n, "draws": DRAWS,
               "regimes": {lab: {"delta": float(d), "s_grid": g.tolist()}
                           for lab, d, g in REGIMES}})
@@ -100,53 +89,30 @@ for label, delta, S_GRID in REGIMES:
         res.row(regime=label, delta=delta, at_corner=bool(at_corner),
                 sigma=float(s), cost=float(c), delta_cost=float(c - curve[0]))
 
-print("\nLocal fit  E[C](s) - C(0) ~ c1*s + c2*s^2  on the small-s range")
-print(f"{'regime':15s} {'c1':>12s} {'c2':>12s}   first-order effect")
-print("-" * 68)
+print("\nFit  E[C](s) - C(0) = c1*s + c2*s^2  on the small-s range")
+print(f"{'regime':24s} {'c1':>12s} {'c2':>12s}")
+print("-" * 50)
 for label, (c1, c2, _, _g) in fits.items():
-    sign = "noise HURTS" if c1 > 1e-6 else ("noise HELPS" if c1 < -1e-6
-                                            else "none (c1 = 0)")
-    print(f"{label:15s} {c1:12.5f} {c2:12.5f}   {sign}")
+    print(f"{label:24s} {c1:12.5f} {c2:12.5f}")
 
-# closed form for the interior regime
+# the interior case has a closed form
 c1_i, c2_i, curve_i, S_GRID_I = fits["A interior"]
 pred = n / (beta * (n + 1) ** 2)
-print(f"\nInterior closed form:  E[C](s) - C(0) = n*s^2/(b*(n+1)^2), "
-      f"coefficient = {pred:.6f}")
-print(f"  measured c2 = {c2_i:.6f}   relative error {abs(c2_i-pred)/pred:.2e}")
-print(f"  measured c1 = {c1_i:.2e}  (theory: exactly 0)")
+print(f"\nInterior: predicted coefficient n/(b (n+1)^2) = {pred:.6f}, fitted "
+      f"{c2_i:.6f}, relative error {abs(c2_i-pred)/pred:.2e}")
 for s in S_GRID_I[1:]:
     got = curve_i[list(S_GRID_I).index(s)] - curve_i[0]
-    print(f"    s={s:>4g}: measured {got:9.4f}   closed form {pred*s*s:9.4f}"
+    print(f"    s={s:>5.2f}: measured {got:9.4f}   closed form {pred*s*s:9.4f}"
           f"   rel err {abs(got-pred*s*s)/(pred*s*s):.2e}")
 
-# Falsification rests on every measured point in the interior regime lying
-# ABOVE C(0), together with agreement with the closed form -- not on the fitted
-# c1, whose Monte Carlo error (~1e-4) is far larger than the 1e-6 that an
-# earlier version of this script tested against.
-dA = fits["A interior"][2] - fits["A interior"][2][0]
-dB = fits["B corner (marginal)"][2] - fits["B corner (marginal)"][2][0]
-falsified = bool(np.all(dA[1:] > 0)) and abs(c2_i - pred) / pred < 0.02
-confirmed = bool(np.all(dB[1:] < 0))
-c1_b = fits["B corner (marginal)"][0]
-print(f"\nVERDICT")
-print(f"  A  interior: all {len(dA)-1} measured points lie ABOVE C(0), and the")
-print(f"     curve matches n*s^2/(b*(n+1)^2) to "
-      f"{100*abs(c2_i-pred)/pred:.1f}% with c1 = 0 to Monte Carlo error.")
-print(f"     No sigma_bar > 0 exists, so Theorem 2 as stated (unconditional)")
-print(f"     is {'FALSIFIED' if falsified else 'not falsified'}.")
-print(f"  B  marginal corner: all {len(dB)-1} points lie BELOW C(0) and the")
-print(f"     effect is first-order (c1 = {c1_b:.1f}).  The conditional statement")
-print(f"     is {'CONFIRMED' if confirmed else 'not confirmed'}: the kink does all the work.")
-print(f"  C  deep corner: flat, then falling.  The effect is NOT first-order")
-print(f"     when the corner binds strictly, only when it binds marginally.")
-print(f"  D  gap too wide: Assumption 1 holds but noise never helps, so")
-print(f"     Assumption 1 is necessary and not sufficient.")
+for label, (_, _, curve, _g) in fits.items():
+    d = curve[1:] - curve[0]
+    print(f"{label:24s} cost above C(0) at {int(np.sum(d > 0))} of {len(d)} "
+          f"noise levels")
 
-res.scalar("InteriorC1", c1_i, "{:.2e}")
-res.scalar("InteriorC2", c2_i, "{:.5f}")
-res.scalar("InteriorC2Pred", pred, "{:.5f}")
-res.scalar("InteriorC2RelErr", abs(c2_i - pred) / pred, "{:.1e}")
-res.scalar("CornerC1", c1_b, "{:.4f}")
-res.scalar("Falsified", "yes" if falsified else "no")
+res.scalar("InteriorC1", c1_i)
+res.scalar("InteriorC2", c2_i)
+res.scalar("InteriorC2Pred", pred)
+res.scalar("InteriorC2RelErr", abs(c2_i - pred) / pred)
+res.scalar("CornerC1", fits["B corner (marginal)"][0])
 res.write()

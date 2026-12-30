@@ -1,17 +1,16 @@
-"""V12 -- robustness of the equilibrium gap and of SHADE across the parameter
-axes a referee will ask about.
+"""V12: SHADE and the equilibrium gap along eight axes, one at a time.
 
-One axis at a time, everything else held at the reference point.  Reports the
-uncorrected equilibrium ratio, SHADE's ratio, and the share of the gap SHADE
-removes, so the reader can see whether the mechanism's value is an artefact of
-one lucky parameterisation.
+Around a synthetic reference point (n = 16, T = 24, kappa_0 = 1) the script
+varies the number of operators, the flexible energy, the strength of congestion,
+the deadline slack, the power envelope, the distribution of operator sizes, noise
+in the signal, and errors in the aggregate.  For each setting it reports the
+excess of the uncorrected equilibrium, that of SHADE after at most 60 rounds, and
+the share of the gap that SHADE removes.  The response is quadratic throughout.
+V10 and V11 cover a response with a kink.
 
-Axes: number of operators; flexible-load share; congestion strength; deadline
-slack; per-slot power envelope; market-share inequality; idiosyncratic signal
-noise; aggregation error.
+Synthetic instances (gh.instances, `kappa` is kappa_0 in the supplement).
 
-SYNTHETIC.  Smooth (quadratic) response throughout, so this is directly
-comparable to the paper's main table; V10/V11 cover the piecewise response.
+Run:  python experiments/V12_robustness.py      -> results/V12.json
 """
 import sys, os, json
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))

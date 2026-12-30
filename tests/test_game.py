@@ -1,25 +1,31 @@
-"""Analytic oracles for the game layer, stated for the
-(a, m, b) parameterisation.
+"""Properties of the game that can be checked against known answers.
 
-An earlier oracle "b_t = 0 implies Nash = planner" was an artefact of the old
-parameterisation, where m_t - a_t = beta_t * D_t made b=0 imply m=a.  In the
-corrected model the accounting wedge (m-a) and the congestion curvature b are
-independent, so the oracle splits into two sharper ones -- which is itself the
-accounting/strategic gap decomposition.
+The accounting wedge m - a and the slope b are independent.  Equilibrium and planner
+therefore have to coincide in two cases: without wedge and congestion, and for a
+single operator without a wedge.
+
+The two tests that need many equilibria spread them over worker processes.
+
+Run:  python tests/test_game.py      or  python -m pytest tests/test_game.py
 """
-import sys, os
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+import os
+import sys
+from concurrent.futures import ProcessPoolExecutor
+
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
 import numpy as np
 from gh.core import nash, planner, Instance, Feasible, solve_sep_qp
 from gh.instances import make_instance, two_slot
 
-OK = []
+WORKERS = max(1, min(13, (os.cpu_count() or 2) - 2))
 
 
 def check(name, cond, detail=""):
-    OK.append(cond)
     print(f"  [{'PASS' if cond else 'FAIL'}] {name}" + (f"  {detail}" if detail else ""))
+    assert cond, f"{name}  {detail}"
 
 
 def test_no_wedge_no_congestion():
@@ -32,11 +38,11 @@ def test_no_wedge_no_congestion():
     check("m=a, b~0  =>  Nash == planner", abs(r - 1) < 1e-8, f"ratio={r:.12f}")
 
 
-def test_n1_internalises_congestion():
-    """With n = 1 the single operator fully internalises its own congestion,
-    so any remaining gap is purely the accounting wedge."""
+def test_n1_internalizes_congestion():
+    """A single operator takes all its congestion into account, so any
+    remaining gap comes from the accounting wedge."""
     inst = make_instance(n=1, T=32, seed=2, kappa=1.5)
-    inst.m = inst.a.copy()                       # kill the wedge
+    inst.m = inst.a.copy()                       # no wedge
     xn, _ = nash(inst)
     xp, _ = planner(inst)
     r = inst.social(xn) / inst.social(xp)
@@ -84,54 +90,53 @@ def test_nash_is_an_equilibrium():
           f"max relative gain={worst:.2e}")
 
 
-def test_uniqueness_from_random_starts():
-    """Proposition 1: Phi strictly convex => unique equilibrium.  Best response
-    from many random feasible starts must land on the same profile.
-
-    Uniqueness is a mathematical claim, so this check is run at a tighter
-    objective tolerance than the default.  The default (ftol = 1e-11) is chosen
-    for experiment runtime and leaves a profile spread of about 2e-5 on this
-    instance -- which is a convergence residual, not a second equilibrium: the
-    largest profitable unilateral deviation there is 3e-11 relative.  At
-    ftol = 1e-15 the spread collapses to the value asserted below."""
-    rng = np.random.default_rng(5)
+def _from_random_start(k):
+    """Equilibrium reached from the k-th random feasible start."""
+    rng = np.random.default_rng([5, k])
     inst = make_instance(n=8, T=32, seed=5, kappa=1.3, lam=0.25)
-    ref = None
-    worst = 0.0
-    for k in range(20):
-        x0 = np.zeros((inst.n, inst.T))
-        for i in range(inst.n):
-            x0[i] = solve_sep_qp(rng.normal(0, 100, inst.T), inst.b, inst.X[i])
-        x, _ = nash(inst, x0=x0, order="random", rng=rng,
-                    ftol=1e-15, patience=6)
-        if ref is None:
-            ref = x
-        else:
-            worst = max(worst, float(np.max(np.abs(x - ref))) / max(1.0, float(np.max(ref))))
+    x0 = np.stack([solve_sep_qp(rng.normal(0, 100, inst.T), inst.b, X)
+                   for X in inst.X])
+    return nash(inst, x0=x0, order="random", rng=rng, ftol=1e-15, patience=6)[0]
+
+
+def test_uniqueness_from_random_starts():
+    """Proposition 4.1: Phi is strictly convex, so the equilibrium is unique.  Best
+    responses from many random feasible starts must end at the same profile.
+
+    The check runs at a tighter tolerance than the default (ftol = 1e-11), where
+    the profiles still differ by about 2e-5 on this instance.  That is a residual
+    of the iteration and not a second equilibrium: the largest gain from a
+    unilateral deviation is 3e-11 relative there."""
+    with ProcessPoolExecutor(WORKERS) as ex:
+        xs = list(ex.map(_from_random_start, range(20)))
+    ref = xs[0]
+    worst = max(float(np.max(np.abs(x - ref))) for x in xs) / max(1.0, float(ref.max()))
     check("20 random starts -> same equilibrium", worst < 1e-6,
           f"max relative spread={worst:.2e}")
 
 
+def _nash_minus_planner(s):
+    inst = make_instance(n=16, T=48, seed=100 + s, kappa=1.0 + 0.1 * s, lam=0.2)
+    return inst.social(nash(inst)[0]) - inst.social(planner(inst)[0])
+
+
 def test_planner_beats_nash():
-    """Sanity: the planner is optimal for C, so C(nash) >= C(planner) always."""
-    bad = 0
-    for s in range(25):
-        inst = make_instance(n=16, T=48, seed=100 + s, kappa=1.0 + 0.1 * s, lam=0.2)
-        xn, _ = nash(inst); xp, _ = planner(inst)
-        if inst.social(xn) < inst.social(xp) - 1e-8:
-            bad += 1
+    """The planner minimizes C, so C(nash) >= C(planner)."""
+    with ProcessPoolExecutor(WORKERS) as ex:
+        d = list(ex.map(_nash_minus_planner, range(25)))
+    bad = sum(v < -1e-8 for v in d)
     check("C(Nash) >= C(planner) on 25 instances", bad == 0, f"violations={bad}")
 
 
 def test_two_slot_corner_window():
-    """The corrected two-slot proposition.  The sigma=0 equilibrium sits at the
-    corner (all load in the clean slot) iff Delta >= b*D*(1+1/n); independent
-    spreading helps iff Delta < 2*b*D*(1-1/n).  Both hold only for n >= 4."""
+    """Proposition S3.2.  Without noise all load sits in the cheap slot iff
+    Delta >= b*D*(1+1/n).  Noise that spreads the load helps iff
+    Delta < 2*b*D*(1-1/n).  Both hold together only for n >= 4."""
     D, beta = 100.0, 1.0
     for n in (2, 3, 4, 8, 32):
         lo = beta * D * (1 + 1 / n)          # corner threshold
         hi = 2 * beta * D * (1 - 1 / n)      # spreading-helps threshold
-        nonempty = lo < hi
+        nonempty = lo < hi - 1e-9 * hi       # n = 3 gives lo = hi
         if nonempty:
             delta = 0.5 * (lo + hi)
             inst = two_slot(n, D, delta, beta)
@@ -139,20 +144,19 @@ def test_two_slot_corner_window():
             frac_slot1 = x[:, 0].sum() / D
             check(f"n={n}: window nonempty and equilibrium at corner",
                   frac_slot1 > 1 - 1e-6,
-                  f"[{lo:.1f},{hi:.1f}) share in clean slot={frac_slot1:.6f}")
+                  f"[{lo:.1f},{hi:.1f}) share in cheap slot={frac_slot1:.6f}")
         else:
-            check(f"n={n}: window correctly empty", lo >= hi,
+            check(f"n={n}: window correctly empty", n < 4,
                   f"lo={lo:.1f} >= hi={hi:.1f}")
 
 
 if __name__ == "__main__":
-    print("Analytic oracles for the deferral game\n")
-    for f in (test_no_wedge_no_congestion, test_n1_internalises_congestion,
+    print("Properties of the scheduling game\n")
+    for f in (test_no_wedge_no_congestion, test_n1_internalizes_congestion,
               test_potential_is_exact, test_nash_is_an_equilibrium,
               test_uniqueness_from_random_starts, test_planner_beats_nash,
               test_two_slot_corner_window):
         print(f.__doc__.strip().split("\n")[0])
         f()
         print()
-    print("ALL PASS" if all(OK) else f"{OK.count(False)} FAILURES")
-    sys.exit(0 if all(OK) else 1)
+    print("ALL PASS")

@@ -1,31 +1,30 @@
-"""SHADE, in its corrected form, plus the two readings of the
-published Algorithm 1 that motivated the correction, plus the privacy layer.
+"""SHADE with a damped broadcast (the variant that lags the published total),
+its ablations, and the noise for differential privacy.
 
-Corrected operator step
------------------------
-Two things must both hold for Theorem 3 to go through, and the published
-algorithm states neither:
+Operator step
+-------------
+The fixed-point argument for SHADE needs two things:
 
-  (i)  the operator RETAINS its own congestion term, writing
+  (i)  the operator keeps its own congestion term, writing
        y_t = yhat_{-i,t} + x_it and differentiating it;
-  (ii) the adder pi_it is an exogenous CONSTANT carried from round k-1.
+  (ii) the adder pi_it is a CONSTANT carried over from round k-1.
 
-Then the perceived marginal is
+The perceived marginal is then
 
-    a + b*yhat_{-i} + b*x_i   (own effect)
-  + (m - a) + b*yhat_{-i}     (adder)
-  = m + 2*b*yhat_{-i} + b*x_i
+    a + b*yhat_{-i} + 2*b*x_i   (own cost)
+  + (m - a) + b*yhat_{-i}       (adder)
+  = m + 2*b*yhat_{-i} + 2*b*x_i
 
 and at a fixed point with exact aggregation yhat_{-i} = y - x_i, so this is
-m + 2*b*y - b*x_i + b*x_i = m + 2*b*y = dC/dx_it exactly.  The local problem is
-a convex QP with curvature b_t, so the water-filling claim survives.
+m + 2*b*y = dC/dx_it.  The local problem is a convex quadratic program with
+curvature b_t, solved by water-filling.
 
-The two published readings both fail:
-  variant "lp"      pi lagged but own congestion dropped -> curvature 0, an LP,
-                    and the fixed point under-corrects by b*x_i.
-  variant "concave" x_it inside pi treated as the decision variable -> the
-                    objective carries -b*x^2 and is concave, so it is not a QP
-                    at all and its minimisers are vertices.
+Dropping either part breaks it:
+  variant "lp"      the own congestion term is dropped.  The curvature is zero,
+                    the local problem is linear, and the fixed point
+                    under-corrects.
+  no_own_sub        the adder is not reduced by the operator's own load, and
+                    the fixed point over-corrects.
 """
 
 from __future__ import annotations
@@ -50,8 +49,7 @@ def noise_scale(mode, Ebar, eps, K, delta=1e-5):
     """Per-round, per-coordinate noise *standard deviation*, and a sampler.
 
     'laplace'  basic composition: each round gets eps/K, so the Laplace scale
-               is Ebar*K/eps and the sd is sqrt(2)*Ebar*K/eps.  This is what
-               Theorem 4 and Figure 2 use (Algorithm 1 inverts it -- B4).
+               is Ebar*K/eps and the sd is sqrt(2)*Ebar*K/eps.
     'gaussian' rho-zCDP composition over K rounds: sd = Ebar*sqrt(K/(2*rho)).
     'none'     exact aggregation.
     """
@@ -76,9 +74,9 @@ def shade(inst: Instance, eps=2.0, K=25, gamma=0.55, theta=None, seed=0,
           no_adder=False, no_own_sub=False, no_damping=False,
           adder_slots=None, return_trace=False, accel="none",
           accel_depth=5, accel_clip=50.0):
-    """Run Algorithm 1 (corrected) and return the committed profile.
+    """Run the protocol and return the operators' final plans.
 
-    Ablation switches mirror Table 4:
+    Ablation switches:
       no_adder     operators see the broadcast aggregate but no externality term
       no_own_sub   the adder is not reduced by the operator's own contribution
       no_damping   gamma = 1
@@ -118,7 +116,7 @@ def shade(inst: Instance, eps=2.0, K=25, gamma=0.55, theta=None, seed=0,
                 q = inst.a + inst.b * (yhat - x[i]) + pi + inst.lam[i] * inst.psi[i]
                 x[i] = solve_sep_qp(q, inst.b, inst.X[i])
             elif variant == "lp":
-                # published reading: yhat exogenous, own congestion dropped
+                # yhat exogenous, own congestion dropped
                 q = inst.a + inst.b * yhat + pi + inst.lam[i] * inst.psi[i]
                 x[i] = solve_sep_lp(q, inst.X[i])
             else:
@@ -169,12 +167,3 @@ def shade(inst: Instance, eps=2.0, K=25, gamma=0.55, theta=None, seed=0,
         prev = yhat
 
     return (x, rounds, trace) if return_trace else (x, rounds)
-
-
-def settlement(inst: Instance, x_cmt, x_real, yhat, signed=False):
-    """Eq. (14).  `signed=False` is the published rule, which charges an
-    operator for reducing its load in a dirty slot as well as for increasing it.
-    `signed=True` is the repair."""
-    d = x_real - x_cmt
-    price = inst.b * yhat + (inst.m - inst.a)
-    return np.sum(price * (d if signed else np.abs(d)), axis=1)

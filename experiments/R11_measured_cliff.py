@@ -1,78 +1,58 @@
-"""R11 -- the curtailment cliff at measured strength (CAISO, July-December 2024).
+"""R11: the curtailment cliff at measured strength (CAISO, July-December 2024).
 
-Provenance: written with AI assistance for the IJCAI-27 revision.
+V10 and V11 use a synthetic headroom (60% of the planner's load) and synthetic
+jumps.  Here the headroom is the curtailment that CAISO recorded, and the
+response above it is estimated from the EIA-930 data of the main calibration.
 
-Question.  The supplement's cliff results (V10, V11) use a synthetic headroom
-(60% of the planner's load) and synthetic jumps (3x to 12x the smooth
-curvature).  At those strengths the cliff raised the strategic share of the
-equilibrium gap from a few percent to 26-50%.  What happens when the
-headroom is the curtailment CAISO actually recorded, and the response past it
-is estimated from the same EIA-930 data as the rest of the paper?
-
-Data.
-  * CAISO "Production and Curtailments Data - 2024": five-minute wind and
-    solar curtailment with CAISO's reason code, summed to hourly MWh by
+Data
+  * CAISO "Production and Curtailments Data - 2024": five-minute wind and solar
+    curtailment with CAISO's reason code, summed to hourly MWh by
     scripts/derive_caiso_curtailment.py (data/caiso_curtailment_hourly.json).
-    July-December 2024, the window of E1, 184 days.
-  * EIA-930 BALANCE July-December 2024 (E1's file), balancing authority CISO.
+    July to December 2024 is E1's window.  183 days have data, because
+    EIA-930 has none for CISO on 2 November.
+  * EIA-930 BALANCE file July-December 2024, balancing authority CISO.
 
-Calibration.
-  1. Headroom H_dt = curtailed MWh in hour t of day d.  Two variants:
-     "system" counts only CAISO's System reason (system-wide oversupply, which
-     any load in the balancing authority absorbs); "system+local" adds the
-     Local reason (curtailment behind transmission constraints, which only
-     load inside the constrained pocket absorbs).  The first is the
-     conservative reading for an operator of unknown location, the second an
-     upper bound.
-  2. Response past the headroom: E1's estimator (day-over-day differences
-     within each hour-of-day bin, consumption boundary, net-load regressor,
-     slope through the origin for the MEF and a load-interaction term for
-     beta), restricted to the day pairs in which neither day had System
-     curtailment in that hour.  Excluding Local curtailment as well is not
-     possible: some pocket curtails in 89-97% of the HE09-HE16 hours, which
-     leaves no pairs.  The same pairs without the restriction reproduce E1 exactly
-     (checked at run time).  Conformed with E3_main.conform (MEF >= AEF, beta
-     floored at 1e-3 of its positive median).
-  3. Inside the headroom the marginal factor is 0 and the curvature is the
-     floor.  The kink is smoothed by a ramp of 1 MWh/h (gh.measured_cliff).
+Calibration
+  1. Headroom H_dt = curtailed MWh in hour t of day d.  "system" counts CAISO's
+     System reason only, oversupply that any load in the balancing authority can
+     absorb.  "system+local" adds the Local reason, curtailment behind
+     transmission constraints that only load inside the constrained area can
+     absorb.
+  2. Response above the headroom: E1's estimator on the day pairs in which
+     neither day had System curtailment in that hour.  Local curtailment occurs
+     in 89-97% of the hours HE09 to HE16, so excluding it too leaves too few
+     pairs.  Without the restriction the estimator reproduces E1, which is
+     checked at run time.  The profile then goes through E3_main.conform.
+  3. Inside the headroom the marginal factor is 0 and the curvature is the floor.
+     A ramp of 1 MWh/h smooths the kink (gh.measured_cliff).
 
-What is held fixed.  The workload generator (E9.build, E3's generator, n = 32)
-and the operators' side of the game: they are charged the attributed factor
-a_t + b_t y_t of the primary profile, so the Nash equilibrium and every
-baseline schedule are the ones the rest of the paper computes.  Only the
-yardstick changes: each schedule is scored by the expected emissions under
-the cliff, mean over the 184 days, against the planner for that cost.
+What stays the same.  The workload generator (E9.build, n = 32) and the charge
+a_t + b_t y_t of the primary profile.  The Nash equilibrium and the baseline
+schedules are therefore those of the main comparison, and only the cost that
+scores them changes: expected emissions under the cliff, averaged over the 183
+days, against the planner for that cost.
 
-Methods.  Nash; carbon-agnostic; naive forecast-taking; static signalling
-with E1's marginal factor (Table 1's rule); static signalling with the exact
-expected marginal factor under the cliff, G_t(0), which is the best
-load-independent signal; the smooth planner, which is where SHADE built on
-the smooth model (E1's MEF and beta) comes to rest; and the cliff planner,
-which is where a clearinghouse that knows the headroom distribution would
-steer (gh.measured_cliff.planner: Gauss-Seidel sweeps, certified by
-the Frank-Wolfe gap).
+Methods.  Nash, carbon-agnostic, naive forecast-taking, static signalling with
+E1's marginal factor (static_E1), static signalling with the expected marginal
+factor at zero load under the cliff, G_t(0) (static_cliff), the planner of the
+smooth model, where SHADE rests when it uses E1's slopes (smooth_planner), and
+the planner for the cliff cost, certified by its Frank-Wolfe gap.
 
-Strategic share = (C(static, exact cliff signal) - C*) / (C(Nash) - C*): the
-part of the gap that the zero-load cliff signal leaves open.
+strategic_share = (C(static_cliff) - C*) / (C(Nash) - C*).
 
-Oracle check.  A static rule is a linear programme for each operator, so it
-fills the cheapest hours up to the operator's envelope whatever the signal.
-`oracle` asks whether any load-independent signal can do better: it publishes
-G_t(y*_t), the expected marginal factor under the cliff at the cliff
-planner's own aggregate, which no one can know in advance, and scores the
-schedules the operators choose against it.
+oracle.  The static rule applied to G_t(y*_t), the expected marginal factor at
+the cliff planner's own total, which nobody knows in advance.  R13b computes the
+best fixed signal exactly.
 
-Run:  python experiments/R11_measured_cliff.py            (everything, serial)
-      python experiments/R11_measured_cliff.py system 0   (one variant and
-            share index, written to results/R11_parts/; six such runs in
-            parallel take about a sixth of the time)
+Run:  python experiments/R11_measured_cliff.py            everything, serial
+      python experiments/R11_measured_cliff.py system 0   one variant and share
+            index, written to results/R11_parts/
       python experiments/R11_measured_cliff.py oracle system 0
-            (the oracle check for one variant and share index, written to
-            results/R11_parts/oracle_<variant>_<share>.json)
-      python experiments/R11_measured_cliff.py merge      (parts -> one file)
-      Either part command split by seed: append `seed <k>` (k = 0..5, one
-            row to results/R11_parts/seeds/), then run it once more with
-            `join` in place of `seed <k>` to build the part from the rows.
+            the oracle rule for one variant and share index, written to
+            results/R11_parts/oracle_<variant>_<share>.json
+      python experiments/R11_measured_cliff.py merge      parts -> one file
+      Both part commands can be split by seed: append `seed <k>` (k = 0..5),
+            then run once more with `join` in place of `seed <k>`.
 """
 import collections
 import datetime
@@ -116,10 +96,8 @@ def curtailment():
 
 
 def series_dated(store, ba):
-    """E1.series for the default specification, plus the date of each hour.
-
-    The arrays equal E1.series' output (checked below), so the estimator sees
-    the same observations as E1."""
+    """E1.series for the default specification, plus the date of each hour.  The
+    assertion below checks that the arrays equal E1.series' output."""
     hr, dem, E, vre = E1.series(store, ba)
     d = store["ba"][ba]
     F = E1.factors(E1.EF_GAS_DEFAULT)
@@ -183,11 +161,8 @@ def calibrate_uncurtailed(cur):
     c1 = E1.calibrate(store, BA, nboot=1)
     assert np.allclose(m_all, c1["mef_h"], rtol=1e-12, equal_nan=True)
     assert np.allclose(b_all, c1["beta_h"], rtol=1e-10, equal_nan=True)
-    # No System curtailment in either hour of the pair.  Requiring no Local
-    # curtailment either leaves no pairs at all in HE09-HE16 (some pocket
-    # curtails on 89-97% of those hours), and E1 still finds a marginal
-    # factor of about 360 kg/MWh there, so Local curtailment does not set
-    # the balancing authority's margin.
+    # m_nc: no System curtailment in either hour of the pair.  m_na: no
+    # curtailment of any kind, kept for comparison (too few pairs in HE09-HE16).
     m_nc, b_nc, n_nc = estimate(hr, dem, E, vre, keep_obs=sysc <= 0.0)
     m_na, b_na, n_na = estimate(hr, dem, E, vre, keep_obs=anyc <= 0.0)
 
@@ -217,19 +192,16 @@ def headroom(cur, days, variant):
 # one instance
 # --------------------------------------------------------------------------
 
-LAST_CLIFF = {}    # the last optimum cliff_optimum returned (R14 reads it)
+LAST_CLIFF = {}    # the optimum that cliff_optimum returned last, read by R14
 
 
 def cliff_optimum(cl, inst, x0):
-    """The cliff optimum: R11's planner from x0, or the exact solver if it stalls.
+    """The cliff optimum: the sweeping planner from x0, or the exact solver.
 
-    The planner's decrease stalls on some headrooms: the 2025 headroom at a
-    1.9% share (R14, certificates 5e-7 to 2e-5) and System+Local at 0.38%
-    (1.1e-7).  Continuing the planner from there took hours without meeting
-    the certificate.  On those instances the optimum is computed exactly from
-    the polymatroid structure (experiments/cliff_exact.py), and R11's planner,
-    started at that point, must certify it.  Runs that certify in the first
-    call never reach the fallback, so their numbers are unchanged."""
+    The sweeps stall above the required certificate on some headrooms (the 2025
+    headroom at a 1.9% share, System+Local at 0.38%).  There the optimum comes
+    from the polymatroid structure (cliff_exact.py), and the planner, started at
+    that point, has to certify it."""
     r = planner(cl, inst.X, x0, K=200, tol=1e-14, cert_tol=1e-10,
                 patience=3)
     r["exact"] = False
@@ -309,7 +281,7 @@ def summarise(rows):
 
 
 def oracle_point(p, cl, share, seed):
-    """Static signalling with the oracle signal G(y*), for one seed."""
+    """The static rule with the signal G(y*), for one seed."""
     a, m, b, dm = p
     inst = E9.build(a, m, b, dm, share, seed)
     xp = planner_certified(inst)[0]
@@ -329,10 +301,10 @@ def seed_file(kind, var, share, sd):
 
 
 def oracle(var, share, seed_only=None, join=False):
-    """Run the oracle check and pair it with the stored part's Nash rows.
+    """Run the oracle rule and pair it with the stored part's Nash rows.
 
     seed_only: compute that seed alone and store its row.  join: read the
-    stored rows instead of computing them, then check and summarise."""
+    stored rows instead of computing them, then check and summarize."""
     meta, cur = curtailment()
     cal = calibrate_uncurtailed(cur)
     days = [d for d in cal["days"] if "2024-07-01" <= d <= "2024-12-31"]

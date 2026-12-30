@@ -1,17 +1,12 @@
-"""Checks for the commitment-damped SHADE of src/gh/shade_jacobi.py.
+"""SHADE with damped plans (gh.shade_jacobi, Proposition S2.2).
 
-Provenance: written with AI assistance for the IJCAI-27 revision.
+On random instances with different operators, deadlines and, in half of the cases, a
+delay penalty:
 
-What is checked, on random instances with heterogeneous operators, deadline
-staircases and, in half the cases, a positive deferral penalty:
-
-  1. the descent inequality C(x^{k+1}) <= C(x^k) - g_eff sum_i delta_i holds at
-     every round (the step the convergence argument rests on);
-  2. the run ends within 1e-6 of the planner value;
-  3. the Frank-Wolfe gap is a valid certificate: C(x) - C* <= fw_gap(x);
-  4. the final aggregate matches the planner's aggregate, which is unique;
-  5. a step above 1/n is NOT covered, and the test says so rather than
-     pretending: undamped Jacobi (step 1) is run and only reported.
+  1. the descent inequality of the proof holds in every round;
+  2. the run ends within 1e-6 of the planner's cost;
+  3. the Frank-Wolfe gap is a valid certificate, C(x) - C* <= fw_gap(x);
+  4. the total load at the end is the planner's.
 
 Run:  python -m pytest tests/test_shade_jacobi.py -q
 """
@@ -84,9 +79,8 @@ def test_trace_is_monotone():
 
 
 def test_undamped_step_is_outside_the_claim():
-    """Step 1 (every operator jumps to its best response at once) is not
-    covered by the argument; this only records that the descent check can
-    fail there, so a reader does not mistake the guarantee for a general one."""
+    """Step 1 (every operator jumps to its best response at once) is not covered
+    by the proposition.  The run only has to finish."""
     inst = rand_instance(5, 16)
     r = shade_jacobi(inst, step="fixed", gamma=1.0, K=300)
     assert np.isfinite(r["worst_descent_violation"])

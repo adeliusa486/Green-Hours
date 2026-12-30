@@ -1,0 +1,45 @@
+% Supplement, written by make_plots.py from V2.json: do not edit by hand.
+\definecolor{ink}{HTML}{33424F}
+\begin{tikzpicture}
+\begin{axis}[name=a,
+  scale only axis, clip=true,
+  tick label style={font=\figfont, inner sep=1.5pt},
+  /pgf/number format/assume math mode=true,
+  label style={font=\figfont, inner sep=1pt},
+  title style={font=\figfont, anchor=base west,
+               at={(0,1)}, inner sep=0pt, yshift=-1.6pt},
+  grid=major, grid style={gray!16, line width=0.5pt},
+  axis line style={gray!55, line width=0.5pt}, tick style={draw=none},
+  every axis plot/.append style={line width=0.95pt, line join=round},
+  width=3.45cm, height=2.4cm,
+  xmin=0, xmax=4, xtick={0,1,2,3,4}, ymin=0, ymax=0.95, ytick={0.2,0.4,0.6,0.8},
+  yticklabels={0.2,0.4,0.6,0.8}, xlabel={noise $\sigma$, g/kWh},
+  title={(a) interior, change in cost},
+]
+\addplot[ink, mark=*, mark size=1.2pt] coordinates {(0,0.0000) (0.3125,0.0054) (0.625,0.0217) (0.9375,0.0487) (1.25,0.0866) (1.875,0.1951) (2.5,0.3484) (3.75,0.7999)};
+\node[font=\figfont, anchor=east, inner sep=1.5pt] at (axis cs:2.35,0.42) {$\Delta=0$};
+\end{axis}
+\begin{axis}[at={(a.south east)}, anchor=south west, xshift=0.85cm,
+  scale only axis, clip=true,
+  tick label style={font=\figfont, inner sep=1.5pt},
+  /pgf/number format/assume math mode=true,
+  label style={font=\figfont, inner sep=1pt},
+  title style={font=\figfont, anchor=base west,
+               at={(0,1)}, inner sep=0pt, yshift=-1.6pt},
+  grid=major, grid style={gray!16, line width=0.5pt},
+  axis line style={gray!55, line width=0.5pt}, tick style={draw=none},
+  every axis plot/.append style={line width=0.95pt, line join=round},
+  width=3.45cm, height=2.4cm,
+  xmin=0, xmax=50, xtick={0,10,20,30,40}, ymin=-330, ymax=70,
+  ytick={-300,-200,-100,0}, yticklabels={$-$300,$-$200,$-$100,0},
+  xlabel={noise $\sigma$, g/kWh}, title={(b) all load in one slot},
+]
+\draw[black!55, line width=0.5pt] (axis cs:0,0) -- (axis cs:50,0);
+\addplot[ink, mark=*, mark size=1.2pt] coordinates {(0,0.0000) (0.3125,-21.6592) (0.625,-43.0853) (0.9375,-64.2783) (1.25,-85.2383) (1.875,-126.4591) (2.5,-166.7477) (3.75,-244.5276)};
+\addplot[ink, dash pattern=on 4pt off 1.3pt, mark=*, mark size=1.2pt, mark options={solid}] coordinates {(0,0.0000) (4,0.0000) (8,-0.0930) (12,-8.6979) (16,-50.3456) (24,-176.2490) (32,-260.8177) (48,-300.4042)};
+\addplot[ink, dash pattern=on 0.9pt off 1.2pt, mark=*, mark size=1.2pt, mark options={solid}] coordinates {(0,0.0000) (4,0.0000) (8,0.0000) (12,0.0000) (16,0.0000) (24,0.0000) (32,0.3947) (48,37.0523)};
+\node[font=\figfont, anchor=west, inner sep=1.5pt] at (axis cs:4.6,-238) {$\Delta=106$};
+\node[font=\figfont, anchor=west, inner sep=1.5pt] at (axis cs:23.5,-140) {$\Delta=147$};
+\node[font=\figfont, anchor=south, inner sep=1.5pt] at (axis cs:22,8) {$\Delta=272$};
+\end{axis}
+\end{tikzpicture}

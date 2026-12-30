@@ -1,11 +1,9 @@
 """The curtailment cliff with measured headroom: expected emissions over the
-observed days, its exact block minimiser, and a certified planner.
-
-Provenance: written with AI assistance for the IJCAI-27 revision.
+observed days, its exact block minimizer, and a certified planner.
 
 Model.  On day d, in slot t, the first H_dt MWh of added load is served by
 wind or solar output that would otherwise be curtailed, so it adds (almost)
-nothing.  Past the headroom the grid responds as in the paper's smooth model,
+nothing.  Past the headroom the grid responds as in the smooth model,
 with marginal factor m_hi_t and curvature b_hi_t.  The marginal emission
 response of day d is
 
@@ -39,7 +37,7 @@ sets: the set with summed parameters is a strict relaxation
 (gh.baselines.planner_aggregate explains why).  `planner` runs Gauss-Seidel
 sweeps on this cost: each operator in turn moves to its exact best response
 argmin_{x_i in X_i} C(y_-i + x_i) (`block_min`), so C falls at every step.
-(The commitment-damped Jacobi iteration of gh.shade_jacobi is available as
+(The plan-damped Jacobi iteration of gh.shade_jacobi is available as
 method="jacobi"; it also descends but is far slower here.)  The result is
 accepted with the Frank-Wolfe gap sum_i G(y).(x_i - s_i),
 s_i = argmin_{X_i} G(y).s, which bounds C(x) - C* from above because C is
@@ -167,7 +165,7 @@ class MixtureCliff:
 
 
 # --------------------------------------------------------------------------
-# exact block minimiser: min sum_t V_t(s_t + x_t) over a Feasible set
+# exact block minimizer: min sum_t V_t(s_t + x_t) over a Feasible set
 # --------------------------------------------------------------------------
 
 def _fill_level(cl, rows, s, E, u, iters=200):
@@ -280,11 +278,11 @@ def _line(cl, y, d):
 
 def planner(cl: MixtureCliff, Xs, x0, method="gs", K=3000, tol=1e-12,
             cert_tol=1e-9, patience=3, fw_step=True):
-    """Minimise C over the product of the feasible sets, from feasible x0.
+    """Minimize C over the product of the feasible sets, from feasible x0.
 
     method="gs" (default): Gauss-Seidel sweeps; each operator in turn moves
     to its exact best response argmin_{x_i in X_i} C(y_-i + x_i).
-    method="jacobi": the commitment-damped Jacobi iteration of
+    method="jacobi": the plan-damped Jacobi iteration of
     gh.shade_jacobi, every operator moving the same exact line-search step
     toward its best response to the others' committed schedules.
 
@@ -292,17 +290,14 @@ def planner(cl: MixtureCliff, Xs, x0, method="gs", K=3000, tol=1e-12,
     sweep is followed by a Frank-Wolfe step with exact line search: every
     operator moves toward its linear best response to the current marginal
     G(y).  The cost depends on the schedules only through y = sum_i x_i, so
-    a block's minimiser is not unique and one-operator-at-a-time moves can
+    a block's minimizer is not unique and one-operator-at-a-time moves can
     stall short of the optimum when an improvement needs two operators to
-    move together (seen on the System+Local headroom at a 0.38% share:
-    certificate 1.5e-5 after the sweeps stopped improving).  The
-    Frank-Wolfe step lowers C whenever the certificate is positive, so the
-    combined iteration cannot stall at a non-optimal point.  The run stops
-    once the Frank-Wolfe certificate is at most cert_tol of the cost, or once
-    the relative decrease has stayed below tol for `patience` rounds.  Jacobi needs far more rounds on this
-    cost (the ramps make it ill-conditioned): on a CAISO instance two
-    Gauss-Seidel sweeps reach a certificate of 1e-16.  Returns dict(x, cost,
-    rounds, cert, hist), cert = Frank-Wolfe gap / cost."""
+    move together.  The Frank-Wolfe step lowers C whenever the certificate is
+    positive.  The run stops once the Frank-Wolfe certificate is at most
+    cert_tol of the cost, or once the relative decrease has stayed below tol
+    for `patience` rounds.  Jacobi needs far more rounds on this cost, because
+    the ramps make it ill-conditioned.  Returns dict(x, cost, rounds, cert,
+    hist), cert = Frank-Wolfe gap / cost."""
     x = np.array(x0, float)
     n = len(Xs)
     y = x.sum(axis=0)

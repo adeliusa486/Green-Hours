@@ -1,5 +1,5 @@
 {
- "provenance": "REPLAY-GRID (EIA-930 Jul-Dec 2024) / MODELLED (Cambium 2024 Mid-case, year 2025, month-hour) / SIM-WORKLOAD, today's share",
+ "provenance": "REPLAY-GRID (EIA-930 Jul-Dec 2024) / MODELED (Cambium 2024 Mid-case, year 2025, month-hour) / SIM-WORKLOAD, reference share",
  "cambium_source": "https://scenarioviewer.nlr.gov/ (project Cambium 2024, uuid 5c7bef16-7e38-4094-92ce-8b03dfa93380, file 69143: Cambium24_allScenarios_month-hour_gea.zip)",
  "cambium_sha256": "2633dbbcf235f24c9ac12d12cfb8e6f1281084589a55c7a930386da838cb7ddd",
  "regions": {

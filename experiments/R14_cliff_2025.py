@@ -1,43 +1,34 @@
-"""R14 -- the measured cliff out of sample: CAISO, January-May 2025.
+"""R14: the measured cliff out of sample (CAISO, January-May 2025).
 
-Provenance: written with AI assistance for the IJCAI-27 revision.
+R11 measures the curtailment cliff on July-December 2024, the period on which the
+model is calibrated.  R14 runs R11's code on later months:
 
-R11 measures the curtailment cliff on July-December 2024, the half-year every
-other number in the paper is calibrated on.  This script reruns R11's code,
-unchanged, on months it has never seen:
+  * CAISO "Production and Curtailments Data - 2025", 1 January to 31 May 2025
+    (all that the workbook held when it was downloaded on 24 December 2026),
+    summed to hourly MWh by scripts/derive_caiso_curtailment.py
+    (data/caiso_curtailment_hourly_2025.json).  System 0.55 TWh and Local
+    2.19 TWh in five months, against 0.27 and 3.15 TWh in all of 2024.
+  * EIA-930 BALANCE file January-June 2025, cut to the same five months, for the
+    response above the headroom.
 
-  * CAISO "Production and Curtailments Data - 2025", 1 January - 31 May 2025
-    (all the workbook held when it was downloaded on 24 December 2026), summed
-    to hourly MWh by scripts/derive_caiso_curtailment.py into
-    data/caiso_curtailment_hourly_2025.json.  System 0.55 TWh and Local
-    2.19 TWh in five months, against 0.27 and 3.15 TWh in all of 2024: spring
-    is when CAISO curtails, so the cliff is stronger here than in R11.
-  * EIA-930 BALANCE January-June 2025 (V18's file), cut to the same five
-    months, for the response past the headroom.
-
-Two games, each scored against the 2025 cliff:
-  fixed   operators charged R0's 2024 primary profile, as in R11.  Nash and
+Two games, both scored against the 2025 cliff:
+  fixed   operators are charged the 2024 primary profile, as in R11.  Nash and
           the baselines are R11's schedules (checked at run time against the
-          stored R11 part, through the smooth-model ratios); only the
-          yardstick moves.  This is a clearinghouse that calibrated last year.
-  refit   the operators' profile (a, m, b, daily load) re-estimated on the
-          five months with E1.hourly_profile and conformed as R0 conforms it,
-          so the game and the yardstick come from the same months.
+          stored R11 part, if there is one), only the cost that scores them
+          changes.  This is a clearinghouse that calibrated the year before.
+  refit   the operators' profile (a, m, b, daily load) is estimated on the five
+          months, so the game and the cost come from the same period.
 
-The response past the headroom is conformed against the 2025 average factor in
-both games, because it describes the 2025 grid.  Everything else is R11's:
-the estimator (day pairs with no System curtailment in either hour), the two
-headroom variants, the ramp, shares, seeds and methods, the cliff planner and
-its Frank-Wolfe certificate (R11.point is called as it is), and the oracle
-check with G(y*), computed here from the same cliff optimum that R11.point
-computes rather than from a second one (R11.cliff_optimum, which falls back
-to the exact solver of experiments/cliff_exact.py where the planner stalls).
+The response above the headroom is conformed against the 2025 average factor in
+both games.  Estimator, headroom variants, ramp, shares, seeds, methods, planner
+and certificate are R11's (R11.point is called unchanged).  The rule with the
+signal G(y*) uses the optimum that R11.point has just computed.
 
 Run:  python experiments/R14_cliff_2025.py <fixed|refit> <variant> <share idx>
           one part, written to results/R14_parts/
       python experiments/R14_cliff_2025.py merge
-      Split by seed: append `seed <k>` (k = 0..5, one row to
-      results/R14_parts/seeds/), then `join` to build the part from the rows.
+      Split by seed: append `seed <k>` (k = 0..5), then run once more with `join`
+      in place of `seed <k>`.
 """
 import json
 import os
@@ -101,10 +92,9 @@ def load_2025():
 
 
 def calibrate_uncurtailed_2025(cur, store):
-    """R11.calibrate_uncurtailed on the 2025 store.  R11 calls E1.load()
-    inside; it is pointed at the 2025 store for the duration of the call, so
-    the estimator, the pair rule and R11's run-time check against
-    E1.calibrate are the same code."""
+    """R11.calibrate_uncurtailed on the 2025 store.  That function calls
+    E1.load(), which returns the 2025 store for the duration of the call, so the
+    estimator, the pair rule and the run-time check are the same code."""
     orig = E1.load
     E1.load = lambda path=None: store
     try:

@@ -1,37 +1,26 @@
-"""R15 -- does day-ahead knowledge of curtailment rescue a static signal?
+"""R15: a fixed signal that knows each day's curtailment in advance.
 
-Provenance: written with AI assistance for the IJCAI-27 revision.
+R11 publishes one signal for the whole half-year.  A clearinghouse might know the
+curtailment one day ahead and publish a signal for that day.  R15 gives it this
+knowledge.  For each sampled day d the headroom H_d is known exactly (a cliff
+built from that day alone).  Per day the script computes
 
-R11 publishes one static signal for the whole half-year, scored against the
-mixture of its 183 days.  One objection: a clearinghouse would know each day's
-curtailment a day ahead, and could publish that day's zero-load marginal
-G_d(0) instead.  This script gives the signal that knowledge.
+  * the optimum, with cliff_exact, certified by its Frank-Wolfe gap
+  * the static rule with G_d(0), the marginal at zero flexible load on that day:
+    0 where the day curtails, m_hi elsewhere
+  * the static rule with G_d(y*_d), the marginal at that day's optimum.  Inside
+    the headroom the marginal is almost flat (slope about 1e-8), so the order of
+    the hours that it induces rests on tiny differences and the result is
+    fragile
+  * the static rule with E1's marginal factor, and the Nash equilibrium of the
+    smooth game, neither of which depends on the day
+Costs are summed over the days, and closure = (C_Nash - C_rule) / (C_Nash - C*)
+on those sums.
 
-For each sampled day d the headroom H_d is known exactly (a one-day cliff,
-gh.measured_cliff.MixtureCliff on that day alone).  Per day:
-  * the optimum for that day, computed exactly by cliff_exact (decomposition
-    over the polymatroid Y = sum_i X_i, then R11's planner started there must
-    certify it with its Frank-Wolfe certificate).  R11's planner alone stalls
-    on these one-day cliffs: in the first run it stopped on 2024-07-02 at its
-    400-round cap with certificates 7e-4 to 1.2e-3 on all six seeds;
-  * day-ahead static signalling with G_d(0), the exact marginal at zero
-    flexible load for that day: 0 where the day curtails, m_hi elsewhere;
-  * day-ahead static signalling with the oracle G_d(y*_d), the true marginal
-    at that day's optimum.  This one is fragile: inside the headroom the
-    marginal is nearly flat (slope 2 b_lo, about 1e-8), so the hour order it
-    induces rests on differences of about 1e-10.  On 2024-07-03 (seed 0) the
-    planner's point, certified to 5e-8, gave 2.07 x C*; the exact optimum
-    gives 2.66 x C*.  Nash, E1 and G_d(0) agree to four decimals;
-  * R11's static signal with E1's smooth MEF, and the Nash equilibrium of the
-    smooth game (neither depends on the day).
-Costs are summed over the sampled days; closure = (C_Nash - C_rule) /
-(C_Nash - C*) on those sums.
+Days: a random sample of DAYS days from July-December 2024, curtailed or not, the
+same for every seed.  System curtailment, the reference share and twice it.
 
-Days: a fixed random sample of DAYS days from July-December 2024 (all days,
-curtailed or not, so the sample stands for the window), the same for every
-seed.  System curtailment, today's share and twice it.
-
-Run:  python experiments/R15_dayahead.py <share index> <seed>   (one part)
+Run:  python experiments/R15_dayahead.py <share index> <seed>   one part
       python experiments/R15_dayahead.py merge
 """
 import json

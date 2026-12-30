@@ -1,5 +1,4 @@
-# Pinned: the tolerances quoted in the supplement's Reproducibility
-# paragraph were measured against these versions.
+# versions that the stored results were computed with
 numpy==1.26.2
 scipy==1.11.4
 pytest==8.4.2

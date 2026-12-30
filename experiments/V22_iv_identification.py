@@ -1,54 +1,24 @@
-"""V22 -- is the marginal emission factor CAUSALLY identified?
+"""V22: an instrument for net load.
 
-Every empirical claim in the paper rests on an estimator the paper itself calls
-non-causal.  Sections 6 and 8 say so, and the peer reviews name it as the single
-thing that would most raise the empirical grade.  This script tries to fix it.
+E1 regresses the day-over-day change in emissions on the change in net load within an
+hour of the day.  Load and dispatch are determined together, which differencing does
+not undo, so the slope can be biased.
 
-THE PROBLEM.  E1 estimates MEF by regressing the day-over-day change in
-emissions on the day-over-day change in NET LOAD, inside an hour-of-day bin.
-Binning and differencing remove level and diurnal confounding.  They do not
-remove SIMULTANEITY: within the hour, curtailment and net load are jointly
-determined.  When wind is abundant the operator curtails, which lowers both the
-emissions increment and the measured net load, so the OLS slope is biased by an
-unknown amount in an unknown direction.
+Instrument.  EIA-930 lists each balancing authority's day-ahead demand forecast.  The
+change in the forecast error fe_t = demand_t - forecast_t is used as an instrument for
+the change in net load.
+  Relevance.  A demand surprise enters net load one for one.  The first-stage F is
+  reported.
+  Exclusion.  The day-ahead schedule is made with the forecast, so the error arrives
+  after it and moves net load through demand only.  A weather surprise that moves
+  demand and renewable output together would violate this.  One instrument leaves
+  nothing to test the assumption with.
 
-THE INSTRUMENT.  EIA-930 publishes each balancing authority's own DAY-AHEAD
-demand forecast alongside realised demand.  Define the forecast error
+Reported per region, pooled over the target hours: the first-stage F, OLS and 2SLS with
+robust standard errors, the implied eta, and a Durbin-Wu-Hausman test of whether net
+load is exogenous.
 
-    fe_t = demand_t - demand_forecast_t                            [MW]
-
-and instrument the change in net load with the change in that error.
-
-  Relevance.  Net load = demand - wind - solar, so a demand surprise passes
-  into net load one for one.  Reported below as the first-stage F.
-
-  Exclusion.  fe is the UNANTICIPATED part of demand.  The day-ahead schedule,
-  including the curtailment plan, is built against the forecast, so the error is
-  news that arrives after those decisions.  It shifts net load through the
-  DEMAND term only, never through the wind or solar terms, which is exactly the
-  channel that makes OLS suspect here.
-
-  What would still break it.  A forecast error driven by a weather surprise that
-  also moves renewables.  That threat is NOT testable from this file: an
-  overidentification test needs a second valid instrument, and a lag or lead of
-  the forecast error will not do, because day-over-day differencing inside a bin
-  makes consecutive errors share a level term (MA(1)) and so correlates any
-  neighbouring forecast error with the error term mechanically.  An earlier
-  version of this script reported a lead-instrument "placebo"; that test was
-  mis-specified for exactly this reason and has been removed.
-
-WHAT IS REPORTED.  First-stage F, OLS and 2SLS with robust standard errors, and
-a Durbin-Wu-Hausman test of whether net load is exogenous.  The exclusion
-restriction remains an assumption and is labelled as one.
-
-WHAT THIS SCRIPT DOES NOT DO.  It does not claim the IV estimate is the truth,
-and it does not replace the paper's estimator.  It tests whether the paper's
-OLS estimator is detectably biased, and reports the answer either way.
-
-    python V22_iv_identification.py            # all three regions
-    python V22_iv_identification.py --ba CISO
-
-Writes results/V22.json.
+Run:  python experiments/V22_iv_identification.py [--ba CISO]      -> results/V22.json
 """
 import argparse
 import json
@@ -83,8 +53,8 @@ def _tsls(y, X, Z):
 
 
 def _first_stage_F(x, z):
-    """F for the excluded instrument in a one-regressor first stage, no
-    constant (both series are already first differences about zero)."""
+    """F of the instrument in a first stage with one regressor and no
+    constant (both series are first differences)."""
     n = len(x)
     if n < 3:
         return float("nan")
@@ -102,7 +72,7 @@ def _first_stage_F(x, z):
 def estimate(store, ba, boundary="consumption"):
     hr, dem, E, vre = E1.series(store, ba, E1.EF_GAS_DEFAULT, boundary)
 
-    # Re-derive the mask series() applied, so the forecast lines up row for row.
+    # the mask that series() applies, so that the forecast has the same rows
     d = store["ba"][ba]
     G = d["gen"]
     own_g = G.sum(axis=1)
@@ -135,7 +105,7 @@ def estimate(store, ba, boundary="consumption"):
     T = E1.T
     out = {k: np.full(T, np.nan) for k in
            ("aef", "mef_ols", "mef_iv", "beta_ols", "beta_iv",
-            "F", "n", "fe_sd", "placebo_iv")}
+            "F", "n", "fe_sd")}
     acc = {k: [] for k in ("de", "dL", "dF", "Lc", "bin")}
 
     for h in range(1, T + 1):
@@ -173,13 +143,6 @@ def estimate(store, ba, boundary="consumption"):
             out["beta_iv"][h - 1] = 0.5 * float(_tsls(de, X, Z)[1])
         except np.linalg.LinAlgError:
             pass
-
-        # --- placebo: instrument with the NEXT day's forecast error --------
-        # A valid instrument acts contemporaneously.  A lead should not.
-        if len(dF) > 2:
-            dFl, del_, dLl = dF[1:], de[:-1], dL[:-1]
-            if abs(float(dFl @ dLl)) > 1e-9:
-                out["placebo_iv"][h - 1] = float(dFl @ del_ / (dFl @ dLl))
 
     pool = {k: (np.concatenate(v) if v else np.array([])) for k, v in acc.items()}
     return out, hr, aef_obs, pool
@@ -231,11 +194,8 @@ def main():
             continue
 
         # ---- POOLED over the target bins -----------------------------------
-        # A per-bin Wald ratio with a first-stage F near 2 is not interpretable,
-        # and averaging such ratios is worse: a near-zero denominator dominates.
-        # The paper reports ONE eta for the target set, so the pooled estimate is
-        # the natural object, and pooling is what buys a usable first stage --
-        # F scales with n at fixed first-stage R^2.
+        # Single bins have a weak first stage, and a mean of ratios with small
+        # denominators would be dominated by a few of them.
         sel = np.isin(pool["bin"], ix)
         de, dL, dF, Lc = (pool[k][sel] for k in ("de", "dL", "dF", "Lc"))
         n = len(de)
@@ -248,13 +208,6 @@ def main():
             b_i = 0.5 * float(_tsls(de, X, Z)[1])
         except np.linalg.LinAlgError:
             b_i = float("nan")
-        # placebo: the NEXT day's forecast error.  A contemporaneous dispatch
-        # response must not be recovered by a lead.
-        plc = float("nan")
-        if n > 3:
-            dFl, del_, dLl = dF[1:], de[:-1], dL[:-1]
-            if abs(float(dFl @ dLl)) > 1e-9:
-                plc = float(dFl @ del_ / (dFl @ dLl))
 
         # ---- inference -----------------------------------------------------
         # Robust (HC0) standard errors for both estimators, then a
@@ -310,24 +263,13 @@ def main():
             eta_iv_ci95=[eta_lo, eta_hi],
             dwh_t=t_dwh,
             dwh_rejects_exogeneity=bool(abs(t_dwh) > 1.96),
-            # The lead-instrument placebo reported by an earlier version of this
-            # script was MIS-SPECIFIED and has been removed.  Day-over-day
-            # differencing inside a bin makes consecutive errors share a level
-            # term (MA(1)), so a lagged or led forecast error is mechanically
-            # correlated with the error and cannot serve as a placebo OR as a
-            # second instrument.  No valid overidentification test is available
-            # from this file alone; the estimator stays just-identified and the
-            # exclusion restriction stays an assumption.
-            overid_test_available=False,
             verdict=(
                 "instrument too weak to interpret (first-stage F < 10)"
                 if not np.isfinite(Fpool) or Fpool < 10.0 else
-                ("first stage strong; DWH REJECTS exogeneity of net load, so "
-                 "the OLS estimator the paper uses is detectably biased here, "
-                 "and 2SLS puts eta lower"
-                 if abs(t_dwh) > 1.96 else
-                 "first stage strong; DWH cannot reject exogeneity, so OLS is "
-                 "not detectably biased here")),
+                "DWH test does not reject exogeneity of net load"
+                if abs(t_dwh) <= 1.96 else
+                "DWH test rejects exogeneity of net load; 2SLS puts eta "
+                + ("higher" if eta_i > eta_o else "lower") + " than OLS"),
             per_bin={k: [None if not np.isfinite(x) else float(x)
                          for x in o[k]] for k in o},
         )

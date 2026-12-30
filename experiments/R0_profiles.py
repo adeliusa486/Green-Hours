@@ -1,24 +1,21 @@
-"""R0 -- hourly grid profiles under every specification, computed once.
+"""R0: hourly grid profiles under every specification, computed once.
 
-Provenance: written with AI assistance for the IJCAI-27 revision.
+The R scripts all need the same inputs: for each region and each estimator
+specification of E8, the 24 hourly values of the average factor a_t, the
+marginal factor m_t and the slope b_t, the daily load, and the mean hourly
+demand D_t.  Parsing the 48 MB EIA file and re-running the regressions inside
+every experiment would cost minutes each time, so this script does it once and
+writes results/R0_profiles.json.
 
-The R-series experiments (R1-R8) all need the same inputs: for each region and
-each estimator specification of E8, the 24 hourly values of the average factor
-a_t, the marginal factor m_t and the curvature b_t, the daily load, and the
-mean hourly demand D_t.  Parsing the 48 MB EIA file and re-running the
-regressions inside every experiment would cost minutes each time, so this
-script does it once and writes results/R0_profiles.json.
+Specifications are E8's one-axis-at-a-time grid around the primary (consumption
+boundary, net-load regressor, OLS, full window): 20 cells per region.  Missing
+hour-of-day bins are filled by periodic interpolation, the rule E1 and E9 use.
+Both the raw and the conformed vectors (MEF >= AEF, beta floored,
+E3_main.conform) are stored, with the number of clipped bins.
 
-Specifications are E8's one-axis-at-a-time grid around the primary
-(consumption boundary, net-load regressor, OLS, full window): 20 cells per
-region.  Missing hour-of-day bins are filled by periodic interpolation, the
-same rule E1 and E9 use.  Both the raw and the conformed (MEF >= AEF, beta
-floored, E3_main.conform) vectors are stored, with the number of clipped bins.
-
-The primary profile is stored twice: once from E1.hourly_profile, which is
-exactly what E3 builds its instances from, and once from E8.estimate.  R-series
-experiments use the E1 copy for the primary, so their primary-specification
-numbers are comparable with Table 1.
+The primary profile is stored twice: once from E1.hourly_profile, which is what
+E3 builds its instances from, and once from E8.estimate.  The R scripts use the
+E1 copy for the primary, so their numbers compare with the main comparison.
 
 Run:  python experiments/R0_profiles.py          (minutes; reads data/)
 """

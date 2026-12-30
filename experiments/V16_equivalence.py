@@ -1,32 +1,17 @@
-"""V16 -- equivalence, power, and the per-region sign split behind Table 1.
+"""V16: equivalence tests, power, and the differences per region.
 
-Three things V15 does not supply.
+Computed from the stored means, intervals and pair counts of V15 and E3, without a
+new run:
 
-1. An EQUIVALENCE test.  "A paired test cannot separate it from zero" is an
-   underpowered non-detection, not evidence of equivalence.  Two one-sided
-   tests (TOST) against a margin stated in advance either convert that into a
-   positive claim or decline to.  The margin is a quarter of the equilibrium's
-   own gap over the planner -- the same 25% criterion Section 7.3 uses to call
-   a channel material -- so it is fixed by the paper's existing convention
-   rather than chosen to get an answer.
+  1. Two one-sided t-tests (TOST) of each method against the equilibrium.  The
+     margin is a quarter of the equilibrium's own gap to the planner, the same
+     fraction that Section 7.3 uses as a threshold.
+  2. The power of the paired test at the observed effect, and the smallest
+     difference that it would find with a power of 80%.
+  3. The mean difference per region.  The pooled mean of carbon-agnostic scheduling
+     is close to zero because the regions have opposite signs.
 
-2. POWER.  What the paired test actually had against the observed effect, and
-   the smallest difference the design would have detected.
-
-3. The PER-REGION SIGN SPLIT.  Pooling 20 seeds across 3 regions treats region
-   as nuisance, which sits badly with this paper's own argument that the three
-   regions differ qualitatively.  The pooled carbon-agnostic mean is near zero
-   because the regions disagree in SIGN, not because the effect is small in any
-   of them, and a reader cannot see that from the pooled number.
-
-This DERIVES everything from results/V15.json and results/E3.json, both already
-committed.  An earlier version of this script re-ran E3's methods to recover the
-per-seed ratios; that takes hours, died to Windows Modern Standby twice, and was
-never necessary -- V15 stores the mean, the interval and the pair count, which
-determine the standard deviation and hence every statistic below.  Deriving
-beats re-running when the inputs are sufficient.
-
-Writes results/V16.json.  Runs in under a second.
+Run:  python experiments/V16_equivalence.py      -> results/V16.json
 """
 import json
 import os
@@ -41,7 +26,7 @@ OUT = os.path.join(RES, "V16.json")
 BAS = ["CISO", "ERCO", "PJM"]
 NICE = {"CISO": "CAISO", "ERCO": "ERCOT", "PJM": "PJM"}
 REF = "Independent greedy"
-MARGIN_FRAC = 0.25          # a quarter of the equilibrium gap; fixed in advance
+MARGIN_FRAC = 0.25          # of the equilibrium gap
 
 
 def sd_from_ci(mean, ci_hi, n):
@@ -88,7 +73,7 @@ if __name__ == "__main__":
     margin = MARGIN_FRAC * gap
     out = {"provenance": "Derived from results/V15.json and results/E3.json; "
                          "no re-solve.  TOST equivalence against a margin of "
-                         "25% of the equilibrium gap, realised power, and the "
+                         "25% of the equilibrium gap, power, and the "
                          "per-region decomposition of the pooled difference.",
            "reference": REF, "equilibrium_gap": gap,
            "margin_frac_of_gap": MARGIN_FRAC, "margin": margin,
@@ -112,7 +97,7 @@ if __name__ == "__main__":
               f"{str(r['tost']['equivalent_at_05']):>6s} "
               f"{r['power_vs_observed']:7.2f}")
 
-    # ---- the per-region split the pooled number hides --------------------
+    # ---- per region ------------------------------------------------------
     print(f"\nper-region mean ratios (E3), against the equilibrium")
     print(f"{'region':<7s} {'agnostic':>9s} {'equilibrium':>12s} "
           f"{'difference':>11s}  direction")
@@ -127,10 +112,9 @@ if __name__ == "__main__":
 
     signs = {b: out["by_region_means"][b]["agnostic_worse"] for b in BAS}
     out["regions_disagree_in_sign"] = bool(len(set(signs.values())) > 1)
-    print(f"\nregions disagree in sign: {out['regions_disagree_in_sign']} "
-          f"-- the pooled mean is cancellation, not a small per-region effect")
+    print(f"\nregions disagree in sign: {out['regions_disagree_in_sign']}")
 
-    # the comparison that disciplines the jitter row
+    # jitter against carbon-agnostic scheduling: size and spread of the effect
     a = out["pooled"]["Carbon-agnostic"]
     j = out["pooled"]["Randomized jitter"]
     out["jitter_vs_agnostic"] = {
@@ -145,8 +129,7 @@ if __name__ == "__main__":
           f"{a['mean_diff']:+.5f}: jitter's effect is "
           f"{'SMALLER' if k['jitter_effect_is_smaller'] else 'larger'}, and "
           f"its spread is {k['sd_ratio_agnostic_over_jitter']:.1f}x narrower.")
-    print(f"both inside the equivalence margin: {k['both_inside_margin']} "
-          f"-- significance separates variance, not effect")
+    print(f"both inside the equivalence margin: {k['both_inside_margin']}")
 
     with open(OUT, "w") as f:
         json.dump(out, f, indent=1)

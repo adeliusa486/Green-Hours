@@ -1,32 +1,27 @@
-"""R16 -- a public modelled marginal rate (NREL/NLR Cambium 2024) as the signal.
+"""R16: a public modeled marginal rate (NREL's Cambium 2024) as the signal.
 
-Provenance: written with AI assistance for the IJCAI-27 revision.
+A scheduler that does not estimate the marginal factor itself would download one.
+Cambium's short-run marginal emission rate (srmer_co2_c) is a public choice for the
+United States.
 
-R1/R1b feed the game synthetic errors in the published marginal factor.  A
-scheduler that does not estimate its own factor would download one; Cambium's
-short-run marginal emission rate (srmer_co2_c) is the standard public choice
-in the United States.  This script asks two questions.
+1.  How far is Cambium's 2025 Mid-case rate from the factor estimated from EIA-930
+    (E1, July-December 2024) in level, in shape (Pearson and rank correlation over
+    the 24 hours) and in the hourly deviation after removing the mean, the part that
+    changes a schedule?  Cambium's month-hour means are averaged over July to
+    December, weighted by days.  Cambium reports hours 0-23 in local standard time
+    (column tz), and EIA-930's hour number is the hour ending in local clock time, so
+    E1's index h is the clock hour [h, h+1).  In daylight time (July to October)
+    clock hour h is standard hour h-1.  "dst" aligns for this, "raw" does not.  PJM is
+    the mean of Cambium's regions PJM_East (Eastern time) and PJM_West (Central time,
+    shifted by one hour), weighted by busbar load.
+2.  What happens when Cambium is the published factor?  As in R1b, a static schedule
+    and SHADE's limit use it, and both are scored with E1's social cost at today's
+    share over six seeds.  Signals: E1's own factor (truth), Cambium's SRMER (dst and
+    raw), its long-run rate LRMER (dst), its average rate aer_load_co2_c (dst), and a
+    flat signal.
 
-1.  How far is Cambium's 2025 Mid-case rate from the factor we measure from
-    EIA-930 (E1, July-December 2024), in level, in shape (Pearson and rank
-    correlation over the 24 hours) and in the de-meaned hourly deviation, the
-    part that changes a schedule?  Cambium month-hour means are averaged over
-    July-December, weighted by days.  Cambium reports hours 0-23 in local
-    STANDARD time (column tz); EIA-930's hour number is hour ending in local
-    clock time, so E1 index h is clock hour [h, h+1).  During daylight time
-    (July-October, most of November is standard time) clock hour h is standard
-    hour h-1.  "dst" aligns for this, "raw" does not; both are reported.
-    PJM is the busbar-load-weighted mean of Cambium's PJM_East (ET) and
-    PJM_West (CT) regions, PJM_West shifted one hour to Eastern time.
-2.  What does the game do when Cambium is the published factor?  As in R1b:
-    a static schedule on m_pub (rev_common.signal_static) and SHADE's limit,
-    the planner of the published model (R1b.shade_outcome), both scored with
-    the true (E1) social cost at today's share, six seeds.  Signals: the truth,
-    Cambium SRMER (dst and raw), Cambium LRMER (dst), Cambium's average rate
-    aer_load_co2_c (dst), and a flat signal (no information) as the floor.
-
-Run:  python experiments/R16_cambium.py [CISO|ERCO|PJM ...]
-      python experiments/R16_cambium.py merge
+Run:  python experiments/R16_cambium.py [CISO|ERCO|PJM ...]   one file per region
+      python experiments/R16_cambium.py merge                 -> R16_cambium.json
 """
 import glob
 import json
@@ -142,8 +137,8 @@ def merge():
         out[d["region"]] = d
     cam = json.load(open(CAMBIUM))
     save("R16_cambium.json", dict(
-        provenance=("REPLAY-GRID (EIA-930 Jul-Dec 2024) / MODELLED (Cambium 2024 "
-                    "Mid-case, year 2025, month-hour) / SIM-WORKLOAD, today's share"),
+        provenance=("REPLAY-GRID (EIA-930 Jul-Dec 2024) / MODELED (Cambium 2024 "
+                    "Mid-case, year 2025, month-hour) / SIM-WORKLOAD, reference share"),
         cambium_source=cam["source"], cambium_sha256=cam["source_sha256"],
         regions=out))
 

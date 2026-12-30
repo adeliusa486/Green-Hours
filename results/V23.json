@@ -1,0 +1,643 @@
+{
+ "provenance": "Descriptive facts from EIA-930, E1.json and the curtailment files.",
+ "caiso_net_import_share": 0.1632358185785013,
+ "caiso_net_import_share_max_hour": 0.42639812467109983,
+ "regions": {
+  "CISO": {
+   "mef_mean": 415.2921231902901,
+   "aef_mean": 234.17765499174064,
+   "mef_rel_se_median": 0.024148379208542944,
+   "mef_rel_se_max": 0.0318144554484594,
+   "aef_spread": 2.5926405530253103,
+   "mef_spread": 1.293009731129261,
+   "min_mef_lower_minus_aef": 110.83231753527838
+  },
+  "ERCO": {
+   "mef_mean": 533.3346491066164,
+   "aef_mean": 336.08379123239973,
+   "mef_rel_se_median": 0.014832404037407484,
+   "mef_rel_se_max": 0.023291803008388103,
+   "aef_spread": 1.4203808749012778,
+   "mef_spread": 1.1481268022697215,
+   "min_mef_lower_minus_aef": 84.25627125302384
+  },
+  "PJM": {
+   "mef_mean": 538.064652937394,
+   "aef_mean": 341.2120236216139,
+   "mef_rel_se_median": 0.02010809114814714,
+   "mef_rel_se_max": 0.07406101603261757,
+   "aef_spread": 1.0955396881392996,
+   "mef_spread": 1.2946780213968485,
+   "min_mef_lower_minus_aef": 83.26204382152781
+  }
+ },
+ "curtailment_TWh_2024": {
+  "system": 0.27112172740984775,
+  "local": 3.1522548592688775
+ },
+ "curtailment_TWh_2025_jan_may": {
+  "system": 0.5513800730243263,
+  "local": 2.190290572443047
+ },
+ "certificates": {
+  "n": 60,
+  "planner_gap_max": 7.094251518781319e-16,
+  "nash_gain_max": 1.3379286366343779e-11,
+  "load_in_negative_slope_hours": {
+   "CISO": 0.42374446971976293,
+   "ERCO": 0.0,
+   "PJM": 0.0
+  },
+  "planner_load_in_negative_slope_hours": {
+   "CISO": 0.42374446971976293,
+   "ERCO": 0.20405294438913307,
+   "PJM": 0.0
+  },
+  "rows": [
+   {
+    "region": "CISO",
+    "seed": 0,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.401014120618139,
+    "planner_load_in_negative_slope_hours": 0.40101412061813896,
+    "nash_gain": 1.1786094521953662e-11,
+    "nash_ratio": 1.0136112186037902
+   },
+   {
+    "region": "CISO",
+    "seed": 1,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.4192519856320498,
+    "planner_load_in_negative_slope_hours": 0.41925198563205,
+    "nash_gain": 1.1428184352723959e-11,
+    "nash_ratio": 1.0136988524166668
+   },
+   {
+    "region": "CISO",
+    "seed": 2,
+    "planner_gap": 1.9221035990119895e-16,
+    "load_in_negative_slope_hours": 0.38196450676397553,
+    "planner_load_in_negative_slope_hours": 0.3819645067639755,
+    "nash_gain": 1.3379286366343779e-11,
+    "nash_ratio": 1.013407567094228
+   },
+   {
+    "region": "CISO",
+    "seed": 3,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.46580698722647135,
+    "planner_load_in_negative_slope_hours": 0.4658069872264716,
+    "nash_gain": 4.483092384903829e-12,
+    "nash_ratio": 1.0147821699334505
+   },
+   {
+    "region": "CISO",
+    "seed": 4,
+    "planner_gap": 5.956270155876025e-17,
+    "load_in_negative_slope_hours": 0.42645265701508467,
+    "planner_load_in_negative_slope_hours": 0.4264526570150846,
+    "nash_gain": 7.439904673799698e-12,
+    "nash_ratio": 1.013694953543343
+   },
+   {
+    "region": "CISO",
+    "seed": 5,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.4235153527278467,
+    "planner_load_in_negative_slope_hours": 0.42351535272784685,
+    "nash_gain": 8.535902833243898e-12,
+    "nash_ratio": 1.0129502673176025
+   },
+   {
+    "region": "CISO",
+    "seed": 6,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.37849588706663473,
+    "planner_load_in_negative_slope_hours": 0.3784958870666349,
+    "nash_gain": 7.910539767800571e-12,
+    "nash_ratio": 1.0149030715233722
+   },
+   {
+    "region": "CISO",
+    "seed": 7,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.4820671595247444,
+    "planner_load_in_negative_slope_hours": 0.48206715952474455,
+    "nash_gain": 6.6156390825171615e-12,
+    "nash_ratio": 1.0146857445735862
+   },
+   {
+    "region": "CISO",
+    "seed": 8,
+    "planner_gap": 4.043895296286228e-17,
+    "load_in_negative_slope_hours": 0.3795905572806177,
+    "planner_load_in_negative_slope_hours": 0.3795905572806177,
+    "nash_gain": 1.143068924296342e-11,
+    "nash_ratio": 1.0134966219754002
+   },
+   {
+    "region": "CISO",
+    "seed": 9,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.4156704279545039,
+    "planner_load_in_negative_slope_hours": 0.4156704279545041,
+    "nash_gain": 8.108292900318983e-12,
+    "nash_ratio": 1.0130929174587684
+   },
+   {
+    "region": "CISO",
+    "seed": 10,
+    "planner_gap": 3.2637640858780566e-16,
+    "load_in_negative_slope_hours": 0.45207608699731444,
+    "planner_load_in_negative_slope_hours": 0.4520760869973141,
+    "nash_gain": 5.901239615346751e-12,
+    "nash_ratio": 1.0145187987402136
+   },
+   {
+    "region": "CISO",
+    "seed": 11,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.4623373690711447,
+    "planner_load_in_negative_slope_hours": 0.4623373690711447,
+    "nash_gain": 5.832718388666446e-12,
+    "nash_ratio": 1.0130017766646957
+   },
+   {
+    "region": "CISO",
+    "seed": 12,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.46008136277525014,
+    "planner_load_in_negative_slope_hours": 0.46008136277524997,
+    "nash_gain": 9.921306251405668e-12,
+    "nash_ratio": 1.0139284472679488
+   },
+   {
+    "region": "CISO",
+    "seed": 13,
+    "planner_gap": 1.2828066563308231e-16,
+    "load_in_negative_slope_hours": 0.3290629746884648,
+    "planner_load_in_negative_slope_hours": 0.3290629746884646,
+    "nash_gain": 1.0331581834110798e-11,
+    "nash_ratio": 1.0135744107064937
+   },
+   {
+    "region": "CISO",
+    "seed": 14,
+    "planner_gap": 1.9008581224943888e-16,
+    "load_in_negative_slope_hours": 0.45434260473924004,
+    "planner_load_in_negative_slope_hours": 0.45434260473924026,
+    "nash_gain": 9.897791520212666e-12,
+    "nash_ratio": 1.0134988011255868
+   },
+   {
+    "region": "CISO",
+    "seed": 15,
+    "planner_gap": 1.9626084918363417e-17,
+    "load_in_negative_slope_hours": 0.40346199935612986,
+    "planner_load_in_negative_slope_hours": 0.4034619993561297,
+    "nash_gain": 1.0373875715486582e-11,
+    "nash_ratio": 1.0142449708725443
+   },
+   {
+    "region": "CISO",
+    "seed": 16,
+    "planner_gap": 1.1903951987728501e-16,
+    "load_in_negative_slope_hours": 0.34291942685242244,
+    "planner_load_in_negative_slope_hours": 0.3429194268524224,
+    "nash_gain": 1.2003475282979911e-11,
+    "nash_ratio": 1.014872779861539
+   },
+   {
+    "region": "CISO",
+    "seed": 17,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.428982677551326,
+    "planner_load_in_negative_slope_hours": 0.42898267755132596,
+    "nash_gain": 1.1845883954684352e-11,
+    "nash_ratio": 1.014832094536976
+   },
+   {
+    "region": "CISO",
+    "seed": 18,
+    "planner_gap": 1.2125714286319175e-16,
+    "load_in_negative_slope_hours": 0.5103302212166471,
+    "planner_load_in_negative_slope_hours": 0.5103302212166467,
+    "nash_gain": 7.122034700794908e-12,
+    "nash_ratio": 1.0137716231979155
+   },
+   {
+    "region": "CISO",
+    "seed": 19,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.45746502933725136,
+    "planner_load_in_negative_slope_hours": 0.4574650293372512,
+    "nash_gain": 1.0755155676950604e-11,
+    "nash_ratio": 1.0124209912320348
+   },
+   {
+    "region": "ERCO",
+    "seed": 0,
+    "planner_gap": 1.0571595510199326e-17,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.19057778213729434,
+    "nash_gain": 0.0,
+    "nash_ratio": 1.0416561650360185
+   },
+   {
+    "region": "ERCO",
+    "seed": 1,
+    "planner_gap": 1.865763650689752e-17,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.2280263105299028,
+    "nash_gain": 5.077922966596336e-13,
+    "nash_ratio": 1.0442164142043735
+   },
+   {
+    "region": "ERCO",
+    "seed": 2,
+    "planner_gap": 8.592554465772792e-18,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.21193153787713986,
+    "nash_gain": 0.0,
+    "nash_ratio": 1.0437802953574458
+   },
+   {
+    "region": "ERCO",
+    "seed": 3,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.19762604752797594,
+    "nash_gain": 0.0,
+    "nash_ratio": 1.0413726347314622
+   },
+   {
+    "region": "ERCO",
+    "seed": 4,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.2158793631005128,
+    "nash_gain": 1.0870622635034428e-13,
+    "nash_ratio": 1.0436744973946739
+   },
+   {
+    "region": "ERCO",
+    "seed": 5,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.19340069372420124,
+    "nash_gain": 2.1944055127773897e-14,
+    "nash_ratio": 1.0407619598766513
+   },
+   {
+    "region": "ERCO",
+    "seed": 6,
+    "planner_gap": 8.112587723993313e-18,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.24799594745103523,
+    "nash_gain": 3.4374758797714996e-14,
+    "nash_ratio": 1.0492353534530536
+   },
+   {
+    "region": "ERCO",
+    "seed": 7,
+    "planner_gap": 1.3704782525327126e-17,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.1977337572596736,
+    "nash_gain": 1.7718286537099815e-12,
+    "nash_ratio": 1.0407061830415443
+   },
+   {
+    "region": "ERCO",
+    "seed": 8,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.194683635118756,
+    "nash_gain": 0.0,
+    "nash_ratio": 1.0426032757807908
+   },
+   {
+    "region": "ERCO",
+    "seed": 9,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.19047790970699696,
+    "nash_gain": 7.757208627549092e-15,
+    "nash_ratio": 1.0399925905746876
+   },
+   {
+    "region": "ERCO",
+    "seed": 10,
+    "planner_gap": 6.398899567268691e-17,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.18378690905050984,
+    "nash_gain": 5.540567259430899e-13,
+    "nash_ratio": 1.0399054680456619
+   },
+   {
+    "region": "ERCO",
+    "seed": 11,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.1968408814449321,
+    "nash_gain": 1.2653636811230697e-12,
+    "nash_ratio": 1.0399482968166949
+   },
+   {
+    "region": "ERCO",
+    "seed": 12,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.19943617604283131,
+    "nash_gain": 8.863598480624315e-14,
+    "nash_ratio": 1.040893818066425
+   },
+   {
+    "region": "ERCO",
+    "seed": 13,
+    "planner_gap": 3.2417836057055416e-18,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.2106290793352596,
+    "nash_gain": 0.0,
+    "nash_ratio": 1.0445853435931818
+   },
+   {
+    "region": "ERCO",
+    "seed": 14,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.21337253105871368,
+    "nash_gain": 4.6838483897199945e-14,
+    "nash_ratio": 1.0422170555181898
+   },
+   {
+    "region": "ERCO",
+    "seed": 15,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.2213507959630898,
+    "nash_gain": 6.003474073560415e-13,
+    "nash_ratio": 1.0446183133096574
+   },
+   {
+    "region": "ERCO",
+    "seed": 16,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.21561931892488825,
+    "nash_gain": 0.0,
+    "nash_ratio": 1.0478373956201583
+   },
+   {
+    "region": "ERCO",
+    "seed": 17,
+    "planner_gap": 2.647879408969647e-17,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.1844592223029663,
+    "nash_gain": 8.330295897620292e-14,
+    "nash_ratio": 1.0411769582710615
+   },
+   {
+    "region": "ERCO",
+    "seed": 18,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.182774938283725,
+    "nash_gain": 4.82894497164488e-13,
+    "nash_ratio": 1.0377302796159626
+   },
+   {
+    "region": "ERCO",
+    "seed": 19,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.20445605094225663,
+    "nash_gain": 1.6468182711290701e-13,
+    "nash_ratio": 1.0398364770002704
+   },
+   {
+    "region": "PJM",
+    "seed": 0,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 6.671236311244455e-12,
+    "nash_ratio": 1.0740571824738223
+   },
+   {
+    "region": "PJM",
+    "seed": 1,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 1.193793237055206e-11,
+    "nash_ratio": 1.0658128778260034
+   },
+   {
+    "region": "PJM",
+    "seed": 2,
+    "planner_gap": 7.094251518781319e-16,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 8.99687951086564e-12,
+    "nash_ratio": 1.0685622404351356
+   },
+   {
+    "region": "PJM",
+    "seed": 3,
+    "planner_gap": 2.1082534633322492e-16,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 1.1846545854324257e-11,
+    "nash_ratio": 1.0693295730709298
+   },
+   {
+    "region": "PJM",
+    "seed": 4,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 9.36790088052539e-12,
+    "nash_ratio": 1.0692460707962104
+   },
+   {
+    "region": "PJM",
+    "seed": 5,
+    "planner_gap": 3.232668709539684e-16,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 1.0969815755324688e-11,
+    "nash_ratio": 1.0687491899497579
+   },
+   {
+    "region": "PJM",
+    "seed": 6,
+    "planner_gap": 1.3175199021369464e-16,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 6.9330825497951125e-12,
+    "nash_ratio": 1.0732875690755552
+   },
+   {
+    "region": "PJM",
+    "seed": 7,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 6.579344355110742e-12,
+    "nash_ratio": 1.0678703989802547
+   },
+   {
+    "region": "PJM",
+    "seed": 8,
+    "planner_gap": 2.569586272448741e-16,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 4.49502192594071e-12,
+    "nash_ratio": 1.0755066312232917
+   },
+   {
+    "region": "PJM",
+    "seed": 9,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 9.765622528250855e-12,
+    "nash_ratio": 1.0670651335696275
+   },
+   {
+    "region": "PJM",
+    "seed": 10,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 5.339482248468145e-12,
+    "nash_ratio": 1.0706944893320582
+   },
+   {
+    "region": "PJM",
+    "seed": 11,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 1.2625733502922515e-11,
+    "nash_ratio": 1.0643059147178984
+   },
+   {
+    "region": "PJM",
+    "seed": 12,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 1.2053710051698068e-11,
+    "nash_ratio": 1.0679677539242671
+   },
+   {
+    "region": "PJM",
+    "seed": 13,
+    "planner_gap": 2.5111761084247076e-17,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 3.745319227678028e-12,
+    "nash_ratio": 1.0778959983668857
+   },
+   {
+    "region": "PJM",
+    "seed": 14,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 7.07121726477467e-12,
+    "nash_ratio": 1.0636130039604594
+   },
+   {
+    "region": "PJM",
+    "seed": 15,
+    "planner_gap": 1.220587897215101e-16,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 6.9192003489155234e-12,
+    "nash_ratio": 1.0697618605438108
+   },
+   {
+    "region": "PJM",
+    "seed": 16,
+    "planner_gap": 1.3069844979651324e-17,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 9.255756882585026e-12,
+    "nash_ratio": 1.076516975698393
+   },
+   {
+    "region": "PJM",
+    "seed": 17,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 1.1729777504915867e-11,
+    "nash_ratio": 1.0734802939663142
+   },
+   {
+    "region": "PJM",
+    "seed": 18,
+    "planner_gap": 0.0,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 1.17795680082079e-11,
+    "nash_ratio": 1.0638899209849673
+   },
+   {
+    "region": "PJM",
+    "seed": 19,
+    "planner_gap": 3.138492430035799e-16,
+    "load_in_negative_slope_hours": 0.0,
+    "planner_load_in_negative_slope_hours": 0.0,
+    "nash_gain": 5.702076759552719e-12,
+    "nash_ratio": 1.0634158070653068
+   }
+  ]
+ },
+ "caiso_net_import_share_hourly_mean": 0.17476452790415414,
+ "local_problem_ms": {
+  "CISO": {
+   "median": 2.0054500782862306,
+   "p99": 2.791243924293667,
+   "n": 640
+  },
+  "ERCO": {
+   "median": 2.6426500407978892,
+   "p99": 3.802207927219572,
+   "n": 640
+  },
+  "PJM": {
+   "median": 3.22669988963753,
+   "p99": 4.673538042698058,
+   "n": 640
+  }
+ },
+ "privacy_nash_excess_pct": {
+  "8": 7.372916946874408,
+  "16": 2.757312137981738,
+  "32": 4.552265764854946
+ },
+ "fit_range": {
+  "share": 0.04,
+  "seeds": 3,
+  "CISO": {
+   "equilibrium": 1.6184112572210883,
+   "planner": 1.2302088362267773
+  },
+  "ERCO": {
+   "equilibrium": 1.1092344095488955,
+   "planner": 1.0275633329619251
+  },
+  "PJM": {
+   "equilibrium": 0.7656115561204028,
+   "planner": 1.3277096992628412
+  }
+ },
+ "due_before_arrival": {
+  "operators": 640,
+  "mean": 0.5615398441097906,
+  "energy_weighted": 0.5570227768219088
+ }
+}

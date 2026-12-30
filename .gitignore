@@ -1,36 +1,18 @@
 __pycache__/
 *.pyc
+.pytest_cache/
+.venv/
 
-# Public but large source data, fetched rather than committed.
-# data/README.md carries the URLs, retrieval dates and SHA-256 sums.
+# Large public source data. data/README.md has the addresses and checksums.
 data/*.csv
+data/*.xlsx
 data/azure2019/*.csv.gz
 
-# Throwaway probes from the September 2026 audit: they diagnose a bug and are
-# superseded by the regression tests in tests/, so they are not part of the
-# artifact.
-experiments/_probe_*.py
-experiments/_timing_probe.py
-experiments/_bad_block.npz
-
-# The QP-fix replay probe is part of the IJCAI-27 artifact (it backs the
-# claim that the calibrated results did not change), so it is kept.
-!experiments/_probe_qp_fix.py
-
-.pytest_cache/
-
-# CAISO's production and curtailment workbook (22 MB). Fetch it with the
-# command in data/README.md; data/caiso_curtailment_hourly.json is derived
-# from it by scripts/derive_caiso_curtailment.py.
-data/*.xlsx
-
-# Per-run parts written by the parallel rerun scripts. The merged results
-# (results/E10.json, results/R5_convergence_*.json, results/R11_measured_cliff.json)
-# hold every record; the scripts' `merge` command rebuilds them from the parts.
+# Pieces written by scripts that can run side by side. R13 and R15 are read from theirs.
 results/*_parts/
-
-# R13 has no merged result file: its three per-share parts are the result
-# (tests/test_claims_ijcai.py and scripts/make_tables.py read them).
 !results/R13_parts/
-# R15's parts hold the per-day rows that docs/R15_dayahead.md counts from.
 !results/R15_parts/
+
+# LaTeX by-products
+*.aux
+*.log

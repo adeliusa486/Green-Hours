@@ -1,5 +1,5 @@
 {
- "provenance": "REPLAY.  EIA-930 BALANCE Jan-Jun 2025, public, downloaded separately from the Jul-Dec 2024 file every other experiment uses.  Preferred specification only (consumption boundary, net-load regressor, OLS); nothing re-fitted.",
+ "provenance": "REPLAY.  EIA-930 BALANCE Jan-Jun 2025.  Preferred specification only (consumption boundary, net-load regressor, OLS).",
  "source": "EIA930_BALANCE_2025_Jan_Jun.csv",
  "spec": "consumption|netload|ols",
  "y2025": {

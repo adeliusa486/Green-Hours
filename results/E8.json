@@ -1,5 +1,5 @@
 {
-  "provenance": "REPLAY -- EIA-930 BALANCE Adjusted, Jul-Dec 2024, public.  Identification audit of the marginal emission factor estimator used in E1.",
+  "provenance": "REPLAY -- EIA-930 BALANCE Adjusted, Jul-Dec 2024, public.  Specification grid for the marginal emission factor estimator used in E1.",
   "hac_lags": 5,
   "min_obs": 30,
   "boundaries": [

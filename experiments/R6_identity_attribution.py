@@ -1,26 +1,21 @@
-"""R6 -- agents charged the realised average factor, as the accounting identity says.
+"""R6: operators charged the realized average factor.
 
-Provenance: written with AI assistance for the IJCAI-27 revision.
+The model charges operator i the amount x_it (a_t + b_t y_t), where b_t is the
+curvature of the region's emissions.  Accounting at the realized average factor
+charges x_it AEF_t(D_t + y_t).  Because AEF = E/D has the derivative
+(MEF - AEF)/D, this is to first order
 
-In the paper's game, operator i is charged x_it (a_t + b_t y_t) with b_t the
-curvature of grid emissions.  Location-based accounting at the REALISED
-average factor charges x_it AEF_t(D_t + y_t) instead, and the identity
-AEF = E / D gives, to first order,
+    AEF_t(D_t + y_t) = a_t + btilde_t y_t,   btilde_t = (m_t - a_t) / D_t .
 
-    AEF_t(D_t + y_t) ~ a_t + btilde_t y_t,   btilde_t = (m_t - a_t) / D_t ,
+The social cost keeps the curvature b_t.  Only the slope that operators see
+changes, from b_t to btilde_t.  The two can differ by orders of magnitude,
+because btilde_t depends on the wedge and on the size of the grid.
 
-because d AEF / dD = (MEF - AEF) / D.  So an identity-consistent model keeps
-the social cost (curvature b_t = beta_t) and changes only the slope agents
-perceive, from beta_t to btilde_t.  btilde_t is set by the wedge and the size
-of the grid rather than by the curvature, so the two can differ by orders of
-magnitude.
-
-R6 recomputes the equilibrium with agents perceiving btilde_t and evaluates it
-with the true social cost.  Static signalling, naive forecast-taking and
-carbon-agnostic scheduling do not depend on the perceived slope and are
-unchanged; the planner is unchanged.  Hours where m_t = a_t after conforming
-would give btilde_t = 0 and a degenerate quadratic; btilde is floored at 1e-3
-of its median positive value, the rule E3_main.conform uses for beta.
+R6 computes the equilibrium with the slope btilde_t and scores it with the
+unchanged social cost.  Static signalling, naive forecast-taking,
+carbon-agnostic scheduling and the planner do not depend on that slope.  Hours
+with m_t = a_t would give btilde_t = 0, so btilde_t is floored at 1e-3 of its
+median positive value, the rule that E3_main.conform applies to b_t.
 
 Run:  python experiments/R6_identity_attribution.py [CISO|ERCO|PJM ...]
 """

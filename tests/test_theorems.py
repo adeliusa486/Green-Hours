@@ -1,37 +1,45 @@
-"""Independent numerical audit of every theorem the paper states.
+"""Numerical audit of the theorems in the paper and the supplement.
 
-This file deliberately does NOT reuse the paper's derivations.  Each check
-re-derives the claim from the primitives and then tries to break it.
+The checks do not reuse the derivations.  Each one starts from the definitions
+of the model and tries to break the statement on random instances.
 
-  T1  Proposition 1   Phi is an exact potential; argmin Phi is the unique NE.
-  T2  Lemma 1         dC/dx_it - dJ_i/dx_it = (MEF-AEF) + beta*(y - x_i),
-                      as an identity in x, not only at an optimum.
-  T3  Theorem 1       PoA <= 3/(2(1-eta)) with eta = max over the ACTIVE set.
-  T4  Proposition 2   PoA <= (3/2) * max(rho,1) / min(sigma,1) for a convex
-                      response.  The clip is what makes the chaining valid when
-                      a deferral penalty is present; the check runs both forms
-                      and reports each, rather than asserting the clip is
-                      empirically necessary.
-  T5  Theorem 2       at an interior equilibrium, E[C] has no first-order term
-                      in the signal dispersion and rises at order sigma^2.
-  T6  Proposition 3   two-slot thresholds, and that the window is empty iff
-                      n <= 3.
-  T7  Theorem 3       every fixed point of SHADE minimises C, and the aggregate
-                      is unique while the profile need not be.
-  T8  Theorem 4       the welfare corollary "an eps-Nash profile of a game
-                      with potential C satisfies C(x) - C(x*) <= n*eps" is
-                      FALSE in general, and the paper no longer states it.
-                      T8 checks a counterexample (two operators with opposite
-                      deferral preferences), and that the inequality does hold
-                      on under-converged SHADE iterates without a deferral
-                      penalty, the only case the earlier version of T8 tried.
+  T1  Proposition 4.1   Phi is an exact potential.
+  T2  Lemma 4.2         dC/dx_it - dJ_i/dx_it = (MEF-AEF) + beta*(y - x_i),
+                        as an identity in x and not only at an optimum.
+  T3  Theorem 4.3       PoA <= 3/(2(1-eta)), eta the maximum over active slots.
+  T4  Supplement        the bound for a general convex response,
+                        PoA <= (3/2) * max(rho,1) / min(sigma,1).
+  T5  Supplement        independent signal noise at an interior equilibrium:
+                        no first-order effect on E[C], a rise of order sigma^2.
+  T6  Supplement        the two-slot thresholds, and that the window between
+                        them is empty exactly for n <= 3.
+  T7  Theorem 5.1       every fixed point of SHADE minimizes C, and the
+                        aggregate is unique.
+  T8  Supplement        an eps-Nash profile of the corrected game satisfies
+                        C - C* <= n*max(2 eps, 2 sqrt(2) E sqrt(beta eps)).
+                        The simpler C - C* <= n*eps is false, and T8 keeps a
+                        counterexample that shows it.
+  T9  Supplement        the rank function f_i(S): the greedy plan it gives for
+                        an order of the hours solves the linear program for
+                        every signal with that order.
+  T10 Theorem 5.2       settled plans under a wrong broadcast form an eps-Nash
+                        equilibrium with eps <= E_i osc(2 beta (yhat - y)).
+  T11 Supplement        a false plan lowers the liar's cost by at most
+                        2 sqrt(2) beta E_i^2.
 
-Run:  python test_theorems.py
+Run:  python test_theorems.py   (the checks run side by side, one process each)
 """
+import contextlib
+import io
 import os
 import sys
+from concurrent.futures import ProcessPoolExecutor
+
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
 
 import numpy as np
+from scipy.optimize import linprog
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 "..", "src"))
@@ -80,7 +88,7 @@ def t1_t2():
         dP = inst.potential(x2) - inst.potential(x)
         worst_pot = max(worst_pot, abs(dJ - dP) / max(1.0, abs(dJ)))
 
-        # Lemma 1 as an identity in x, by finite differences
+        # Lemma 4.2 as an identity in x, by finite differences
         y = x.sum(0); h = 1e-5
         t = int(rng.integers(0, inst.T))
         e = np.zeros_like(x); e[i, t] = h
@@ -89,7 +97,7 @@ def t1_t2():
         pred = (inst.m[t] - inst.a[t]) + inst.b[t] * (y[t] - x[i, t])
         worst_lem = max(worst_lem, abs((dC - dJi) - pred) / max(1.0, abs(pred)))
     check("T1 Phi is an exact potential", worst_pot < 1e-9, f"worst {worst_pot:.2e}")
-    check("T2 Lemma 1 holds as an identity in x", worst_lem < 1e-5,
+    check("T2 Lemma 4.2 holds as an identity in x", worst_lem < 1e-5,
           f"worst {worst_lem:.2e}")
 
 
@@ -116,8 +124,7 @@ def t3():
 
 # ---------------------------------------------------------------- T4
 def t4():
-    """A convex response that is NOT the affine one: a piecewise-quadratic with
-    a kink, evaluated against the perceived affine cost."""
+    """A convex response with a kink in place of the quadratic one."""
     rng = np.random.default_rng(13)
     viol_raw = viol_clip = 0
     for _ in range(150):
@@ -159,7 +166,7 @@ def t4():
             for i in range(inst.n):
                 s = xp.sum(0) - xp[i]
                 g = 1e-4
-                # local quadratic surrogate: minimise C_true(s + x_i) exactly by
+                # local quadratic surrogate: minimizing C_true(s + x_i) exactly by
                 # a fine 1-D search is too slow, so use a gradient step with the
                 # exact derivative and project
                 y = s + xp[i]
@@ -181,37 +188,26 @@ def t4():
             viol_raw += 1
         if poa > bclip + 1e-9:
             viol_clip += 1
-    check("T4 generalised bound, with the clip at 1", viol_clip == 0,
+    check("T4 generalized bound, with the clip at 1", viol_clip == 0,
           f"{viol_clip}/150 violations")
-    print(f"       (unclipped form: {viol_raw}/150 violations. The clip is "
-          f"required by the PROOF -- absorbing the common deferral penalty "
-          f"needs rho>=1 one way and sigma<=1 the other -- not by anything "
-          f"observed here.)")
+    print(f"       (without the clip: {viol_raw}/150 violations.  The proof needs "
+          f"the clip to absorb the delay penalty, these instances do not.)")
 
 
 # ---------------------------------------------------------------- T5
 def t5():
-    """Interior equilibrium: E[C(sigma)] - C(0) should have no first-order term
-    in the signal dispersion and rise at order sigma^2.
+    """Interior equilibrium: E[C(sigma)] - C(0) has no first-order term in the
+    size of independent signal noise and rises at order sigma^2.
 
-    The construction has to earn the word "interior".  Best response has slope
-    1/(2*beta) in the perceived signal, so a perturbation of size sigma*AEF
-    moves a slot's load by about sigma*AEF/(2*beta); unless that is small
-    against the equilibrium load itself, the non-negativity constraint binds and
-    the instance is not interior at all -- which is what an earlier version of
-    this check got wrong, reporting a failure of the theorem when it had simply
-    tested the wrong regime.  We therefore fix a flat signal (so the sigma = 0
-    equilibrium is the uniform profile, strictly inside every constraint) and
-    take beta large enough that the active set is provably unchanged, and we
-    ASSERT that it was unchanged rather than assuming it.
+    A best response has slope 1/(2*beta) in the perceived signal, so noise of
+    size sigma*AEF moves a slot's load by about sigma*AEF/(2*beta).  Unless that
+    is small against the load itself, a non-negativity constraint binds and the
+    equilibrium is not interior.  The check therefore starts from a flat signal,
+    whose equilibrium is the uniform profile, takes beta large enough for the
+    active set to stay as it is, and verifies that it did.
 
-    This is also the honest reading of the theorem: the interior window is
-    narrow.  At the beta measured on EIA-930 it corresponds to signal noise
-    below roughly one percent of the mean intensity, so real forecasts sit
-    outside it and the equilibrium is at a boundary -- which is why the paper
-    reports the sign as indeterminate rather than leading with the interior
-    case.
-    """
+    At the slopes measured on EIA-930 this window is narrow, below roughly one
+    percent of the mean intensity.  Real forecasts are noisier than that."""
     n, T, E = 5, 5, 10.0
     sigmas = [0.0005, 0.001, 0.002, 0.004, 0.008]
     ok_pos = ok_quad = ok_intact = 0
@@ -245,7 +241,7 @@ def t5():
         if 1.9 < p < 2.1:
             ok_quad += 1
     check("T5 the tested equilibria really are interior", ok_intact == trials,
-          f"{ok_intact}/{trials} with the active set provably unchanged")
+          f"{ok_intact}/{trials} with an unchanged active set")
     check("T5 interior: cost rises with signal noise", ok_pos == trials,
           f"{ok_pos}/{trials}")
     check("T5 interior: the rise is quadratic, no first-order term",
@@ -254,8 +250,8 @@ def t5():
 
 # ---------------------------------------------------------------- T6
 def t6():
-    """Two-slot: Assumption 1 iff Delta >= beta*D*(1+1/n); spreading helps iff
-    Delta < 2*beta*D*(1-1/n); compatible iff n >= 4."""
+    """All load sits in the cheap slot iff Delta >= beta*D*(1+1/n), spreading
+    helps iff Delta < 2*beta*D*(1-1/n), and both can hold iff n >= 4."""
     beta, D = 0.5, 200.0
     bad = 0
     for n in (2, 3, 4, 8, 32):
@@ -284,7 +280,7 @@ def _two_slot(n, D, delta, beta):
 
 # ---------------------------------------------------------------- T7
 def t7():
-    """SHADE's fixed point minimises C, and its aggregate is unique."""
+    """SHADE's fixed point minimizes C, and its aggregate is unique."""
     rng = np.random.default_rng(15)
     worst_gap = 0.0
     worst_y = 0.0
@@ -309,86 +305,233 @@ def t7():
                       / max(1.0, float(np.max(yp))))
     check("T7 SHADE fixed point attains the planner cost", worst_gap < 1e-7,
           f"worst excess {worst_gap:.2e}")
-    check("T7 SHADE reaches the planner AGGREGATE", worst_y < 1e-5,
+    check("T7 SHADE reaches the planner's total load", worst_y < 1e-5,
           f"worst relative |y - y*| {worst_y:.2e}")
 
 
 # ---------------------------------------------------------------- T8
-def t8():
-    """The welfare corollary C(x) - C(x*) <= n*eps for an eps-Nash x.
+def unilateral_gain(inst, x):
+    """Largest reduction of C that one operator can reach alone.  C is the exact
+    potential of the corrected game, so this is the eps of an eps-Nash profile."""
+    eps = 0.0
+    for i in range(inst.n):
+        s = x.sum(0) - x[i]
+        xa = x.copy()
+        xa[i] = solve_sep_qp(inst.m + 2.0 * inst.b * s + inst.lam[i] * inst.psi[i],
+                             inst.b, inst.X[i])
+        eps = max(eps, inst.social(x) - inst.social(xa))
+    return eps
 
-    It is false in general: the earlier proof used convexity the wrong way
-    round (convexity gives grad_i C(x).(x_i - x_i*) >= C(x) - C(x_i*, x_-i),
-    not <=).  The first check below is a counterexample, and it must keep
-    failing the inequality.  The second measures eps directly on
-    under-converged SHADE iterates with lam = 0, where the inequality happens
-    to hold; that is an observation about these instances, not a proof."""
+
+def random_plan(rng, X):
+    return solve_sep_qp(rng.uniform(-5, 5, X.T), np.full(X.T, rng.uniform(1e-2, 1)), X)
+
+
+def t8():
+    """Small unilateral gains against the distance from the optimum."""
     X = [Feasible(E=1.0, u=np.array([1.0, 1.0])) for _ in range(2)]
     ce = Instance(a=np.array([100.0, 100.0]), m=np.array([100.0, 100.0]),
                   b=np.array([100.0, 100.0]), X=X,
                   psi=np.array([[1.0, 0.0], [0.0, 1.0]]),
                   lam=np.array([1.0, 1.0]))
     x = np.array([[1.0, 0.0], [0.0, 1.0]])
-    eps = 0.0
-    for i in range(ce.n):
-        s = x.sum(0) - x[i]
-        q = ce.m + 2.0 * ce.b * s + ce.lam[i] * ce.psi[i]
-        xa = x.copy(); xa[i] = solve_sep_qp(q, ce.b, ce.X[i])
-        eps = max(eps, ce.social(x) - ce.social(xa))
+    eps = unilateral_gain(ce, x)
     gap = ce.social(x) - planner_value(ce)
-    check("T8 the n*eps corollary fails on the two-slot counterexample",
-          gap > 100.0 * ce.n * eps,
-          f"C(x) - C(x*) = {gap:.4f} against n*eps = {ce.n * eps:.4f} "
-          f"(eps = {eps:.6f}; 1/800 = {1 / 800:.6f})")
+    bound = ce.n * max(2 * eps, 2 * np.sqrt(2) * np.sqrt(100.0 * eps))
+    check("T8 the two-slot example attains the bound",
+          abs(gap - 2.0) < 1e-9 and abs(eps - 1 / 800) < 1e-12
+          and abs(bound - 2.0) < 1e-9,
+          f"C - C* = {gap:.6f}, bound {bound:.6f}, n*eps = {ce.n * eps:.6f}")
 
     rng = np.random.default_rng(16)
-    bad = 0
-    worst_slack = np.inf
-    for _ in range(80):
-        inst = rand_instance(rng, lam=0.0)
+    bad, tight, over = 0, 0.0, 0
+    for k in range(300):
+        inst = rand_instance(rng, lam=float(rng.choice([0.0, 5.0, 40.0])))
         Cs = planner_value(inst)
-        # a deliberately under-converged SHADE run, so eps > 0
-        n = inst.n
-        x = inst.feasible_start(); yhat = x.sum(0).copy(); prev = yhat.copy()
-        for _ in range(int(rng.integers(1, 8))):
-            for i in range(n):
-                ymi = yhat - x[i]
-                q = inst.a + inst.b * ymi + ((inst.m - inst.a) + inst.b * ymi)
-                x[i] = solve_sep_qp(q, inst.b, inst.X[i])
-            y = x.sum(0)
-            yhat = np.maximum(prev + (1.8 / n) * (y - prev), 0.0)
-            prev = yhat
-        # eps = max over i of the unilateral improvement in C
-        eps = 0.0
-        for i in range(n):
+        if k % 3 == 0:            # any profile at all
+            x = np.array([random_plan(rng, Xi) for Xi in inst.X])
+        else:                     # close to the optimum
+            x = planner(inst, tol=1e-12)[0]
+            z = np.array([random_plan(rng, Xi) for Xi in inst.X])
+            g = 10.0 ** rng.uniform(-4, -0.5)
+            x = (1 - g) * x + g * z
+        eps = unilateral_gain(inst, x)
+        gap = inst.social(x) - Cs
+        E = max(Xi.E for Xi in inst.X)
+        bound = inst.n * max(2 * eps, 2 * np.sqrt(2) * E * np.sqrt(inst.b.max() * eps))
+        bad += gap > bound + 1e-9 * max(1.0, Cs)
+        over += gap > inst.n * eps + 1e-9 * max(1.0, Cs)
+        tight = max(tight, gap / max(bound, 1e-300) if gap > 1e-9 * Cs else 0.0)
+    check("T8 C - C* <= n max(2 eps, 2 sqrt2 E sqrt(beta eps))", bad == 0,
+          f"{bad}/300 violations, largest gap/bound {tight:.3f} "
+          f"(n*eps itself is exceeded on {over})")
+
+
+# ---------------------------------------------------------------- T9
+def rank(X, S):
+    """f_i(S) as the supplement writes it, for a boolean mask S of hours."""
+    R = X.R if X.R is not None else np.zeros(X.T)
+    late = max(R[t] - X.u[:t + 1][S[:t + 1]].sum() for t in range(X.T))
+    return X.E - max(0.0, X.E - X.u[S].sum(), late)
+
+
+def t9(sets=24, orders=50):
+    """Greedy plan from the rank function against scipy's linear program."""
+    rng = np.random.default_rng(17)
+    worst_x, worst_c = 0.0, 0.0
+    for _ in range(sets):
+        T = int(rng.integers(6, 25))
+        u = rng.uniform(0.2, 1.0, T) * (rng.random(T) > 0.15)
+        E = float(rng.uniform(0.3, 0.9) * u.sum())
+        z = solve_sep_qp(rng.uniform(-1, 1, T), np.ones(T), Feasible(E=E, u=u))
+        R = np.cumsum(z) * np.sort(rng.uniform(0.0, 1.0, T))   # met by z
+        X = Feasible(E=E, u=u, R=np.maximum.accumulate(R))
+        A = -np.tril(np.ones((T, T)))
+        for _ in range(orders):
+            order = rng.permutation(T)
+            s = np.empty(T)
+            s[order] = np.cumsum(rng.uniform(0.1, 1.0, T))
+            x, S, f = np.zeros(T), np.zeros(T, bool), 0.0
+            for t in order:
+                S[t] = True
+                g = rank(X, S)
+                x[t], f = g - f, g
+            lp = linprog(s, A_ub=A, b_ub=-X.R, A_eq=np.ones((1, T)), b_eq=[E],
+                         bounds=list(zip(np.zeros(T), u)), method="highs")
+            assert lp.status == 0 and X.check(x)
+            worst_c = max(worst_c, abs(s @ x - lp.fun) / abs(lp.fun))
+            worst_x = max(worst_x, float(np.abs(x - lp.x).max()) / E)
+    check(f"T9 the rank function on {sets * orders:,} random orders",
+          worst_x < 1e-9 and worst_c < 1e-9,
+          f"worst plan {worst_x:.1e}, worst cost {worst_c:.1e} (relative)")
+
+
+# ---------------------------------------------------------------- T10, T11
+def congested_instance(rng, spread):
+    """Few operators, wide envelopes, a steep slope and marginal factors that
+    differ by little (`spread`): the setting in which plans react most."""
+    T, n = int(rng.integers(2, 6)), int(rng.integers(2, 5))
+    m = 300.0 + spread * rng.uniform(0.0, 1.0, T)
+    X = []
+    for _ in range(n):
+        E = float(rng.uniform(0.5, 5.0))
+        X.append(Feasible(E=E, u=np.full(T, E * rng.uniform(0.8, 1.0)), R=None))
+    return Instance(a=0.6 * m, m=m, b=np.full(T, float(rng.uniform(0.5, 5.0))),
+                    X=X, psi=rng.uniform(0.0, 1.0, (n, T)),
+                    lam=np.full(n, float(rng.choice([0.0, spread]))))
+
+
+def settle(inst, error=None, fixed=None, iters=2000):
+    """Plans at the fixed point of SHADE when the broadcast is y + error.
+    `fixed` = (i, plan) keeps the submission of operator i at `plan`."""
+    n = inst.n
+    e = np.zeros(inst.T) if error is None else error
+    x = inst.feasible_start()
+    if fixed is not None:
+        x[fixed[0]] = fixed[1]
+    yhat = x.sum(0) + e
+    for _ in range(iters):
+        old = x.copy()
+        x = np.array([old[i] if fixed is not None and i == fixed[0] else
+                      solve_sep_qp(inst.m + 2 * inst.b * (yhat - old[i])
+                                   + inst.lam[i] * inst.psi[i], inst.b, inst.X[i])
+                      for i in range(n)])
+        new = yhat + (1.8 / n) * (x.sum(0) + e - yhat)
+        done = (max(np.abs(new - yhat).max(), np.abs(x - old).max())
+                < 1e-12 * max(1.0, float(np.abs(new).max())))
+        yhat = new
+        if done:
+            break
+    return x, yhat
+
+
+def t10():
+    rng = np.random.default_rng(18)
+    bad, tight = 0, 0.0
+    for k in range(240):
+        inst = (rand_instance(rng, lam=float(rng.choice([0.0, 20.0]))) if k % 2
+                else congested_instance(rng, spread=0.1))
+        scale = 10.0 ** rng.uniform(-3, 2) * sum(X.E for X in inst.X) / inst.T
+        x, yhat = settle(inst, error=scale * rng.uniform(-1, 1, inst.T))
+        d = 2 * inst.b * (yhat - x.sum(0))
+        for i in range(inst.n):
             s = x.sum(0) - x[i]
-            bi = solve_sep_qp(inst.m + 2.0 * inst.b * s, inst.b, inst.X[i])
-            xa = x.copy(); xa[i] = bi
-            eps = max(eps, inst.social(x) - inst.social(xa))
-        lhs = inst.social(x) - Cs
-        if lhs > n * eps + 1e-6 * max(1.0, Cs):
-            bad += 1
-        if eps > 0:
-            worst_slack = min(worst_slack, n * eps / max(lhs, 1e-12))
-    check("T8 C(x) - C(x*) <= n*eps on lam = 0 SHADE iterates", bad == 0,
-          f"{bad}/80 violations, tightest n*eps/gap = {worst_slack:.2f}x")
+            xa = x.copy()
+            xa[i] = solve_sep_qp(inst.m + 2 * inst.b * s
+                                 + inst.lam[i] * inst.psi[i], inst.b, inst.X[i])
+            gain = inst.social(x) - inst.social(xa)
+            bound = inst.X[i].E * (d.max() - d.min())
+            bad += gain > bound + 1e-9 * max(1.0, inst.social(x))
+            tight = max(tight, gain / bound)
+    check("T10 gain after a wrong broadcast <= E_i osc(2 beta (yhat - y))",
+          bad == 0, f"{bad} violations on 240 instances, largest gain/bound "
+          f"{tight:.3f}")
+
+
+def own_cost(inst, i, x):
+    """J_i^c: C(x) minus the cost that the others would cause on their own."""
+    r = x.sum(0) - x[i]
+    return float(np.sum(x[i] * (inst.m + 2 * inst.b * r + inst.b * x[i]))
+                 + inst.lam[i] * inst.psi[i] @ x[i])
+
+
+def t11():
+    rng = np.random.default_rng(19)
+    bad, tight, pays = 0, 0.0, 0
+    for k in range(240):
+        inst = (rand_instance(rng, lam=float(rng.choice([0.0, 20.0]))) if k % 2
+                else congested_instance(rng, spread=10.0 ** rng.uniform(-2, 1)))
+        honest, _ = settle(inst)
+        i = int(rng.integers(0, inst.n))
+        E = inst.X[i].E
+        lie = np.zeros(inst.T)               # any plan with the right total
+        if rng.random() < 0.5:
+            lie[int(np.argmin(inst.m))] = E
+        else:
+            lie = E * rng.dirichlet(np.full(inst.T, 0.3))
+        x, _ = settle(inst, fixed=(i, lie))
+        r = x.sum(0) - lie
+        x[i] = solve_sep_qp(inst.m + 2 * inst.b * r + inst.lam[i] * inst.psi[i],
+                            inst.b, inst.X[i])
+        gain = own_cost(inst, i, honest) - own_cost(inst, i, x)
+        bound = 2 * np.sqrt(2) * inst.b.max() * E ** 2
+        bad += gain > bound + 1e-9 * max(1.0, own_cost(inst, i, honest))
+        pays += gain > 1e-9
+        tight = max(tight, gain / bound)
+    check("T11 gain from a false plan <= 2 sqrt2 beta E_i^2", bad == 0,
+          f"{bad}/240 violations, the lie pays in {pays}, "
+          f"largest gain/bound {tight:.3f}")
+
+
+ALL = (t1_t2, t3, t4, t5, t6, t7, t8, t9, t10, t11)
+
+
+def run(f):
+    """One check in its own process: (printed lines, failures)."""
+    FAIL.clear()
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        f()
+    return out.getvalue(), list(FAIL)
+
+
+def run_all():
+    failures = []
+    with ProcessPoolExecutor(min(len(ALL), max(1, (os.cpu_count() or 2) - 2))) as ex:
+        for text, fails in ex.map(run, ALL):
+            print(text, end="", flush=True)
+            failures += fails
+    return failures
 
 
 def test_all():
-    """Run the whole audit under pytest.
-
-    Without this the module defines no test_* function, so pytest collects
-    nothing here and reports success without checking a single theorem.
-    """
-    for f in (t1_t2, t3, t4, t5, t6, t7, t8):
-        f()
-    assert not FAIL, "failures: " + ", ".join(FAIL)
+    """Entry point for pytest, which collects only functions named test_*."""
+    failures = run_all()
+    assert not failures, "failures: " + ", ".join(failures)
 
 
 if __name__ == "__main__":
-    print("test_theorems -- independent audit of the paper's claims\n")
-    for f in (t1_t2, t3, t4, t5, t6, t7, t8):
-        print(f.__name__ + ":")
-        f()
-    print("\n" + ("ALL PASS" if not FAIL else "FAILURES: " + ", ".join(FAIL)))
-    sys.exit(1 if FAIL else 0)
+    print("test_theorems: numerical audit of the theorems\n")
+    failures = run_all()
+    print("\n" + ("ALL PASS" if not failures else "FAILURES: " + ", ".join(failures)))
+    sys.exit(1 if failures else 0)

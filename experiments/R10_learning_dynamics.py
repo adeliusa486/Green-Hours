@@ -1,28 +1,20 @@
-"""R10 -- do adaptive operators end up at the equilibrium the paper analyses?
+"""R10: does day-to-day adaptation reach the equilibrium?
 
-Provenance: written with AI assistance for the IJCAI-27 revision.
+The analysis uses the Nash equilibrium of a one-shot game, while schedulers
+re-plan every day against what the grid did the day before.  R10 runs four
+adaptation rules for DAYS days on the calibrated instance (primary
+specification, the reference share, n = 32, seed 0) and tracks the social cost against
+the planner and the distance of the total to the equilibrium total:
 
-The paper's benchmark is the Nash equilibrium of a one-shot game.  Deployed
-schedulers are not one-shot optimisers: they re-plan every day against what
-the grid did yesterday.  Whether the equilibrium is the right benchmark for
-them depends on whether day-to-day adaptation converges to it.  R10 runs four
-standard adaptation rules for DAYS days on the calibrated instance (primary
-specification, today's share, n = 32, seed 0) and tracks the social cost
-against the planner and the distance to the equilibrium:
+  simultaneous   every operator answers yesterday's total of the others
+  inertia_1/n    each operator re-plans with probability 1/n per day and repeats
+                 its schedule otherwise
+  inertia_0.25   the same with probability 0.25
+  fictitious     every operator answers the running average of the others' past
+                 totals
 
-  simultaneous   every operator best-responds to yesterday's aggregate of the
-                 others (Cournot adjustment), all at once;
-  inertia_1/n    each operator re-plans with probability 1/n per day and
-                 otherwise repeats yesterday (asynchronous best response);
-  inertia_0.25   the same with probability 0.25;
-  fictitious     every operator best-responds to the running average of the
-                 others' past aggregates (fictitious play).
-
-The game is an exact potential game with a strictly convex potential, so the
-theory predicts convergence of fictitious play and of asynchronous best
-response, and allows simultaneous best response to oscillate.  The numbers
-below say which of these happens at the calibrated parameters, and how far
-from the equilibrium each rule sits after DAYS days.
+The game has an exact, strictly convex potential.  That does not rule out
+oscillation when all operators move at once.
 
 Run:  python experiments/R10_learning_dynamics.py [CISO|ERCO|PJM ...]
 """

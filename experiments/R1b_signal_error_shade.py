@@ -1,28 +1,21 @@
-"""R1b -- the same mis-estimated marginal factor, fed to SHADE as well.
+"""R1b: an inaccurate marginal factor, fed to static signalling and to SHADE.
 
-Provenance: written with AI assistance for the IJCAI-27 revision.
+Static signalling and SHADE both use a published estimate of the marginal
+factor.  R1b gives both the same wrong estimate and scores the outcome with the
+social cost of the primary calibration.  SHADE settles at the minimizer of the
+social cost as the mechanism sees it, with the published factor in place of the
+true one, so its outcome is the planner of the published model
+(gh.shade_jacobi).
 
-R1 shows that a static marginal signal closes far less of the equilibrium gap
-once the published marginal factor carries estimation error.  SHADE's adder
-uses the same estimate, so the fair question is whether SHADE does any better
-under the same error.  SHADE converges to the minimiser of the social cost
-AS THE MECHANISM SEES IT, i.e. with the published m in place of the true one
-(gh.shade_jacobi), so its outcome under a published m_pub is the planner of
-the published model, evaluated here with the true social cost.
+Published factors
+  spec:*      each of E8's 19 alternative specifications
+  level:s     m_pub = a + s (m - a)
+  noise:sigma m_pub = m (1 + sigma e_t) with standard normal e_t, NOISE_DRAWS
+              draws per seed
 
-Signals, all paired with a static schedule on the same published m_pub:
-  * each of E8's 19 alternative specifications (truth = primary);
-  * level distortions m_pub = a + s (m - a);
-  * hourly multiplicative noise m_pub = m (1 + sigma e_t) for sigma in SIGMAS,
-    NOISE_DRAWS draws per seed.  The smallest sigmas match the sampling error
-    E8 reports for the primary estimator at its argmax hour (relative HAC
-    standard error 1.9-3.1%); the specification spread E8 reports for the
-    target-hour level is 25-43%.
-
-The planner (for C* and for SHADE's outcome) is rev_common.planner_certified:
-the line-search iteration with a Frank-Wolfe certificate of at most 1e-7 of
-the cost on every solve, falling back to the exact cyclic planner otherwise.
-The JSON records the worst certificate and the methods used.
+Every planner solve is the line-search iteration with its Frank-Wolfe
+certificate (rev_common.planner_certified).  The output records the largest
+certificate and the methods used.
 
 Run:  python experiments/R1b_signal_error_shade.py [CISO|ERCO|PJM ...]
 """
@@ -48,8 +41,8 @@ NOISE_DRAWS = 5
 
 def shade_outcome(inst, m_pub):
     """SHADE's limit under a published marginal factor m_pub: the planner of
-    the published model.  `a` does not enter the planner; it is clipped only
-    so the Instance constructor's MEF >= AEF check passes."""
+    the published model.  `a` does not enter the planner.  It is clipped so that
+    the Instance constructor accepts the profile (m >= a)."""
     pub = Instance(a=np.minimum(inst.a, m_pub), m=m_pub, b=inst.b, X=inst.X,
                    psi=inst.psi, lam=inst.lam, arrival=inst.arrival)
     x, _, cert, how = planner_certified(pub)
@@ -122,7 +115,7 @@ def main():
     want = [b for b in sys.argv[1:] if b in BAS] or BAS
     for ba in want:
         save(f"R1b_signal_error_shade_{ba}.json",
-             {"provenance": "REPLAY-GRID / SIM-WORKLOAD, today's share",
+             {"provenance": "REPLAY-GRID / SIM-WORKLOAD, reference share",
               "region": ba, "seeds": SEEDS, "sigmas": SIGMAS,
               "levels": S_LEVEL, "results": run_region(reg, ba),
               "planner_certificate_rel_max": max(c for c, _ in CERTS),

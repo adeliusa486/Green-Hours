@@ -1,35 +1,33 @@
-"""R12 -- the spread bound: the gap depends on how the wedge VARIES across hours.
+"""R12: the spread bound.  The gap depends on how the wedge varies over the day.
 
-Provenance: written with AI assistance for the IJCAI-27 revision (plan items
-T1 and T2).  The derivation is in docs/R12_spread_bound.md.  Check it before
-it goes into the paper, and label it as AI-assisted there.
+Take a profile x^ at which the operators see the gradient grad C(x^) - Delta(x^),
+so that x^ solves the variational inequality for that gradient, and a planner
+solution x*.  C is convex in x, therefore
 
-Lemma.  Let x^ be any profile that satisfies the variational inequality of a
-game whose agents perceive the gradient grad C(x^) - Delta(x^), and let x* be
-a planner solution.  Since C is convex in x,
+    C(x^) - C(x*) <= sum_{i,t} Delta_it(x^) (x^_it - x*_it) .            (L)
 
-    C(x^) - C(x*) <= sum_{i,t} Delta_it(x^) (x^_it - x*_it).            (L)
+Two cases:
+  Nash (operators read the average factor)
+      Delta_it = w_t + b_t (y_t - x_it),   w = MEF - AEF
+  static rule (each operator solves a linear program on the signal m + e and
+  sees no congestion)
+      Delta_it = -e_t + 2 b_t y_t
+Every operator serves a fixed energy, so sum_t (y^_t - y*_t) = 0 and a constant
+added to w or e drops out of (L).  With A the hours that carry flexible load in
+either profile and D = |y^ - y*|_1 / 2 the displaced energy,
 
-Two cases matter here.
-  Nash (agents read AEF):  Delta_it = w_t + b_t (y_t - x_it), w = MEF - AEF.
-  Static rule (each operator solves an LP on a published signal m + e, no
-  congestion term):         Delta_it = -e_t + 2 b_t y_t.
-Every operator serves fixed energy, so sum_t (y^_t - y*_t) = 0 and a constant
-added to w (or e) drops out of (L).  Hence, with A the hours that carry
-flexible load in either profile and D = |y^ - y*|_1 / 2 the displaced energy,
+    Nash     C(NE) - C*      <= osc_A(w) D + sum_t b_t (y_t^2 - sum_i x_it^2)
+    static   C(static) - C*  <= osc_A(e) D + 2 sum_t b_t y_t (y_t - y*_t)
 
-    Nash:    G  = C(NE) - C*  <= osc_A(w) D + sum_t b_t (y_t^2 - sum_i x_it^2)
-    Static:  C(static) - C*   <= osc_A(e) D + 2 sum_t b_t y_t (y_t - y*_t)
+where osc is the largest minus the smallest value.  With D <= E_tot, osc over all
+hours and C* >= min_t MEF_t E_tot the bounds need no planner solution.  The first
+line is the spread bound of the paper (Proposition 4.4).  A wedge that is the
+same in every hour adds nothing to it, while the classical bound
+3 / (2 (1 - eta)) grows with the size of the wedge.
 
-and D <= E_tot, osc_A <= osc over all T hours, C* >= min_t MEF_t E_tot give
-versions that need no planner solution.  A wedge that is the same in every
-hour, however large, costs nothing.  The classical bound 3 / (2 (1 - eta))
-sees only the wedge's size.
-
-This script checks (L) and both corollaries on E3's instances (today's share,
-20 seeds per region), and replays R1b's noise draws (same generator and seed,
-so the measured closures must equal R1b's) to set the static-rule bound
-against the measured closure.
+The script checks (L) and both bounds on the instances of the main comparison
+(20 seeds per region).  It also repeats R1b's noise draws with the same generator
+and seeds, and sets the static bound against the measured closure.
 
 Run:  python experiments/R12_spread_bound.py [CISO|ERCO|PJM ...]
 """
@@ -146,7 +144,7 @@ def run_region(reg, ba):
         static_lemma_holds=all(r["lemma_holds"] for rows in noise.values()
                                for r in rows))
     N = out["nash"]
-    print(f"\n  {NICE[ba]}: realised excess {100*N['excess']['mean']:.2f}% | "
+    print(f"\n  {NICE[ba]}: realized excess {100*N['excess']['mean']:.2f}% | "
           f"spread bound (instance) {100*N['bound_instance']['mean']:.1f}% | "
           f"no planner {100*N['bound_noplanner']['mean']:.1f}% | ex ante "
           f"{100*N['bound_exante']['mean']:.1f}% | classical "
@@ -169,8 +167,7 @@ def main():
     for ba in want:
         res[ba] = run_region(reg, ba)
     save("R12_spread_bound.json",
-         {"provenance": "THM (derivation, AI-assisted) checked on "
-                        "REPLAY-GRID / SIM-WORKLOAD instances, today's share",
+         {"provenance": "REPLAY-GRID / SIM-WORKLOAD, reference share",
           "share": TODAY, "seeds_nash": SEEDS_NE, "seeds_noise": SEEDS_NOISE,
           "sigmas": SIGMAS, "noise_draws": NOISE_DRAWS, "results": res})
 

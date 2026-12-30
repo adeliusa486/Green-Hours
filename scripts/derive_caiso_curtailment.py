@@ -1,42 +1,28 @@
 """Hourly CAISO curtailment from CAISO's "Production and Curtailments Data" workbook.
 
 Usage:
-    python scripts/derive_caiso_curtailment.py data/production-and-curtailments-data-2024.xlsx
-    python scripts/derive_caiso_curtailment.py WORKBOOK OUT_JSON [SOURCE_URL]
+    python scripts/derive_caiso_curtailment.py WORKBOOK [OUT_JSON] [SOURCE_URL]
 
-The optional second argument writes somewhere other than the default (the
-2025 workbook for R11's out-of-sample run goes to
-data/caiso_curtailment_hourly_2025.json).
+Without OUT_JSON it writes data/caiso_curtailment_hourly.json, the 2024 file that R11
+reads.  R14 reads data/caiso_curtailment_hourly_2025.json.  Each record is one
+(date, hour ending) with curtailment, split by CAISO's reason code: "System" for
+oversupply of the whole system, "Local" for areas behind a transmission limit.
 
-Writes data/caiso_curtailment_hourly.json: one record per (date, hour ending)
-with any curtailment, split by CAISO's reason code ("System" for system-wide
-oversupply, "Local" for transmission-constrained pockets).  R11 reads it.
+The workbooks are not included.  data/README.md has their addresses, sizes and
+checksums, and the JSON records the checksum of the copy that was read
+("source_sha256").
 
-Source.  CAISO, Production and Curtailments Data - 2024, posted 22 January
-2025 on https://www.caiso.com/library/production-curtailments-data (direct
-link: https://www.caiso.com/documents/production-and-curtailments-data-2024.xlsx).
-The workbook itself is not committed: it is 22.6 MB and CAISO's.  Retrieved on
-24 December 2026, 22,596,818 bytes, SHA-256
-82ee1deb136bbd63e36a0771db377e8ba298d676dcf301ea8a7b032af17578a4.  The script
-records the hash of whatever copy it reads in the JSON ("source_sha256").
-CAISO has posted more than one file under the 2024 name: an older copy at
-.../productionandcurtailmentsdata-2024.xlsx stops on 30 April 2024.
+The "Curtailments" sheet lists solar and wind curtailment in MW per five-minute
+interval, with the date, the hour ending (1 to 24, local time) and the interval (1
+to 12).  Intervals without curtailment are missing.  The energy of an hour is the
+sum over its intervals divided by 12.  CAISO notes that the data are raw and not of
+settlement quality, and that curtailed energy is not part of production.
 
-What the workbook holds.  The "Curtailments" sheet lists solar and wind
-curtailment in MW per five-minute interval, with the date, the hour ending
-(1 to 24, local prevailing time) and the interval (1 to 12).  Only intervals
-with a curtailment are listed.  An hour's energy is the sum of its intervals'
-MW divided by 12.  CAISO's read-me says the data are raw, not settlement
-quality, and that curtailed energy is not counted in production.
+Check: the 2024 file sums to 3.42 TWh (0.27 TWh system, 3.15 TWh local).  EIA
+reports 3.4 million MWh of curtailed wind and solar output in CAISO for 2024.
 
-Check.  Summed over 2024 the file gives 3.42 TWh (0.27 TWh system, 3.15 TWh
-local).  EIA reports 3.4 million MWh of CAISO wind and solar curtailment in
-2024 (Today in Energy, 2025).
-
-The parser uses only the standard library (zipfile and regular expressions on
-the sheet XML), so no spreadsheet package is needed.
-
-Provenance: written with AI assistance for the IJCAI-27 revision.
+The parser needs only the standard library (zipfile and regular expressions on the
+XML of the sheet).
 """
 import datetime
 import hashlib

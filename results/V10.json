@@ -148,5 +148,5 @@
       "share": 0.4623528129085247
     }
   ],
-  "note": "SYNTHETIC; tests a modelling hypothesis, calibrates nothing"
+  "note": "SYNTHETIC; smooth against piecewise response"
 }

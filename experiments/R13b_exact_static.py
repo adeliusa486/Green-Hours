@@ -1,30 +1,31 @@
-"""R13b -- the exact best static signal, by dynamic programming over hour sets.
+"""R13b: the best common fixed signal, by dynamic programming over hour sets.
 
-Provenance: written with AI assistance for the IJCAI-27 revision.
+A fixed signal that all operators share, with a shared tie-break, sends the fleet
+to the greedy vertex y_pi of the hour order pi that it induces (R13):
 
-R13 shows that with a shared tie-break every static signal sends the fleet to
-the greedy vertex y_pi of the hour order pi it induces,
     y_pi(pi_k) = f(S_k) - f(S_{k-1}),   S_k = {pi_1, ..., pi_k},
-f = sum_i f_i the rank function of Y = sum_i X_i.  Its search over orders gives
-only a LOWER bound on the best static closure.  This script computes the best
-order exactly.
 
-The measured cost is separable, C(y) = sum_t V_t(y_t), and the greedy values
-on the hours of S_k depend only on the order inside S_k.  So
+with f = sum_i f_i the rank function of the sum of the operators' sets.  The cost
+is separable, C(y) = sum_t V_t(y_t), and the greedy values on the hours of S_k
+depend only on the order inside S_k.  So
+
     B(S) = min over orders of S of sum_{t in S} V_t(y_t)
-satisfies
-    B(empty) = 0,   B(S) = min_{t in S} B(S - t) + V_t(f(S) - f(S - t)),
-and min_pi C(y_pi) = B(V).  With T = 24 this is 2^24 sets: f is computed for
-all of them per operator by bit doubling, B layer by layer in set size.  The
-order attaining B(V) is read back from the stored last hours and its cost is
-recomputed with R13.greedy_outcome and cl.cost as a check.
 
-Same instances, planner and Nash point as R13 (setup "system", R11.SHARES,
-seeds 0-5).  Output: results/R13b_parts/R13b_<share idx>_s<seed>.json, merged by
-`merge` into results/R13b_exact_static.json.
+satisfies
+
+    B(empty) = 0,   B(S) = min_{t in S} B(S - t) + V_t(f(S) - f(S - t)),
+
+and min_pi C(y_pi) = B(all hours).  T = 24 gives 2^24 sets.  f is tabulated for
+all of them by bit doubling, and B is filled layer by layer in set size.  The best
+order is read back from the stored last hours, and its cost is recomputed with
+R13.greedy_outcome as a check.
+
+Instances, planner and Nash point are those of R13 (seeds 0 to 5).
 
 Run:  python experiments/R13b_exact_static.py <share idx> <seed> [<seed> ...]
+            one file per seed in results/R13b_parts/
       python experiments/R13b_exact_static.py merge
+            -> results/R13b_exact_static.json
 """
 import glob
 import json
@@ -148,7 +149,7 @@ def run(p, cl, share_idx, seed):
     if abs(C_check - Bv) > 1e-9 * abs(Bv):
         raise RuntimeError(f"DP value {Bv} vs greedy cost {C_check}")
     gap = Cne - Cs
-    # the smooth-MEF order, R13's first start, for reference
+    # the order of the smooth marginal factor, R13's first start
     o_mef = np.argsort(m, kind="stable")
     C_mef = cl.cost(R13.greedy_outcome(inst, o_mef))
     res = dict(share=share, share_idx=share_idx, seed=seed, C_star=Cs,
@@ -196,6 +197,8 @@ def merge():
 
 
 def main():
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
     if sys.argv[1] == "merge":
         merge()
         return

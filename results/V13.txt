@@ -1,8 +1,0 @@
-  model    n    T  kappa |      PoA     bound  PoA/bound     rho    sig
---------------------------------------------------------------------------
-smooth: 27 instances | PoA/bound max 0.3327 | rho range 2.60-2.60 | PoA max 1.1290
-cliff : 27 instances | PoA/bound max 0.3197 | rho range 2.71-3.77 | PoA max 1.5516
-
-bound violations: 0 / 54    worst PoA/bound = 0.3327
-(*) survives falsification on every instance tried.
-wrote results\V13.json

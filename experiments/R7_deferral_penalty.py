@@ -1,36 +1,23 @@
-"""R7 -- what a deferral penalty does to the ranking (lambda > 0).
+"""R7: a penalty on deferral (lambda > 0).
 
-Provenance: written with AI assistance for the IJCAI-27 revision.
+The main comparison sets lambda = 0: within the deadline, operators do not care
+when the work runs.  The model carries a penalty lambda_i psi_it x_it with
+psi_it = |t - h0_i| / 24 (E3_main.build), which the social cost includes.  R7
+sweeps lambda as a fraction of the mean average factor and reruns the methods
+that react to it: naive forecast-taking, static signalling, the Nash equilibrium
+and the planner, which is SHADE's fixed point.  Carbon-agnostic scheduling
+ignores lambda.  Next to C/C* the output has the carbon part of each cost,
+sum_t m_t y_t + b_t y_t^2, and the share of the delay penalty.
 
-Table 1 sets lambda = 0: operators are indifferent to WHEN work runs inside
-its deadline.  Real operators pay for delay.  The model already carries a
-penalty lambda_i psi_it x_it with psi_it = |t - h0_i| / 24 (E3_main.build),
-and the social cost includes it, so R7 sweeps lambda as a fraction of the
-mean published average factor and reruns the methods that respond to it:
-naive forecast-taking and static MEF signalling (their linear programme adds
-lambda psi, as baselines.naive and baselines.mef_static do), the Nash
-equilibrium, and the planner (SHADE's fixed point).  Carbon-agnostic
-scheduling ignores lambda by definition.
+Ties.  With lambda = 0 two slots with the same published factor cost a linear
+rule the same.  baselines.naive, baselines.mef_static and baselines.threshold
+then take the earlier slot.  The equilibrium is unique, since the potential is
+strictly convex in x.  The planner's total is unique as well, its split over
+operators is not when lambda = 0.
 
-Besides C/C*, R7 reports the carbon part of each method's cost on its own
-(sum_t m_t y_t + b_t y_t^2), so the carbon-versus-delay trade-off is visible.
-
-Tie-breaking, for the record: with lambda = 0 the linear-programme baselines
-have exact ties between slots of equal published factor; baselines.naive and
-mef_static break them deterministically toward earlier slots (1e-9 t), and
-threshold deferral toward earlier slots (1e-6 t).  The equilibrium is unique
-(the potential is strictly convex in x).  The planner's aggregate is unique;
-its profile is not when lambda = 0.  A positive lambda removes most ties.
-
-The planner: C* comes from the commitment-damped line-search iteration
-(gh.shade_jacobi), certified on every instance by its Frank-Wolfe gap, which
-bounds C(x) - C* from above without knowing C*.  If the certificate exceeds
-1e-7 of the cost, the run falls back to the cyclic planner of baselines
-(rev_common.planner_certified).  The cyclic
-planner used elsewhere took about 17 minutes per ERCOT instance once
-lambda > 0, against seconds for the certified iteration.  Because SHADE's
-outcome IS this iteration's fixed point, R7 reports no separate SHADE column:
-the certificate is the check.
+The planner is the line-search iteration, certified on every instance by its
+Frank-Wolfe gap, which bounds C(x) - C* from above without knowing C*
+(rev_common.planner_certified).  The cyclic planner is the fallback.
 
 Run:  python experiments/R7_deferral_penalty.py [CISO|ERCO|PJM ...]
 """

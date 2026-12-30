@@ -1,5 +1,5 @@
 {
- "provenance": "SYNTHETIC.  Tightness of Theorem 1: how much of the bound an adversary can realise, and how the two factors trade off.  No grid data.",
+ "provenance": "SYNTHETIC (random, adversarial) and REPLAY-GRID / SIM-WORKLOAD (calibrated).  Realized ratio against the bound of Theorem 4.3.",
  "random": {
   "n": 400,
   "frac_of_bound_max": 0.66633412662077,

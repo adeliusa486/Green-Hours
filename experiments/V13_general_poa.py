@@ -1,32 +1,23 @@
-"""V13 -- falsify a price-of-anarchy bound that covers the PIECEWISE response.
+"""V13: a test of the price-of-anarchy bound for a general response.
 
-The gap this closes.  Theorem 1 is proved for the smooth quadratic, but the
-paper's motivating figure, its simulator, and V10/V11 all use a cliff.  A
-referee is entitled to say the theory does not describe the system the paper is
-about.  The fix does not need a new equilibrium analysis, because of an
-asymmetry the model already has:
+Operators are charged an affine cost, so the factor 3/2 for atomic splittable
+games with affine costs applies to the perceived game whatever the true response
+is.  Only the translation between perceived and true cost changes.  Over the
+loads that an instance can reach, let
 
-    the AGENTS' perceived cost stays affine (they are charged an attributed
-    average factor), so the 3/2 bound for atomic splittable affine congestion
-    games applies to the perceived game UNCHANGED.
+    rho_t = sup_y  E_t(y) / [ y (a_t + b_t y) ]      true over perceived cost
+    sig_t = inf_y  E_t(y) / [ y (a_t + b_t y) ] .
 
-Only the translation between perceived and true cost changes.  Define, per slot,
-over the range of aggregate flexible load the instance can reach,
+Then sig_min Psi <= C <= rho_max Psi for the perceived total cost Psi, and
 
-    rho_t = sup_y  E_t(y) / [ y * (a_t + b_t y) ]      (true / perceived)
-    sig_t = inf_y  E_t(y) / [ y * (a_t + b_t y) ]
+    PoA <= (3/2) rho_max / sig_min                       (Proposition S1.1).
 
-Then  sig_min * Psi <= C <= rho_max * Psi  pointwise, and chaining through the
-3/2 gives
+For the smooth response E_t(y) = m y + b y^2 the ratio lies between 1 and m/a,
+which gives Theorem 4.3.  The script compares the bound with the realized ratio on
+54 synthetic instances, half of them with a kink at a headroom of 60%.  A single
+violation would refute the proposition.
 
-    PoA  <=  (3/2) * rho_max / sig_min .                          (*)
-
-For the smooth response E_t(y) = m*y + b*y^2 this collapses: rho_t = m/a at
-y -> 0 and sig_t >= 1, recovering (3/2) * MEF/AEF exactly.  For a cliff rho_max
-is far larger, which is the formal reason the piecewise response has a bigger
-gap -- and it is measurable from the same published quantities.
-
-This script tries hard to BREAK (*) on random instances of both kinds.
+Run:  python experiments/V13_general_poa.py      -> results/V13.json
 """
 import sys, os, json
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
@@ -119,10 +110,10 @@ for m in (False, True):
 print()
 print(f"bound violations: {viol} / {len(rows)}    worst PoA/bound = {worst:.4f}")
 if viol == 0:
-    print("(*) survives falsification on every instance tried.")
+    print("the bound holds on every instance tried")
 
 out = os.path.join(os.path.dirname(__file__), "..", "results", "V13.json")
 json.dump({"rows": rows, "violations": viol, "worst_frac": worst,
-           "note": "SYNTHETIC falsification of the generalised PoA bound"},
+           "note": "SYNTHETIC; bound for a general response against realized ratios"},
           open(out, "w"), indent=2)
 print(f"wrote {os.path.relpath(out)}")

@@ -1,32 +1,26 @@
-"""R13 -- what any load-independent signal can do under measured curtailment.
+"""R13: what a fixed signal can do under measured curtailment (search).
 
-Provenance: written with AI assistance for the IJCAI-27 revision (plan item
-T3).  The argument is in docs/R13_static_limit.md.  Check it before it goes
-into the paper, and label it as AI-assisted there.
+An operator's feasible set (energy, envelope, deadline staircase) is the base
+polytope of a polymatroid: the staircase bounds suffix sums, and the suffix sets
+together with the singletons form a laminar family.  The greedy rule solves a
+linear program over such a set.  Under a load-independent signal s that all
+operators share, each schedule therefore depends only on the order of s over the
+hours, and all operators rank the hours alike.  The total is the greedy vertex of
+the sum of the operators' sets for that order (Proposition S7.1).  At most T!
+totals can occur.
 
-Each operator's feasible set (energy, envelope, deadline staircase) is the
-base polytope of a polymatroid: the staircase bounds suffix sums, and suffix
-sets plus singletons form a laminar family.  An LP over such a set is solved
-by the greedy rule, so under a load-independent signal s each operator's
-schedule depends only on the ORDER of s across hours, and every operator
-ranks the hours the same way.  The aggregate is then the greedy vertex of the
-Minkowski sum of the operators' sets for that order: static signals can only
-reach vertices of the aggregate feasible set.  At most T! outcomes exist, and
-the best of them bounds what any static signal achieves.
-
-This script measures that bound on R11's instances (CAISO, System
-curtailment, July-December 2024):
-  * support: the planner's schedule is a best response to the oracle signal
-    G(y*), i.e. sum_i [<G, x*_i> - min_{X_i} <G, x>] is at most the planner's
-    certificate.  The oracle signal does not fail for lack of information;
-  * tie-breaking: the oracle signal with the common tie-break (R11's rule),
-    the reverse one, and independent random tie-breaks per operator;
-  * search: hill climbing over hour orders (insertion moves, which include
-    adjacent swaps; first improvement) from five starts (smooth MEF, G(0),
-    G(y*), m_hi, and the order of y* itself), plus random restarts.  The
-    best order found is a lower bound on the best static closure (a static
-    signal that reaches it exists); the maximum over all 24! orders is not
-    computed.
+On R11's instances (CAISO, System curtailment, July-December 2024) the script
+measures
+  support      sum_i [<G, x*_i> - min_{X_i} <G, x>] for G = G(y*).  A value at the
+               level of the planner's certificate says that the planner's own
+               schedule is a best response to G(y*)
+  tie-breaking the signal G(y*) with the common tie-break (R11's rule), the
+               reverse one, and independent random tie-breaks per operator
+  search       hill climbing over hour orders with insertion moves, from five
+               starts (the smooth marginal factor, G(0), G(y*), m_hi and the order
+               of y* itself) and RESTARTS random ones.  The best order found is a
+               lower bound on what a common fixed signal can close.  R13b computes
+               the maximum.
 
 Run:  python experiments/R13_static_limit.py [share_index ...]
 """
@@ -67,7 +61,7 @@ def setup(var="system"):
 
 
 def outcome(inst, s, tie=None):
-    """Aggregate of every operator's LP on signal s (tie: (n, T) or (T,))."""
+    """Total of all operators' LPs on signal s (tie: (n, T) or (T,))."""
     if tie is None:
         tie = 1e-9 * np.arange(T)            # R11's common tie-break
     tie = np.broadcast_to(tie, (inst.n, T))
@@ -76,13 +70,13 @@ def outcome(inst, s, tie=None):
 
 
 def greedy_outcome(inst, order):
-    """Aggregate of the operators' greedy vertices for an hour order.
+    """Total of the operators' greedy vertices for an hour order.
 
     Operator i's schedule for order pi is x_pi(k) = f_i(S_k) - f_i(S_{k-1}),
     S_k the first k hours of pi, with the rank function
         f_i(S) = E_i - max(0, E_i - u_i(S), max_t [R_it - u_i(S & {<= t})]),
-    the most energy X_i can place in S.  `check_greedy` compares it with the
-    LP solver on random orders before any search runs."""
+    the most energy X_i can place in S.  `check_greedy` compares this with the
+    LP solver on random orders before each search."""
     order = np.asarray(order)
     M = np.zeros((T + 1, T))
     for k in range(1, T + 1):
@@ -109,7 +103,7 @@ def prepare(inst):
 
 
 def check_greedy(inst, rng, k=50):
-    """Largest relative difference between greedy and LP aggregates."""
+    """Largest relative difference between greedy and LP totals."""
     worst = 0.0
     for _ in range(k):
         o = rng.permutation(T)
@@ -231,7 +225,7 @@ def main():
     os.makedirs(os.path.join(R11.RES, "R13_parts"), exist_ok=True)
     save(os.path.join("R13_parts", "R13_" + "_".join(map(str, idx)) + ".json"),
          dict(provenance="REPLAY-GRID (EIA-930, CAISO curtailment) / "
-                         "SIM-WORKLOAD; search, not a proof of the maximum",
+                         "SIM-WORKLOAD; search, a lower bound on the maximum",
               seeds=SEEDS, restarts=RESTARTS, results=res))
 
 

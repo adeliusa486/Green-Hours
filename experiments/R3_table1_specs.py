@@ -1,34 +1,23 @@
-"""R3 -- Table 1 under every specification E9 propagates, in tonnes as well as ratios.
+"""R3: the main comparison under six specifications, as ratios and in tonnes.
 
-Provenance: written with AI assistance for the IJCAI-27 revision.
+  1. Every method runs on E9's six specifications (the primary one and five
+     alternatives) in each region.  Paired sign tests over the workload seeds
+     compare carbon-agnostic scheduling with the equilibrium and naive
+     forecast-taking with carbon-agnostic scheduling.  The share of the gap that
+     static signalling closes is reported next to them.
+  2. Tonnes.  The social cost is in kg CO2 per day (a and m in kg/MWh, y in MWh
+     per hour), so (C/C* - 1) C* is a method's daily excess over the planner.
+     Reported per day and per year, on the primary specification also at two and
+     five times the reference share.
+  3. Reported against modeled.  Location-based reporting multiplies the load by
+     the published average factor, sum_t a_t y_t.  R3 stores this figure and the
+     modeled increase C for each method, so that the reported and the modeled
+     saving of naive forecast-taking over carbon-agnostic scheduling can be
+     compared.
 
-Three questions a reviewer asks of Table 1, answered from one run:
-
-  1. Does the ranking survive the estimator?  Table 1 is computed on one
-     specification.  Here every method is run on each of E9's six
-     specifications (primary plus five alternatives) for every region.  The
-     claims checked are "carbon-agnostic scheduling does at least as well as
-     the equilibrium", "naive forecast-taking is worse than carbon-agnostic"
-     and "a correct static marginal signal closes almost all of the gap", each
-     by a paired sign test across workload seeds.
-
-  2. How big is the gap in absolute terms?  The social cost C is in kg CO2 per
-     day (a, m in kg/MWh, y in MWh per hour), so (C/C* - 1) C* is the excess
-     emission of a method over the planner, per day.  Reported per day and per
-     year, at today's share and at 2x and 5x today on the primary
-     specification.
-
-  3. What does today's accounting REPORT?  Location-based reporting multiplies
-     the load profile by the published average factor, sum_t a_t y_t.  For
-     each method R3 stores both that reported number and the modelled true
-     emission increase C, so the reported and the true saving of naive
-     forecast-taking against carbon-agnostic scheduling can be set side by
-     side.  This is the paper's accounting-error claim in tonnes.
-
-Methods: carbon-agnostic, naive forecast-taking, static MEF signalling,
-the Nash equilibrium (potential_jacobi, certified), threshold deferral,
-randomised jitter, SHADE with commitment damping and line search (provably
-convergent; shade_jacobi), and the planner.
+Methods: carbon-agnostic, naive forecast-taking, static signalling, the Nash
+equilibrium (potential_jacobi), threshold deferral, randomized jitter, SHADE with
+damped plans and line search (first SHADE_SEEDS seeds), and the planner.
 
 Run:  python experiments/R3_table1_specs.py [CISO|ERCO|PJM ...]
 """
@@ -45,13 +34,13 @@ from gh.shade_jacobi import potential_jacobi, shade_jacobi
 
 SEEDS = 6
 SHARES_PRIMARY = [TODAY, 2 * TODAY, 5 * TODAY]
-SHADE_SEEDS = 2            # SHADE is provably exact; run it as a check only
+SHADE_SEEDS = 2            # SHADE ends at the planner, so two seeds suffice
 DAYS_PER_YEAR = 365.0
 
 
 def jitter_eq(inst, seed, sigma=0.10):
-    """baselines.jitter, with the certified solver: per-operator perceived
-    signal a (1 + sigma e), equilibrium of the resulting game."""
+    """baselines.jitter computed with potential_jacobi: each operator perceives
+    a (1 + sigma e), and the profile is the equilibrium of that game."""
     rng = np.random.default_rng(seed)
     S = inst.a[None, :] * (1.0 + sigma * rng.standard_normal((inst.n, inst.T)))
     S = np.maximum(S, 1e-6)
@@ -105,7 +94,7 @@ def summarise(rows):
             mean_ci([(r["nash"]["ratio"] - r["static"]["ratio"])
                      / max(r["nash"]["ratio"] - 1.0, 1e-15) for r in rows]),
     }
-    # absolute and reported-versus-true
+    # tonnes, and reported against modeled savings
     Cs = np.array([r["Cstar_kg_per_day"] for r in rows])
     s["Cstar_t_per_day"] = mean_ci(Cs / 1e3)
     for k in ("nash", "naive", "agnostic", "static"):

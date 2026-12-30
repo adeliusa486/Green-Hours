@@ -1,18 +1,18 @@
-"""Validate the piecewise-quadratic primitive.
+"""The separable problem with a piecewise-quadratic cost (gh.cliff).
 
-The objective is convex but its derivative JUMPS at the headroom kink, so
-SLSQP is an unreliable referee here -- it fails to converge on most random
-instances.  The primary check is therefore a KKT certificate, which for a
-convex separable problem over this polytope is a proof of optimality rather
-than a comparison:
+The cost is convex, but its derivative jumps at the headroom, and SLSQP does not
+converge on many such instances.  The main check is therefore a KKT certificate,
+which proves optimality for a convex separable problem over this polytope:
 
-    there exists nu such that, for every slot t,
-        0 < x_t < u_t   =>  nu in  subdifferential of dE_t at x_t
-        x_t = 0         =>  nu <= sup of that subdifferential
-        x_t = u_t       =>  nu >= inf of that subdifferential
+    there is a nu such that, for every slot t,
+        0 < x_t < u_t   =>  nu lies in the subdifferential of dE_t at x_t
+        x_t = 0         =>  nu <= its supremum
+        x_t = u_t       =>  nu >= its infimum
 
-plus primal feasibility.  A random-perturbation search and (where it does
-converge) SLSQP are kept as independent cross-checks.
+together with feasibility.  A random search for improvements and SLSQP, where it
+converges, are further checks.
+
+Run:  python tests/test_cliff_solver.py      or with pytest
 """
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
@@ -63,8 +63,7 @@ def test_marginal_inv():
 
 
 def test_kkt(n_inst=300, with_R=False):
-    """The certificate.  No staircase: then the whole problem is one
-    box+equality block and a single nu must certify it."""
+    """The certificate.  Without a staircase a single nu covers all slots."""
     worst = 0.0
     for _ in range(n_inst):
         T = int(rng.integers(6, 16))
@@ -76,7 +75,7 @@ def test_kkt(n_inst=300, with_R=False):
         if not free.any():
             continue
         nu = 0.5 * (lo[free].max() + hi[free].min())
-        # interior slots must admit a COMMON nu
+        # interior slots must share one nu
         gap = lo[free].max() - hi[free].min()
         # zero slots: marginal at 0 must be >= nu ; capped slots: <= nu
         z = (x <= 1e-9)
@@ -91,8 +90,7 @@ def test_kkt(n_inst=300, with_R=False):
 
 
 def test_no_improving_perturbation(n_inst=150, trials=300):
-    """Independent of any optimality theory: try to beat the returned point by
-    moving energy between pairs of slots."""
+    """Moving energy between two slots must not lower the cost."""
     worst = 0.0
     for _ in range(n_inst):
         T = int(rng.integers(6, 14))
@@ -115,7 +113,7 @@ def test_no_improving_perturbation(n_inst=150, trials=300):
 
 
 def test_vs_slsqp(n_inst=150):
-    """Cross-check where SLSQP converges.  Kept as a sanity check only."""
+    """Against SLSQP, on the instances where it converges."""
     worst, ok = 0.0, 0
     for _ in range(n_inst):
         T = int(rng.integers(6, 14))

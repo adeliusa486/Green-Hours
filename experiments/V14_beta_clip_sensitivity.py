@@ -1,37 +1,21 @@
-"""V14 -- does clipping negative curvature change anything the paper claims?
+"""V14: do the hours with a negative slope estimate drive the results?
 
-Theorem 1 assumes an affine dispatch response with beta >= 0.  The measurement
-does not always oblige: curvature comes out negative in 14 of CAISO's 24
-hour-of-day bins, 3 of ERCOT's and none of PJM's, and `E3_main.conform` clips
-those to a small positive floor.  E3 already records how many clipped hours fall
-inside the realised active set -- 8 in CAISO, 3 in ERCOT, 0 in PJM -- but the
-paper reports the clipping without testing it, which is the gap this script
-closes.
+The model needs b_t >= 0.  The estimated slope is negative in 14 of CAISO's 24
+hours of the day, in 3 of ERCOT's and in none of PJM's, and E3_main.conform
+raises those to a small positive floor.  Three variants on the same seeds and
+profiles:
 
-Three arms, run on the same seeds and the same grid profiles:
+  clip     the floor, as in the main comparison
+  exclude  the same instances, but hours with a negative estimate do not count
+           when eta is maximized over the hours in use
+  drop     no operator may schedule in those hours at all
 
-  clip     the status quo: beta <- max(beta, floor) everywhere.
-  exclude  identical dynamics, but hours with raw beta < 0 are removed from the
-           active set A before eta is maximised over it.  This isolates the
-           REPORTING question: is the headline eta being set by an hour whose
-           curvature we had to invent?
-  drop     the hours with raw beta < 0 are removed from the horizon entirely --
-           no operator may schedule in them.  This is the conservative
-           robustness arm: if the model cannot be trusted in those hours, do not
-           use them at all, and see what the equilibrium gap does.
+eta = 1 - AEF/MEF does not contain the slope.  The floor can therefore change eta
+only through the set of hours in use.  A floor near zero removes congestion from
+an hour, which lowers the strategic part of the gap.  `drop` shows what happens
+without those hours.
 
-Two things are worth predicting before reading the output, because they are
-consequences of the definitions rather than of the data:
-
-  * eta = 1 - AEF/MEF does not contain beta.  Clipping curvature therefore
-    cannot move eta or the PoA bound; it can only move which hours are active,
-    and hence which hours the maximum ranges over.
-  * clipping a negative beta UP to ~0 removes congestion in that hour.  Since
-    the paper's central claim is that the congestion channel is small, the clip
-    pushes the measurement toward the claim, which is the wrong direction for
-    comfort.  The `drop` arm is the one that can embarrass us.
-
-Writes results/V14.json.
+Run:  python experiments/V14_beta_clip_sensitivity.py      -> results/V14.json
 """
 import json
 import os
@@ -54,10 +38,9 @@ OUT = os.path.join(os.path.dirname(__file__), "..", "results", "V14.json")
 def build_on(aef, mef, beta, daily_MWh, seed, keep):
     """E3's generator, restricted to the hours in `keep`.
 
-    The workload is built on the full 24-hour clock and then projected: an
-    operator's envelope is zeroed outside `keep`, and its deadline staircase is
-    re-accumulated over the surviving hours so the feasible set stays non-empty.
-    Total energy is preserved, so the arms are comparable.
+    An operator's envelope is zero outside `keep` and scaled up inside it, and
+    its deadline staircase is accumulated over the remaining hours, so that the
+    feasible set is not empty.  Total energy is unchanged.
     """
     rng = np.random.default_rng(seed)
     w = rng.lognormal(0.0, 0.6, N)
@@ -135,8 +118,7 @@ if __name__ == "__main__":
                   f"(beta<0 in A: {r['clipped_hours_in_A']:.1f}, "
                   f"hours kept {r['hours_kept']})")
 
-    # the headline sentence the paper needs
-    print("\nsummary for the manuscript")
+    print("\nsummary")
     for b in BAS:
         c, e, d = (out["regions"][b][k] for k in ("clip", "exclude", "drop"))
         print(f"  {NICE[b]:6s} eta {c['eta_active']:.3f} -> "

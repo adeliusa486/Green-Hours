@@ -1,16 +1,11 @@
-"""Tests for experiments/cliff_exact.py (exact minimiser of a cliff cost).
+"""The exact planner under measured curtailment (experiments/cliff_exact.py).
 
-Provenance: written with AI assistance for the IJCAI-27 revision.
-
-  1. level_point hits the target total on a one-day cliff whose headroom
-     slope is as flat as R15's (2 b_lo about 1e-8).  Inverting the marginal by
-     division (cl.marginal_inv) misses the total by up to 8e-7 of it on these
-     instances, and by 1.6e-3 MWh on R15's 2024-07-03; the version built from
-     the nodes misses by 2.5e-12.
-  2. On random small instances (T = 6, rank table by LP over all 64 hour
-     sets) the decomposition's point splits into feasible schedules, R11's
-     certificate on them is zero to rounding, and R11's planner run to its own
-     certificate finds no lower cost.
+  1. level_point meets the requested total on a day whose slope below the headroom
+     is almost flat (2 b_lo about 1e-8).
+  2. On random small instances (T = 6, rank table by linear programs over all 64
+     sets of hours) the decomposition's point splits into feasible schedules, its
+     Frank-Wolfe certificate is zero to rounding, and the iterative planner finds
+     no lower cost.
 
 Run:  python -m pytest tests/test_cliff_exact.py -q
 """

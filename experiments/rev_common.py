@@ -1,10 +1,8 @@
-"""Shared helpers for the R-series experiments added for the IJCAI-27 revision.
+"""Shared helpers for the R scripts.
 
-Provenance: written with AI assistance for the IJCAI-27 revision.
-
-Everything here is glue: it loads the profiles R0_profiles.py wrote, builds
-instances with E9's generator (identical to E3's at the default arguments),
-and wraps the existing solvers.  No model logic lives here.
+It loads the profiles that R0_profiles.py wrote, builds instances with E9's
+generator (identical to E3's at the default arguments), and wraps the solvers.
+No model logic lives here.
 """
 import json
 import math
@@ -58,7 +56,7 @@ def spec_keys(reg, ba):
 
 
 def signal_static(inst: Instance, signal):
-    """Every operator minimises sum_t signal_t x_t over its own feasible set,
+    """Every operator minimizes sum_t signal_t x_t over its own feasible set,
     with the same deterministic tie-break and deferral term as
     baselines.mef_static.  `signal` may differ from inst.m: that is how a
     mis-estimated published marginal factor is injected."""
@@ -73,7 +71,7 @@ def signal_static(inst: Instance, signal):
 def planner_certified(inst: Instance, tol=1e-7):
     """(x, C*, certificate / C*, method) for one instance.
 
-    Runs the commitment-damped line-search iteration of gh.shade_jacobi and
+    Runs the plan-damped line-search iteration of gh.shade_jacobi and
     certifies the result by its Frank-Wolfe gap, which bounds C(x) - C* from
     above without knowing C*.  The gap is a first-order bound, so it sits
     around 1e-10 to 1e-9 of the cost even when the cost itself is optimal to

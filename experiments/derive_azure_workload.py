@@ -1,78 +1,47 @@
-"""Derive a workload description from the Azure 2019 VM trace.
+"""Derive the trace workload from the Azure 2019 VM trace.
 
-Input   data/azure2019/vmtable.csv.gz   (Azure Public Dataset V2, CC BY 4.0)
-Output  data/azure2019/derived_workload.json   (170 kB, committed to the repo)
+Input   data/azure2019/vmtable.csv.gz   (Azure Public Dataset V2, CC BY 4.0,
+        437 MB, not included.  scripts/fetch_azure.sh retrieves it)
+Output  data/azure2019/derived_workload.json   (included)
 
-Why this exists
----------------
-Every workload number in the paper up to now came from a generator: log-normal
-operator sizes with sigma = 0.6, uniform deadline slack, a Gaussian arrival
-bump.  Nothing is wrong with that as a stress test, but it means the workload
-side of Table 1 was assumed rather than measured, which is the most obvious
-thing for a reviewer to push on.  This script replaces what the trace can
-replace and says plainly what it cannot.
+Taken from the trace
+--------------------
+  * Operator sizes.  A subscription has its own billing and quota and shares no
+    scheduler, so subscriptions stand in for operators.  5,248 of them have
+    delay-insensitive load.  The largest holds 4.5% of the delay-insensitive
+    core-hours and the top 128 hold 73%.  The standard deviation of the log
+    size is 1.89 over all subscriptions, 0.80 over the top 128 and 0.39 over
+    the top 32.  The generator of the main comparison uses 0.6.
+  * Which work is flexible.  The trace labels each VM Delay-insensitive,
+    Interactive or Unknown.
+  * The hours at which each subscription's flexible work starts.
+  * Each subscription's peak number of concurrent delay-insensitive cores per
+    hour of day, which becomes its power envelope.
 
-What the trace supplies, and what it does not
----------------------------------------------
-MEASURED, and used:
-  * how flexible demand is spread across independent decision-makers.  A
-    subscription is the trace's unit of separate tenancy -- separate billing,
-    separate quota, no shared scheduler -- so subscriptions stand in for
-    operators.  There are 5,248 with delay-insensitive load; the largest holds
-    4.5% of delay-insensitive core-hours and the top 128 hold 73%.  That
-    largest share is the market-power parameter rho-bar of Theorem 4, measured
-    rather than posited.
-  * the heterogeneity of those sizes.  The log-size standard deviation is 1.89
-    across all subscriptions, 0.80 across the top 128 and 0.39 across the top
-    32, which brackets the generator's sigma = 0.6.
-  * which work is deferrable.  The trace labels every VM Delay-insensitive,
-    Interactive or Unknown -- a production operator's own classification.
-  * the diurnal shape of flexible-work arrival, per subscription.
-  * per-subscription peak concurrent delay-insensitive cores, which becomes the
-    power envelope xbar, previously a flat 35% of daily energy.
+Not in the trace, therefore assumed
+-----------------------------------
+  * Deadlines.  A VM is deleted when the tenant stops paying, which says
+    nothing about when the work was due.  E11 sweeps the deferral horizon.
+  * The time of day.  Time stamps count seconds from an unpublished start in an
+    unnamed region, so the arrival profile is known up to a rotation.  E11 runs
+    all 24 rotations.
+  * Energy per core-hour.  Core-hours times mean utilization only weight the
+    operators against each other.  The level is the flexible share of regional
+    demand, as in the main comparison.
 
-NOT in the trace, and therefore still assumed, and labelled as such:
-  * DEADLINES.  No public cloud trace records them: a VM's deletion time is when
-    the tenant stopped paying, not when the work was due.  The deferral horizon
-    remains a swept parameter.
-  * the PHASE of the diurnal shape against the grid clock.  Trace timestamps are
-    seconds from an unpublished start in an unnamed region, so the arrival curve
-    is recovered only up to an unknown rotation.  E11 sweeps all 24 alignments
-    and reports the range, which also answers a question worth asking on its
-    own: how much does the result depend on whether a datacenter's busy hours
-    coincide with the green hour?
-  * the conversion from core-hours to megawatt-hours.  Rather than invent a
-    watts-per-core constant, the aggregate is scaled to the flexible share of
-    regional demand exactly as in the synthetic setting: the trace fixes
-    relative sizes and shapes, the share parameter fixes the level.
+Two properties of the trace that matter for reading E11
+-------------------------------------------------------
+  * Delay-insensitive VMs are mostly not short batch jobs.  75.4% of them span
+    the whole 30-day window.  Among the 8,399 that start and end inside it the
+    median lifetime is 267 hours.  Shifting this load means modulating the
+    power of running capacity, which is what the splittable model describes.
+  * By count, 5.9% of the VMs are delay-insensitive, 2.9% interactive and 91.1%
+    unlabeled.  By core-hours the shares are 58.8%, 32.2% and 9.0%.
 
-Two findings that came out of the parse and that the paper reports
-------------------------------------------------------------------
-1.  The delay-insensitive class is NOT short batch work.  76.6% of
-    delay-insensitive VMs span the entire 30-day window, and among the 8,394
-    that both start and end inside it the median lifetime is 267 hours.  The
-    label means "tolerant of scheduling latency", not "a job that finishes this
-    afternoon".  Deferral in this population is therefore power modulation of
-    long-running capacity rather than start-time deferral of jobs -- which is
-    what the paper's splittable-energy model actually represents, and is worth
-    saying out loud.
-2.  The published category split (51 / 43 / 6 per cent in Microsoft's own
-    aggregate file) is not a split by VM count.  By count the trace is 5.9%
-    delay-insensitive, 2.9% interactive and 90.8% unlabelled; by core-hours it
-    is 58.8 / 32.2 / 9.0.  We report the core-hour weighting, which is the one
-    that matters for energy, and note that it is close to but not identical
-    with the published figure.
-
-Parse validation.  Over all VMs this parse reproduces Microsoft's own published
-lifetime CDF: 64.0% of VMs live at most one hour against the 63.6% in
-azure2019_data_lifetime.txt.  That agreement is checked here and recorded in the
-output, because a silent column misalignment in a 2.7-million-row file would
-otherwise be invisible.
-
-Licence.  Azure Public Dataset is CC BY 4.0, so this derived aggregate is
-redistributable with attribution.  The 437 MB source is not committed;
-data/README.md carries its URL and SHA-256, and scripts/fetch_azure.sh
-retrieves it.
+Check of the parse: 64.0% of all VMs live at most one hour here, against 63.6%
+in Microsoft's own summary file azure2019_data_lifetime.txt.  The comparison is
+stored in the output and the script warns when the two differ by more than two
+points.
 """
 import collections
 import gzip
@@ -98,11 +67,11 @@ FLEX_LABEL = "Delay-insensitive"
 def main():
     if not os.path.exists(SRC):
         sys.exit(f"missing {SRC}\n"
-                 "  retrieve it with scripts/fetch_azure.sh -- see "
+                 "  retrieve it with scripts/fetch_azure.sh, see "
                  "data/README.md")
 
     print(f"streaming {os.path.relpath(SRC)} ...")
-    ch = collections.defaultdict(float)              # core-hours x utilisation
+    ch = collections.defaultdict(float)              # core-hours x utilization
     nvm = collections.Counter()
     arr = collections.defaultdict(lambda: np.zeros(24))
     conc = collections.defaultdict(lambda: np.zeros(TRACE_DAYS * 24 + 2))
@@ -159,7 +128,7 @@ def main():
     print("  category by core-h : " +
           ", ".join(f"{k} {100*v/tot_ch:.1f}%" for k, v in cat_ch.most_common()))
 
-    # --- parse validation against Microsoft's own published lifetime CDF ---
+    # --- check the parse against Microsoft's published lifetime CDF ---
     ref = None
     if os.path.exists(LIFETIME_REF):
         rows = [l.split("\t") for l in
@@ -238,24 +207,25 @@ def main():
             {str(p): float(np.percentile(du, p)) for p in q} if len(du) else {},
         "operators": ops,
         "caveats": [
-            "Deadlines are NOT in the trace; the deferral horizon is a swept "
+            "Deadlines are not in the trace; the deferral horizon is a swept "
             "assumption, not a measurement.",
             "Trace timestamps carry no timezone or start date, so the diurnal "
             "arrival shape is recovered only up to an unknown rotation; E11 "
             "sweeps all 24 alignments.",
-            "core-hours x mean utilisation is an energy PROXY.  The aggregate "
+            "core-hours x mean utilization is an energy proxy.  The aggregate "
             "level is set by the flexible-share parameter, not by it.",
             "A subscription is used as the unit of independent decision-making. "
             "It is the trace's unit of separate tenancy, but one cloud provider "
             "owns the physical fleet, so this understates how much a single "
             "provider could coordinate internally.",
-            "The delay-insensitive population is long-running reserved "
-            "capacity, not short batch jobs: 76.6% of such VMs span the whole "
-            "window.  Deferral here means modulating the power of running "
-            "capacity, which is what the splittable-energy model represents.",
-            "90.8% of VMs by count carry no category label, so the flexible "
-            "share by count is not recoverable from this trace; the core-hour "
-            "weighting is used instead.",
+            "The delay-insensitive population is mostly long-running capacity, "
+            "not short batch jobs: "
+            f"{100.0 * float((df >= (TRACE_END / HOUR)).mean()):.1f}% of such "
+            "VMs span the whole window.  Deferral here means modulating the "
+            "power of running capacity.",
+            f"{100.0 * cat_n['Unknown'] / n_rows:.1f}% of VMs by count carry no "
+            "category label, so the flexible share by count is not recoverable "
+            "from this trace; the core-hour weighting is used instead.",
         ],
     }
     os.makedirs(DDIR, exist_ok=True)

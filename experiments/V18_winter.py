@@ -1,28 +1,16 @@
-"""V18 -- does the calibration survive winter, and a year it was not fitted on?
+"""V18: the calibration on January-June 2025.
 
-Every number in the paper comes from EIA-930 July-December 2024.  That window is
-the solar-heavy half of the year, which is the regime most favourable to a large
-average-to-marginal divergence, so the obvious question is whether eta is a
-seasonal artifact.
+The model is calibrated on EIA-930 data of July-December 2024.  V18 applies the
+preferred specification to the next half-year, on three windows:
 
-The honest test needs hours the paper has never seen.  This script reads the
-2025 January-June BALANCE file -- a different half-year AND a different year --
-and re-runs the preferred specification on three windows:
+  winter   January-February 2025
+  spring   April-June 2025
+  full     January-June 2025
 
-  winter   Jan-Feb 2025   the low-solar months the 2024 H2 file cannot reach
-  spring   Apr-Jun 2025   rising solar, the closest 2025 analogue to Jul-Sep
-  full     Jan-Jun 2025   the whole out-of-sample half-year
+and sets eta, the bound, beta and kappa next to the 2024 values.  Boundary, regressor,
+estimator, hour-of-day bins and the rule for the target hours are those of E1.
 
-and reports eta, the bound, beta and kappa beside the 2024 H2 values.  Nothing
-is re-fitted or tuned: same boundary (consumption), same regressor (net load),
-same estimator (OLS), same hour-of-day binning, same target-hour rule.
-
-Two questions, kept apart:
-
-  SEASON        does eta move between a low-solar and a high-solar window?
-  OUT-OF-SAMPLE does the 2024 H2 calibration reproduce on 2025 H1 at all?
-
-Writes results/V18.json.
+Run:  python experiments/V18_winter.py      -> results/V18.json
 """
 import json
 import os
@@ -61,8 +49,6 @@ if __name__ == "__main__":
                  "    https://www.eia.gov/electricity/gridmonitor/"
                  "sixMonthFiles/EIA930_BALANCE_2025_Jan_Jun.csv")
 
-    # E1.load is imported by E8 at module scope against the 2024 file; load the
-    # 2025 one explicitly and hand it to estimate(), which takes the store.
     from E1_calibrate import load
     print(f"loading {os.path.basename(CSV_2025)} ...", flush=True)
     store = load(CSV_2025)
@@ -73,11 +59,9 @@ if __name__ == "__main__":
     with open(E8J) as f:
         e8 = json.load(f)
 
-    out = {"provenance": "REPLAY.  EIA-930 BALANCE Jan-Jun 2025, public, "
-                         "downloaded separately from the Jul-Dec 2024 file "
-                         "every other experiment uses.  Preferred "
+    out = {"provenance": "REPLAY.  EIA-930 BALANCE Jan-Jun 2025.  Preferred "
                          "specification only (consumption boundary, net-load "
-                         "regressor, OLS); nothing re-fitted.",
+                         "regressor, OLS).",
            "source": "EIA930_BALANCE_2025_Jan_Jun.csv",
            "spec": f"{BOUNDARY}|{REGRESSOR}|{ESTIMATOR}",
            "y2025": {}, "y2024": {}, "comparison": {}}
@@ -103,7 +87,7 @@ if __name__ == "__main__":
                 out["y2024"][ba][w] = {k: c[k] for k in KEEP if k in c}
         print("-" * 72)
 
-    # ---- the two questions -----------------------------------------------
+    # ---- eta across years and seasons, then the slope --------------------
     comp = {}
     for ba in BAS:
         a = out["y2025"][ba]
@@ -147,7 +131,7 @@ if __name__ == "__main__":
               f"{c['eta_winter_vs_summer_rel']:>+7.1%}   "
               f"{c['eta_season_rel_range']:>11.1%}")
 
-    print("\nbeta and kappa, the quantities the negative result rests on")
+    print("\nbeta and kappa")
     print(f"{'region':<7s} {'beta 24':>9s} {'beta 25':>9s}   "
           f"{'kappa 24':>9s} {'kappa 25':>9s}")
     for ba in BAS:

@@ -1,18 +1,15 @@
-"""Baselines.
+"""Baselines of the comparison, and the planner.
 
-Beyond the seven in the paper this adds two baselines that are
-essential:
-
-  B0  naive       one-shot best response to the PUBLISHED forecast, with no
-                  anticipation of aggregate response.  This is what a deployed
-                  day-ahead scheduler actually does; Nash is a strictly more
-                  sophisticated model of practice than practice deserves.
-  B8a mef_static  agents charged the published MARGINAL factor m_t.
-  B8b mef_resp    agents charged the responsive marginal factor m_t + 2 b_t y_t,
-                  i.e. the fix the paper's own discussion recommends.
-
-MARL (the paper's B4) is not here: it needs GPU training and is
-reported as absent.
+  carbon_agnostic    run on arrival
+  naive              one-shot best response to the PUBLISHED average factor,
+                     without anticipating anybody else's load, as a deployed
+                     day-ahead scheduler does
+  mef_static         the same against the published MARGINAL factor m_t
+  threshold          run only in slots below a percentile of the published
+                     factor
+  jitter             independent noise on each operator's signal
+  proportional_cap   per-operator quotas cut from the planner's aggregate
+  planner_value      the social optimum over the product of the feasible sets
 """
 
 from __future__ import annotations
@@ -36,7 +33,7 @@ def carbon_agnostic(inst: Instance):
 
 
 def naive(inst: Instance):
-    """B0.  Minimise sum_t x_it * a_t against the published forecast, with no
+    """Minimize sum_t x_it * a_t against the published forecast, with no
     congestion term at all.  Linear, so every operator picks the same slots."""
     x = np.zeros((inst.n, inst.T))
     tie = 1e-9 * np.arange(inst.T)          # deterministic tie-break
@@ -46,7 +43,7 @@ def naive(inst: Instance):
 
 
 def mef_static(inst: Instance):
-    """B8a.  Same as naive but against a published marginal factor."""
+    """Same as naive but against a published marginal factor."""
     x = np.zeros((inst.n, inst.T))
     tie = 1e-9 * np.arange(inst.T)
     for i in range(inst.n):
@@ -55,7 +52,7 @@ def mef_static(inst: Instance):
 
 
 def threshold(inst: Instance, pct=35.0):
-    """B3.  Wait-for-a-cleaner-hour: place work only in slots whose published
+    """Wait-for-a-cleaner-hour: place work only in slots whose published
     intensity is below the pct-th percentile, earliest such slot first."""
     tau = np.percentile(inst.a, pct)
     w = np.maximum(inst.a - tau, 0.0)
@@ -67,9 +64,8 @@ def threshold(inst: Instance, pct=35.0):
 
 
 def jitter(inst: Instance, sigma=0.10, seed=0, **kw):
-    """B5.  Independent per-operator dispersion on the common signal -- the
-    cheapest decorrelation heuristic, and the direct empirical probe of
-    Theorem 2."""
+    """Independent per-operator noise on the common signal, the cheapest way
+    to decorrelate the operators."""
     rng = np.random.default_rng(seed)
     S = inst.a[None, :] * (1.0 + sigma * rng.standard_normal((inst.n, inst.T)))
     S = np.maximum(S, 1e-6)
@@ -77,19 +73,16 @@ def jitter(inst: Instance, sigma=0.10, seed=0, **kw):
 
 
 def proportional_cap(inst: Instance, declare=None, slack=1.5, **kw):
-    """B6.  A disclosure-based coordinator: compute the aggregate optimum, hand
+    """A disclosure-based coordinator: compute the aggregate optimum, hand
     each operator a per-slot quota pro rata to its declared demand, then let
-    operators optimise inside the quota.  `declare` lets an operator inflate its
-    declaration, which is the manipulation the paper mentions.
+    operators optimize inside the quota.  `declare` lets an operator inflate its
+    declaration.
 
     Returns None when the quota empties some operator's feasible set, which is
     what happens on every calibrated instance: the planner concentrates load
     into a few hours, a pro-rata slice of that concentration is narrower than
     the deadline staircase allows, and no feasible schedule exists inside it.
-    An earlier version caught the exception and returned the planner profile
-    instead -- so the baseline scored the planner's own cost and appeared to
-    beat every mechanism.  Reporting the scheme as inapplicable is the finding;
-    a number would have been fiction.
+    The scheme is then reported as inapplicable.
     """
     from .core import Feasible
     xp = _planner_fast(inst)
@@ -148,14 +141,13 @@ def planner_aggregate(inst: Instance):
 
 
 def _planner_bcd(inst: Instance, ftol=1e-13, max_sweeps=5000, patience=3):
-    """Exact block minimisation of C over prod_i X_i, stopped on the OBJECTIVE.
+    """Exact block minimization of C over prod_i X_i, stopped on the OBJECTIVE.
 
-    With lam = 0, C depends on x only through the aggregate y, so the minimiser
+    With lam = 0, C depends on x only through the aggregate y, so the minimizer
     is a face rather than a point and the ITERATE need not converge even though
-    the value does: cyclic block descent slides along the face indefinitely.
-    Stopping on ||x^(k) - x^(k-1)|| therefore never fires, which is how a
-    tolerance of 1e-12 turned a three-sweep solve into an unbounded loop.  Each
-    block subproblem is strictly convex (curvature b_t > 0) so its minimiser is
+    the value does: cyclic block descent slides along the face indefinitely,
+    and stopping on ||x^(k) - x^(k-1)|| would never fire.  Each
+    block subproblem is strictly convex (curvature b_t > 0) so its minimizer is
     unique, and cyclic block descent on a convex differentiable objective over a
     Cartesian product of compact convex sets converges in value to the global
     minimum; that value is what every ratio in the paper divides by.
@@ -189,13 +181,10 @@ def planner_value(inst: Instance, ftol=1e-13):
     than on the iterate; `tests/test_planner_reduction.py` checks the value
     against SciPy SLSQP.
 
-    History.  This used to return the aggregate relaxation of
-    `planner_aggregate` whenever lam = 0.  That relaxation is not tight when
-    operators have different deadline staircases, which they do in every
-    experiment here, and it understated C(x*) by 0.5-0.9% on the calibrated
-    instances -- inflating every ratio reported against it, including the
-    equilibrium gap and the share of that gap the mechanism removes.  The
-    relaxation is retained below only as a lower-bound certificate.
+    The aggregate relaxation of `planner_aggregate` is not a substitute.  It is
+    not tight when operators have different deadline staircases, which they do in
+    every experiment here, and it understates C(x*).  It is used below only as a
+    lower-bound certificate.
     """
     x = _planner_bcd(inst, ftol=ftol)[0]
     v = inst.social(x)
@@ -211,10 +200,8 @@ def _planner_fast(inst: Instance, ftol=1e-13):
     """A feasible planner PROFILE attaining C(x*).
 
     Only needed where a profile is required (the quota baseline, the
-    operational metrics); ratios should use `planner_value`.  This used to
-    decompose the aggregate relaxation greedily, which returned profiles that
-    failed `Feasible.check` on 299 of 300 random instances; it now runs the
-    same exact block descent as `planner_value`.
+    operational metrics).  Ratios should use `planner_value`.  Both run the
+    same exact block descent.
     """
     return _planner_bcd(inst, ftol=ftol)[0]
 

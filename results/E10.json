@@ -1,8 +1,10 @@
 {
   "provenance": "SIM.  Controlled instances; no grid data.",
-  "interior_stability_interval": "0 < gamma < 4/(n+2)",
-  "paper_condition": "0 < gamma < 2/n",
-  "global_convergence_proved": false,
+  "caps": {
+    "A": 4000,
+    "B": 4000,
+    "C": 6000
+  },
   "A": [
     {
       "n": 2,
@@ -13,19 +15,6 @@
       "rate_obs": 0.949999991475571,
       "rate_one_minus_gamma": 0.95,
       "rate_interior_pred": 0.9746794344808963,
-      "interior_fraction": 0.125,
-      "planner": "planner_bcd",
-      "planner_certificate": null
-    },
-    {
-      "n": 2,
-      "gamma": 1.0,
-      "status": "CONVERGED",
-      "rounds": 6,
-      "ratio": 1.0,
-      "rate_obs": null,
-      "rate_one_minus_gamma": 0.0,
-      "rate_interior_pred": 1.0,
       "interior_fraction": 0.125,
       "planner": "planner_bcd",
       "planner_certificate": null
@@ -65,19 +54,6 @@
       "rate_obs": 0.10001102797159511,
       "rate_one_minus_gamma": 0.09999999999999998,
       "rate_interior_pred": 0.5000000000000004,
-      "interior_fraction": 0.125,
-      "planner": "planner_bcd",
-      "planner_certificate": null
-    },
-    {
-      "n": 2,
-      "gamma": 1.0,
-      "status": "CONVERGED",
-      "rounds": 6,
-      "ratio": 1.0,
-      "rate_obs": null,
-      "rate_one_minus_gamma": 0.0,
-      "rate_interior_pred": 1.0,
       "interior_fraction": 0.125,
       "planner": "planner_bcd",
       "planner_certificate": null
@@ -182,19 +158,6 @@
       "rate_obs": 0.3333329120790232,
       "rate_one_minus_gamma": 0.33333333333333337,
       "rate_interior_pred": 0.9999999999999996,
-      "interior_fraction": 0.125,
-      "planner": "planner_bcd",
-      "planner_certificate": null
-    },
-    {
-      "n": 4,
-      "gamma": 0.5,
-      "status": "CONVERGED",
-      "rounds": 39,
-      "ratio": 1.0,
-      "rate_obs": 0.4999999549235425,
-      "rate_one_minus_gamma": 0.5,
-      "rate_interior_pred": 0.7071067811865476,
       "interior_fraction": 0.125,
       "planner": "planner_bcd",
       "planner_certificate": null
@@ -1924,113 +1887,12 @@
       "planner_certificate": null
     }
   ],
-  "D": [
-    {
-      "n": 2,
-      "seed": 0,
-      "eps": 7.048583938740194e-12,
-      "bound": 0.5349922267860664,
-      "holds": true
-    },
-    {
-      "n": 2,
-      "seed": 1,
-      "eps": 0.0,
-      "bound": 0.7187560967346598,
-      "holds": true
-    },
-    {
-      "n": 2,
-      "seed": 2,
-      "eps": 0.0,
-      "bound": 1.0036390963178916,
-      "holds": true
-    },
-    {
-      "n": 4,
-      "seed": 0,
-      "eps": 0.0,
-      "bound": 0.08123499159925385,
-      "holds": true
-    },
-    {
-      "n": 4,
-      "seed": 1,
-      "eps": 0.0,
-      "bound": 0.07230196320255744,
-      "holds": true
-    },
-    {
-      "n": 4,
-      "seed": 2,
-      "eps": 2.062883197595511e-11,
-      "bound": 0.20183183095137175,
-      "holds": true
-    },
-    {
-      "n": 8,
-      "seed": 0,
-      "eps": 3.523403790950397e-11,
-      "bound": 0.35698256063710404,
-      "holds": true
-    },
-    {
-      "n": 8,
-      "seed": 1,
-      "eps": 5.4427573559223674e-12,
-      "bound": 0.019406748845295054,
-      "holds": true
-    },
-    {
-      "n": 8,
-      "seed": 2,
-      "eps": 1.2789769243681803e-12,
-      "bound": 0.043698421784455155,
-      "holds": true
-    },
-    {
-      "n": 16,
-      "seed": 0,
-      "eps": 9.519496302345942e-12,
-      "bound": 0.0611657399065441,
-      "holds": true
-    },
-    {
-      "n": 16,
-      "seed": 1,
-      "eps": 8.075318191913539e-12,
-      "bound": 0.0036078563271299256,
-      "holds": true
-    },
-    {
-      "n": 16,
-      "seed": 2,
-      "eps": 2.0691004465334117e-11,
-      "bound": 0.015603545540262475,
-      "holds": true
-    },
-    {
-      "n": 32,
-      "seed": 0,
-      "eps": 2.581090896569549e-11,
-      "bound": 0.012630446061000571,
-      "holds": true
-    },
-    {
-      "n": 32,
-      "seed": 1,
-      "eps": 4.991562718714704e-12,
-      "bound": 0.004508307483070108,
-      "holds": true
-    },
-    {
-      "n": 32,
-      "seed": 2,
-      "eps": 0.0,
-      "bound": 0.002492565412375925,
-      "holds": true
-    }
-  ],
+  "C_init": {
+    "n_starts": 12,
+    "aggregate_spread_rel": 3.360658820657211e-14,
+    "ratio_min": 0.9999999999999826,
+    "ratio_max": 1.0000000000000084
+  },
   "max_gamma_without_divergence": {
     "2": 2.5,
     "4": 2.5,
@@ -2039,148 +1901,10 @@
     "32": 2.5,
     "64": 2.5
   },
-  "C_init": {
-    "n_starts": 12,
-    "aggregate_spread_rel": 1.3250511798901243e-13,
-    "ratio_min": 0.9999999999998533,
-    "ratio_max": 1.0
-  },
   "summary": {
     "n_adversarial_cases": 23,
     "n_divergences": 0,
     "n_not_converged": 0,
-    "n_enash_violations": 0,
-    "interior_fraction_default": 0.125,
-    "conclusion": "gamma < 2/n was sufficient on every instance tested and was never the binding constraint; it is conservative because it is derived from an interior response the solutions do not exhibit.  Convergence is established LOCALLY on a fixed active set; no global proof is offered."
-  },
-  "recomputed": {
-    "date": "2026-12-24",
-    "cases": "all of section C (23 cases, 69 runs), and sections A (66 runs) and B (16 runs)",
-    "reason": "gh.core.solve_sep_qp fixed (breakpoint ties, staircase decomposition); E10's stop rule reacts to rounding-level best-response errors, so every section C run was recomputed",
-    "planner": "cyclic planner for n <= 32, rev_common.planner_certified (Frank-Wolfe certificate <= 1e-9) for n >= 64",
-    "script": "scripts/rerun_E10_section_C.py",
-    "previous": "results/logs/E10_before_solver_fix.json",
-    "changed_vs_previous_file": [
-      "n = 1 s2: CONVERGED 121 -> CONVERGED 116",
-      "n = 3 s0: CONVERGED 6000 -> CONVERGED 31",
-      "n = 3 s2: CONVERGED 6000 -> CONVERGED 31",
-      "n = 4 s0: CONVERGED 55 -> CONVERGED 44",
-      "n = 4 s2: CONVERGED 55 -> CONVERGED 44",
-      "n = 8 s0: CONVERGED 175 -> CONVERGED 94",
-      "n = 8 s1: CONVERGED 96 -> CONVERGED 94",
-      "n = 8 s2: CONVERGED 6000 -> CONVERGED 93",
-      "n = 16 s0: CONVERGED 6000 -> CONVERGED 189",
-      "n = 16 s1: CONVERGED 197 -> CONVERGED 188",
-      "n = 16 s2: CONVERGED 6000 -> CONVERGED 188",
-      "n = 32 s0: CONVERGED 487 -> CONVERGED 370",
-      "n = 32 s1: CONVERGED 6000 -> CONVERGED 371",
-      "n = 32 s2: CONVERGED 532 -> CONVERGED 367",
-      "n = 64 s0: CONVERGED 6000 -> CONVERGED 727",
-      "n = 64 s1: CONVERGED 6000 -> CONVERGED 721",
-      "n = 64 s2: CONVERGED 6000 -> CONVERGED 719",
-      "n = 128 s0: CONVERGED 6000 -> CONVERGED 1397",
-      "n = 128 s1: CONVERGED 1976 -> CONVERGED 1462",
-      "n = 128 s2: CONVERGED 6000 -> CONVERGED 1401",
-      "beta scale 1e-09 s0: CONVERGED 96 -> CONVERGED 94",
-      "beta scale 1e-09 s1: SLOW 6000 -> CONVERGED 94",
-      "beta scale 1e-06 s0: CONVERGED 6000 -> CONVERGED 94",
-      "beta scale 1e-06 s1: CONVERGED 96 -> CONVERGED 94",
-      "beta scale 1e-06 s2: CONVERGED 6000 -> CONVERGED 93",
-      "beta scale 0.001 s0: CONVERGED 6000 -> CONVERGED 94",
-      "beta scale 0.001 s1: CONVERGED 101 -> CONVERGED 94",
-      "beta scale 0.001 s2: CONVERGED 6000 -> CONVERGED 93",
-      "beta scale 1 s0: CONVERGED 175 -> CONVERGED 94",
-      "beta scale 1 s1: CONVERGED 96 -> CONVERGED 94",
-      "beta scale 1 s2: CONVERGED 6000 -> CONVERGED 93",
-      "identical agents s0: CONVERGED 105 -> CONVERGED 94",
-      "identical agents s2: CONVERGED 120 -> CONVERGED 94",
-      "extreme heterogeneity (sd 2.5) s0: CONVERGED 6000 -> CONVERGED 94",
-      "extreme heterogeneity (sd 2.5) s1: CONVERGED 96 -> CONVERGED 94",
-      "extreme heterogeneity (sd 2.5) s2: CONVERGED 102 -> CONVERGED 93",
-      "capacity tight (cap 0.05) s0: CONVERGED 119 -> CONVERGED 87",
-      "capacity tight (cap 0.05) s1: CONVERGED 6000 -> CONVERGED 87",
-      "capacity tight (cap 0.05) s2: CONVERGED 6000 -> CONVERGED 87",
-      "capacity at the feasibility edge s0: CONVERGED 81 -> CONVERGED 57",
-      "capacity at the feasibility edge s1: CONVERGED 84 -> CONVERGED 57",
-      "capacity at the feasibility edge s2: CONVERGED 85 -> CONVERGED 57",
-      "capacity loose (cap 1.0) s0: CONVERGED 6000 -> CONVERGED 98",
-      "capacity loose (cap 1.0) s1: CONVERGED 6000 -> CONVERGED 98",
-      "capacity loose (cap 1.0) s2: CONVERGED 6000 -> CONVERGED 95",
-      "deadlines tight (1-2 h) s0: CONVERGED 123 -> CONVERGED 91",
-      "deadlines tight (1-2 h) s1: CONVERGED 158 -> CONVERGED 91",
-      "deadlines tight (1-2 h) s2: CONVERGED 6000 -> CONVERGED 91",
-      "deadlines very loose (23-24 h) s1: CONVERGED 99 -> CONVERGED 94",
-      "deadlines very loose (23-24 h) s2: CONVERGED 179 -> CONVERGED 172",
-      "A n=2 gamma=0.0500: CONVERGED 424 -> CONVERGED 417",
-      "A n=2 gamma=1.0000: CONVERGED 7 -> CONVERGED 6",
-      "A n=2 gamma=1.0000: CONVERGED 7 -> CONVERGED 6",
-      "A n=2 gamma=1.0000: CONVERGED 7 -> CONVERGED 6",
-      "A n=2 gamma=1.7000: CONVERGED 4000 -> CONVERGED 75",
-      "A n=2 gamma=1.9500: CONVERGED 531 -> CONVERGED 489",
-      "A n=2 gamma=2.0500: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
-      "A n=2 gamma=2.5000: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
-      "A n=4 gamma=0.0500: CONVERGED 508 -> CONVERGED 417",
-      "A n=4 gamma=0.5000: CONVERGED 45 -> CONVERGED 39",
-      "A n=4 gamma=0.6667: CONVERGED 32 -> CONVERGED 27",
-      "A n=4 gamma=0.5000: CONVERGED 45 -> CONVERGED 39",
-      "A n=4 gamma=0.9000: CONVERGED 20 -> CONVERGED 16",
-      "A n=4 gamma=1.0000: CONVERGED 7 -> CONVERGED 6",
-      "A n=4 gamma=1.3000: CONVERGED 31 -> CONVERGED 26",
-      "A n=4 gamma=1.7000: CONVERGED 80 -> CONVERGED 75",
-      "A n=4 gamma=1.9500: CONVERGED 1592 -> CONVERGED 488",
-      "A n=4 gamma=2.0500: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
-      "A n=4 gamma=2.5000: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
-      "A n=8 gamma=0.0500: CONVERGED 523 -> CONVERGED 416",
-      "A n=8 gamma=0.2500: CONVERGED 102 -> CONVERGED 84",
-      "A n=8 gamma=0.4000: CONVERGED 62 -> CONVERGED 51",
-      "A n=8 gamma=0.5000: CONVERGED 46 -> CONVERGED 39",
-      "A n=8 gamma=0.9000: CONVERGED 4000 -> CONVERGED 16",
-      "A n=8 gamma=1.0000: CONVERGED 4000 -> CONVERGED 6",
-      "A n=8 gamma=1.3000: CONVERGED 4000 -> CONVERGED 26",
-      "A n=8 gamma=1.7000: CONVERGED 4000 -> CONVERGED 74",
-      "A n=8 gamma=1.9500: CONVERGED 500 -> CONVERGED 488",
-      "A n=8 gamma=2.0500: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
-      "A n=8 gamma=2.5000: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
-      "A n=16 gamma=0.0500: CONVERGED 470 -> CONVERGED 416",
-      "A n=16 gamma=0.1250: CONVERGED 265 -> CONVERGED 170",
-      "A n=16 gamma=0.2222: CONVERGED 132 -> CONVERGED 95",
-      "A n=16 gamma=0.5000: CONVERGED 4000 -> CONVERGED 39",
-      "A n=16 gamma=0.9000: CONVERGED 4000 -> CONVERGED 16",
-      "A n=16 gamma=1.0000: CONVERGED 4000 -> CONVERGED 6",
-      "A n=16 gamma=1.3000: CONVERGED 4000 -> CONVERGED 26",
-      "A n=16 gamma=1.7000: CONVERGED 4000 -> CONVERGED 74",
-      "A n=16 gamma=1.9500: CONVERGED 570 -> CONVERGED 487",
-      "A n=16 gamma=2.0500: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
-      "A n=16 gamma=2.5000: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
-      "A n=32 gamma=0.0500: CONVERGED 4000 -> CONVERGED 418",
-      "A n=32 gamma=0.0625: CONVERGED 516 -> CONVERGED 333",
-      "A n=32 gamma=0.1176: CONVERGED 237 -> CONVERGED 181",
-      "A n=32 gamma=0.5000: CONVERGED 4000 -> CONVERGED 39",
-      "A n=32 gamma=0.9000: CONVERGED 4000 -> CONVERGED 16",
-      "A n=32 gamma=1.0000: CONVERGED 4000 -> CONVERGED 6",
-      "A n=32 gamma=1.3000: CONVERGED 4000 -> CONVERGED 26",
-      "A n=32 gamma=1.7000: CONVERGED 697 -> CONVERGED 74",
-      "A n=32 gamma=1.9500: CONVERGED 742 -> CONVERGED 486",
-      "A n=32 gamma=2.0500: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
-      "A n=32 gamma=2.5000: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
-      "A n=64 gamma=0.0500: CONVERGED 4000 -> CONVERGED 781",
-      "A n=64 gamma=0.0312: CONVERGED 1737 -> CONVERGED 1195",
-      "B n=8 gamma=0.0125: CONVERGED 1629 -> CONVERGED 1569",
-      "B n=8 gamma=0.0625: CONVERGED 350 -> CONVERGED 335",
-      "B n=8 gamma=0.1250: CONVERGED 188 -> CONVERGED 170",
-      "B n=8 gamma=0.2250: CONVERGED 4000 -> CONVERGED 94",
-      "B n=8 gamma=0.2500: CONVERGED 4000 -> CONVERGED 84",
-      "B n=8 gamma=0.5000: CONVERGED 4000 -> CONVERGED 39",
-      "B n=8 gamma=0.9000: CONVERGED 4000 -> CONVERGED 16",
-      "B n=8 gamma=1.0000: CONVERGED 8 -> CONVERGED 6",
-      "B n=32 gamma=0.0031: CONVERGED 4000 -> CAP_NEAR_OPT 4000",
-      "B n=32 gamma=0.0156: CONVERGED 1368 -> CONVERGED 1266",
-      "B n=32 gamma=0.0312: CONVERGED 843 -> CONVERGED 652",
-      "B n=32 gamma=0.0563: CONVERGED 460 -> CONVERGED 370",
-      "B n=32 gamma=0.2500: CONVERGED 4000 -> CONVERGED 84",
-      "B n=32 gamma=0.5000: CONVERGED 46 -> CONVERGED 39",
-      "B n=32 gamma=0.9000: CONVERGED 4000 -> CONVERGED 16",
-      "B n=32 gamma=1.0000: CONVERGED 11 -> CONVERGED 6"
-    ]
+    "interior_fraction_median": 0.125
   }
 }

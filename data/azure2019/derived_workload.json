@@ -10702,11 +10702,11 @@
   }
  ],
  "caveats": [
-  "Deadlines are NOT in the trace; the deferral horizon is a swept assumption, not a measurement.",
+  "Deadlines are not in the trace; the deferral horizon is a swept assumption, not a measurement.",
   "Trace timestamps carry no timezone or start date, so the diurnal arrival shape is recovered only up to an unknown rotation; E11 sweeps all 24 alignments.",
-  "core-hours x mean utilisation is an energy PROXY.  The aggregate level is set by the flexible-share parameter, not by it.",
+  "core-hours x mean utilization is an energy proxy.  The aggregate level is set by the flexible-share parameter, not by it.",
   "A subscription is used as the unit of independent decision-making. It is the trace's unit of separate tenancy, but one cloud provider owns the physical fleet, so this understates how much a single provider could coordinate internally.",
-  "The delay-insensitive population is long-running reserved capacity, not short batch jobs: 76.6% of such VMs span the whole window.  Deferral here means modulating the power of running capacity, which is what the splittable-energy model represents.",
-  "90.8% of VMs by count carry no category label, so the flexible share by count is not recoverable from this trace; the core-hour weighting is used instead."
+  "The delay-insensitive population is mostly long-running capacity, not short batch jobs: 75.4% of such VMs span the whole window.  Deferral here means modulating the power of running capacity.",
+  "91.1% of VMs by count carry no category label, so the flexible share by count is not recoverable from this trace; the core-hour weighting is used instead."
  ]
 }

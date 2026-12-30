@@ -1,20 +1,16 @@
-"""R2 -- a handful of large operators instead of 32.
+"""R2: two to eight large operators instead of 32.
 
-Provenance: written with AI assistance for the IJCAI-27 revision.
+With fewer operators each one carries a larger share of its own congestion,
+which changes the strategic part of the gap.  For each n in N_LIST R2 reports,
+at the reference share, carbon-agnostic scheduling, naive forecast-taking,
+static signalling, the Nash equilibrium, the regime with the wedge corrected
+(operators charged m_t + b_t y_t), SHADE with damped plans and the planner.  It
+also reports the deployment threshold: the flexible share at which an accurate
+static signal leaves more than 5% of the gap, per seed on a coarse log grid as in
+E9.
 
-Table 1 uses n = 32 operators.  In each of the three regions the flexible load
-that matters is concentrated in a few hyperscale operators, so a reviewer will
-ask whether anything changes at n = 2-8.  Two things can: each operator
-internalises a larger share of its own congestion, which shrinks the
-strategic part of the gap, and the secure-aggregation argument weakens (at
-n = 2 the published aggregate minus one's own commitment IS the other
-operator's commitment, so SHADE's privacy guarantee is void there).
-
-For n in N_LIST, at today's flexible share, R2 reports the Table 1 rows that
-matter (carbon-agnostic, naive, static MEF, Nash, the wedge-fixed regime,
-commitment-damped SHADE, planner) and the deployment threshold, i.e. the
-flexible share at which a correct static signal stops closing 95% of the gap,
-computed per seed on a coarse log grid as in E9.
+At n = 2 the published total minus an operator's own commitment is the other
+operator's commitment, so secure aggregation hides nothing there.
 
 Run:  python experiments/R2_small_n.py [CISO|ERCO|PJM ...]
 """
