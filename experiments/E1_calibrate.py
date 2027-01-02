@@ -12,7 +12,8 @@ Output, per balancing authority and per hour-of-day bin
     MEF_h    marginal emission factor                         [gCO2/kWh]
     beta_h   HALF the rate at which MEF rises with load, so that
              E(D+y) - E(D) = MEF*y + beta*y^2                 [gCO2/kWh/MW]
-    eta_h    = 1 - AEF_h/MEF_h, and the bound 3/(2(1-eta))
+    eta_h    = 1 - AEF_h/MEF_h, and the price-of-anarchy bound
+             max(3/2, 1/(1-eta))
     kappa    congestion strength beta*y_peak / (MEF - AEF) at a reference
              flexible share
 
@@ -199,8 +200,8 @@ def load(path=None):
                 month=_mm, day=_dd, year=_yy, dow=_dow, dayno=_doy)
 
 
-def series(store, ba, ef_gas=EF_GAS_DEFAULT, boundary="consumption"):
-    """(hour_of_day, demand, emissions, vre) for one balancing authority.
+def hourly(store, ba, ef_gas=EF_GAS_DEFAULT, boundary="consumption"):
+    """(usable, demand, emissions, vre) for one balancing authority, every hour of the file.
 
     `boundary` is 'consumption' (own generation plus net imports priced at the
     contemporaneous average intensity of the rest of the interconnection) or
@@ -231,7 +232,28 @@ def series(store, ba, ef_gas=EF_GAS_DEFAULT, boundary="consumption"):
                          own_e * dem / np.maximum(own_g, 1e-9))
 
     ok = np.isfinite(dem) & (dem > 0) & (own_g > 0) & np.isfinite(E)
+    return ok, dem, E, vre
+
+
+def series(store, ba, ef_gas=EF_GAS_DEFAULT, boundary="consumption"):
+    """(hour_of_day, demand, emissions, vre) of the usable hours."""
+    ok, dem, E, vre = hourly(store, ba, ef_gas, boundary)
     return store["hod"][ok], dem[ok], E[ok], vre[ok]
+
+
+def daily(store, ba, year):
+    """Average factor, net load and demand with one row per day and one column per clock
+    hour.  Hours without usable data are nan."""
+    ok, dem, E, vre = hourly(store, ba)
+    k = np.flatnonzero(ok & (store["year"] == year) & (store["hod"] <= T))
+    day = 100 * store["month"] + store["day"]
+    days = np.unique(day[store["year"] == year])
+    at = np.searchsorted(days, day[k]), store["hod"][k] - 1
+    out = {}
+    for name, v in (("aef", E / dem), ("net", dem - vre), ("demand", dem)):
+        out[name] = np.full((days.size, T), np.nan)
+        out[name][at] = v[k]
+    return out
 
 
 def _slope_ci(y, x, nboot=400, seed=1):
@@ -246,6 +268,13 @@ def _slope_ci(y, x, nboot=400, seed=1):
     lo, hi = np.percentile(bs, [2.5, 97.5])
     r2 = 1.0 - float(np.sum((y - s * x) ** 2) / np.sum(y ** 2))
     return s, float(lo), float(hi), r2
+
+
+def poa_bound(eta):
+    """Price-of-anarchy bound max(3/2, MEF/AEF), with MEF/AEF = 1/(1-eta)."""
+    if np.isnan(eta) or eta >= 1:
+        return float("inf")
+    return float(max(1.5, 1.0 / (1.0 - eta)))
 
 
 def calibrate(store, ba, ef_gas=EF_GAS_DEFAULT, boundary="consumption",
@@ -319,7 +348,7 @@ def calibrate(store, ba, ef_gas=EF_GAS_DEFAULT, boundary="consumption",
         beta_target_hours=[float(v) for v in beta[ix]],
         aef_target=aef_t, mef_target=mef_t, beta_target=beta_t,
         eta_max=eta_max, eta_mean=eta_mean,
-        bound_max=1.5 / (1.0 - eta_max), bound_mean=1.5 / (1.0 - eta_mean),
+        bound_max=poa_bound(eta_max),
         kappa=float(kappa), load_GWh_d=daily / 1e3,
         aef_all=float(np.nanmean(aef)),
         n_eta_negative=int(np.sum(eta[np.isfinite(eta)] < 0)),

@@ -2,12 +2,14 @@
 
 Usage:  python make_plots.py      (then python build_figures.py)
 
-Paper: fig_factors.tex, fig_thresholds.tex.  Supplement: fig_regions.tex,
-fig_noise.tex.  Every coordinate is read from results: E1.json (hourly
-factors and slopes), E9.json (threshold sweep), R11_measured_cliff.json
-(measured curtailment) and V2.json (noise in the signal).  Color is the region,
-and the three hues pass the usual checks for color vision, contrast and
-separation.  Dash patterns repeat the information for grayscale print.
+Paper: FigFactors.tex, FigLearning.tex, FigThresholds.tex.  Supplement:
+FigRegions.tex, FigStrategic.tex, FigNoise.tex, FigEpa.tex.  Every coordinate is read
+from artifact/results: E1.json (hourly factors and slopes), N10.json (learning agents),
+E9.json (threshold sweep), N11.json (partial adoption), R11_measured_cliff.json
+(measured curtailment), V2.json (noise in the signal) and N14.json (factors from EPA's
+plant records).  Color is the region, and the three hues pass the usual checks for color
+vision, contrast and separation.  Dash patterns repeat the information for grayscale
+print.
 """
 import json
 import os
@@ -99,26 +101,76 @@ def fig_factors():
     return "\n".join(out) + "\n"
 
 
+REGIONS = (("CISO", "CAISO", "rCA"), ("ERCO", "ERCOT", "rER"), ("PJM", "PJM", "rPJ"))
+DASH = {"CISO": "rCA", "ERCO": "rER, dash pattern=on 4pt off 1.3pt",
+        "PJM": "rPJ, dash pattern=on 3pt off 1.2pt on 0.9pt off 1.2pt"}
+LAB = r"\node[font=\figfont, anchor=%s, inner sep=1.5pt%s] at (axis cs:%s) {%s};"
+
+
+SHARE_AXIS = (r"  xmode=log, xmin=0.093, xmax=23, xtick={0.1,0.38,1,5,20},"
+              r" xticklabels={0.1,0.38,1,5,20}, minor tick num=0,")
+
+
+def sweep(e9, ba, key):
+    """Shares and seed means of the dense sweep in E9, both in percent."""
+    d = e9["dense"][ba]
+    return (100 * np.array(d["shares"]),
+            100 * np.mean([[r[key] for r in s] for s in d["rows_by_seed"]], axis=0))
+
+
+def fig_learning():
+    """Learning agents: excess of the day's plans, by day, under three settlements."""
+    d = json.load(open(os.path.join(RES, "N10.json"), encoding="utf-8"))
+    days = d["config"]["plot"]
+    lo, hi = 0.01, 21
+    out = ["% Figure 3, written by make_plots.py from N10.json: do not edit by hand.",
+           COLOURS + r"\begin{tikzpicture}"]
+    line = lambda y: " ".join(f"({a:g},{max(100 * b, 1e-4):.4g})" for a, b in zip(days, y))
+    for j, share in enumerate(("0.0038", "0.05")):
+        at = "name=a," if j == 0 else ("at={(a.south east)}, anchor=south west,"
+                                       " xshift=0.52cm,")
+        out += [r"\begin{axis}[" + at, STYLE + r"""  width=3.6cm, height=2.75cm,
+  xmode=log, xmin=1, xmax=730, xtick={1,10,100}, xticklabels={1,10,100}, minor tick num=0,
+  xlabel={day}, ymode=log, ymin=%g, ymax=%g, ytick={0.01,0.1,1,10}, yticklabels={%s},
+  title={(%s) %s\%% flexible load},
+]""" % (lo, hi, "0.01,0.1,1,10" if j == 0 else "", "ab"[j],
+        "0.38" if j == 0 else "5")]
+        for ba, _, col in REGIONS:
+            r = d["smooth"][f"{ba}|{share}"]
+            nash, fixed = 100 * r["nash"]["mean"], 100 * r["fixed"]["mean"]
+            out.append(r"\draw[%s, line width=0.6pt, dash pattern=on 3pt off 1.6pt]"
+                       r" (axis cs:1,%.4g) -- (axis cs:730,%.4g);" % (col, nash, nash))
+            if j == 1:
+                out.append(r"\draw[%s, line width=0.9pt, dash pattern=on 0.9pt off 1.3pt]"
+                           r" (axis cs:1,%.4g) -- (axis cs:730,%.4g);" % (col, fixed, fixed))
+            out.append(r"\addplot[%s, line width=0.6pt] coordinates {%s};"
+                       % (col, line(r["runs"]["average|gradient"]["curve"])))
+            out.append(r"\addplot[%s, line width=1.5pt] coordinates {%s};"
+                       % (col, line(r["runs"]["shade|gradient"]["curve"])))
+        if j == 0:
+            out += [LAB % ("south east", "", "700,7.2", "PJM"),
+                    LAB % ("north east", "", "700,4.1", "ERCOT"),
+                    LAB % ("north east", "", "700,1.12", "CAISO")]
+        else:
+            out += [LAB % ("south east", "", "700,4.3", "average factor"),
+                    LAB % ("north east", "", "700,0.31", "fixed factor"),
+                    LAB % ("south west", "", "17,0.048", "SHADE")]
+        out.append(r"\end{axis}")
+    out += [r"\path[use as bounding box] (current bounding box.south west)"
+            r" rectangle (current bounding box.north east);",
+            r"\end{tikzpicture}"]
+    return "\n".join(out) + "\n"
+
+
 def fig_thresholds():
+    """Where an exact fixed factor stops being enough, and what partial adoption does."""
     e9 = json.load(open(os.path.join(RES, "E9.json"), encoding="utf-8"))
     r11 = json.load(open(os.path.join(RES, "R11_measured_cliff.json"), encoding="utf-8"))
-    out = ["% Figure 3, written by make_plots.py from E9.json and"
-           " R11_measured_cliff.json: do not edit by hand.",
+    n11 = json.load(open(os.path.join(RES, "N11.json"), encoding="utf-8"))
+    out = ["% Figure 4, written by make_plots.py from E9.json, R11_measured_cliff.json"
+           " and N11.json: do not edit by hand.",
            COLOURS + r"\begin{tikzpicture}"]
-    xt = (r"xmode=log, xmin=0.093, xmax=23, xtick={0.1,0.38,1,5,20},"
-          r" xticklabels={0.1,0.38,1,5,20}, minor tick num=0,")
-    lab = r"\node[font=\figfont, anchor=%s, inner sep=1.5pt%s] at (axis cs:%s) {%s};"
-    dash = {"CISO": "rCA", "ERCO": "rER, dash pattern=on 4pt off 1.3pt",
-            "PJM": "rPJ, dash pattern=on 3pt off 1.2pt on 0.9pt off 1.2pt"}
-    curve = {}
-    for ba in ("CISO", "ERCO", "PJM"):
-        d = e9["dense"][ba]
-        sh = 100 * np.array(d["shares"])
-        rows = d["rows_by_seed"]
-        curve[ba] = (sh,
-                     100 * np.mean([[r["static_leaves"] for r in s] for s in rows], axis=0),
-                     100 * np.mean([[r["strategic_share"] for r in s] for s in rows], axis=0))
-    out += [r"\begin{axis}[name=a,", STYLE + "  " + xt + r"""
+    out += [r"\begin{axis}[name=a,", STYLE + SHARE_AXIS + r"""
   width=3.56cm, height=2.2cm, xlabel={flexible share of demand, \%},
   ymode=log, ymin=0.01, ymax=6000, ytick={0.1,1,10,100,1000},
   yticklabels={0.1,1,10,100,1000},
@@ -128,26 +180,24 @@ def fig_thresholds():
             r"\draw[black!55, line width=0.7pt, dash pattern=on 3pt off 2pt]"
             r" (axis cs:0.093,5) -- (axis cs:23,5);",
             r"\draw[black!45, line width=0.5pt] (axis cs:0.38,0.01) -- (axis cs:0.38,6000);"]
-    for ba in ("CISO", "ERCO", "PJM"):
-        x, y, _ = curve[ba]
+    for ba, _, _ in REGIONS:
+        x, y = sweep(e9, ba, "static_leaves")
         out.append(r"\addplot[%s] coordinates {%s};"
-                   % (dash[ba], " ".join(f"({a:.4g},{max(b, 1e-3):.4g})" for a, b in zip(x, y))))
+                   % (DASH[ba], " ".join(f"({a:.4g},{max(b, 1e-3):.4g})" for a, b in zip(x, y))))
     # crossings of the preferred specification (six seeds); the ranges over the
     # six specifications x three seeds are printed for the text
-    stats = {}
-    for ba, col in (("CISO", "rCA"), ("ERCO", "rER"), ("PJM", "rPJ")):
+    for ba, _, col in REGIONS:
         al = []
         for key, v in e9["propagation"].items():
             if key.startswith(ba + "|"):
                 al += [100 * t for t in v["thresholds_by_seed"]["static05"] if t is not None]
         dn = [100 * t for t in e9["dense"][ba]["thresholds_by_seed"]["static05"]]
-        stats[ba] = (np.median(dn), np.percentile(al, 10), np.percentile(al, 90),
-                     np.median(al), len(al))
-        print(ba, "dot %.2f, bar %.2f-%.2f, median of propagated %.2f (%d)" % stats[ba])
-        y = 5
+        print(ba, "dot %.2f, bar %.2f-%.2f, median of propagated %.2f (%d)"
+              % (np.median(dn), np.percentile(al, 10), np.percentile(al, 90),
+                 np.median(al), len(al)))
         out.append(r"\addplot[only marks, mark=*, mark size=1.9pt, %s,"
                    r" mark options={fill=%s, draw=white, line width=0.5pt}]"
-                   r" coordinates {(%.3f,%.3g)};" % (col, col, stats[ba][0], y))
+                   r" coordinates {(%.3f,5)};" % (col, col, np.median(dn)))
     # measured curtailment, CAISO, System reason: what the exact zero-load factor leaves
     left = [(100 * r11["results"][k]["share"],
              100 * r11["results"][k]["summary"]["strategic_share"][0])
@@ -156,27 +206,67 @@ def fig_thresholds():
     out.append(r"\addplot[rCA, only marks, mark=square*, mark size=1.7pt,"
                r" mark options={fill=white, draw=rCA, line width=0.9pt}] coordinates {%s};"
                % " ".join("(%.2f,%.1f)" % t for t in left))
-    out += [lab % ("south west", ", align=left, fill=white, fill opacity=0.9, text opacity=1", "0.105,115", r"CAISO, measured\\[-1pt]curtailment"),
-            lab % ("south west", ", text=black!70", "0.1,5.2", r"5\%"),
-            lab % ("south east", "", "11.5,420", "PJM"),
-            lab % ("south", "", "0.188,0.30", "CAISO"),
-            lab % ("north", "", "10.4,4.6", "ERCOT"),
+    out += [LAB % ("south west", ", align=left, fill=white, fill opacity=0.9, text opacity=1",
+                   "0.105,115", r"CAISO, measured\\[-1pt]curtailment"),
+            LAB % ("south west", ", text=black!70", "0.1,5.2", r"5\%"),
+            LAB % ("south east", "", "11.5,420", "PJM"),
+            LAB % ("south", "", "0.188,0.30", "CAISO"),
+            LAB % ("north", "", "10.4,4.6", "ERCOT"),
             r"\end{axis}"]
+    # (b) every mix of N11: load of the adopters against the share of the gap closed
     out += [r"\begin{axis}[at={(a.south east)}, anchor=south west, xshift=0.62cm,",
-            STYLE + "  " + xt + r"""
-  width=3.56cm, height=2.2cm, xlabel={flexible share of demand, \%},
-  ymin=0, ymax=33, ytick={10,20,30}, yticklabels={10,20,30},
-  title={(b) strategic share, \%},
+            STYLE + r"""  width=3.24cm, height=2.2cm, xlabel={load of the adopters, \%},
+  xmin=0, xmax=100, xtick={0,25,50,75,100}, xticklabels={0,25,50,75,100},
+  ymin=0, ymax=100, ytick={25,50,75,100}, yticklabels={25,50,75,100},
+  title={(b) gap closed, \%},
 ]""",
-            r"\fill[black!6] (axis cs:4,0) rectangle (axis cs:23,33);",
             r"\draw[black!55, line width=0.7pt, dash pattern=on 3pt off 2pt]"
-            r" (axis cs:0.093,25) -- (axis cs:23,25);",
-            r"\draw[black!45, line width=0.5pt] (axis cs:0.38,0) -- (axis cs:0.38,33);"]
-    for ba in ("CISO", "ERCO", "PJM"):
-        x, _, y = curve[ba]
+            r" (axis cs:0,0) -- (axis cs:100,100);"]
+    mark = {"random": "*", "largest first": "triangle*", "smallest first": "square*"}
+
+    def mixes(ba, share):
+        for name, r in n11["results"][f"{ba}|{share}"]["mixes"].items():
+            order, frac = name.split("|")
+            if 0 < float(frac) < 1:
+                yield order, 100 * r["energy"], 100 * r["closed"]
+    for ba, _, col in REGIONS:
+        for order, m in mark.items():
+            pts = [(x, y) for o, x, y in mixes(ba, 0.0038) if o == order]
+            out.append(r"\addplot[%s, only marks, mark=%s, mark size=%s,"
+                       r" mark options={fill=%s, draw=white, line width=0.3pt}]"
+                       r" coordinates {%s};"
+                       % (col, m, "1.9pt" if m == "triangle*" else "1.5pt", col,
+                          " ".join("(%.1f,%.1f)" % p for p in pts)))
+    pts = sorted((x, y) for _, x, y in mixes("PJM", 0.05))
+    out.append(r"\addplot[rPJ, line width=0.9pt] coordinates {(0,0) %s (100,100)};"
+               % " ".join("(%.1f,%.1f)" % p for p in pts))
+    out += [LAB % ("north west", "", "33,14", r"PJM at 5\%"),
+            r"\end{axis}",
+            r"\path[use as bounding box] (current bounding box.south west)"
+            r" rectangle (current bounding box.north east);",
+            r"\end{tikzpicture}"]
+    return "\n".join(out) + "\n"
+
+
+def fig_strategic():
+    """Supplement: how much of the gap congestion makes up as flexible load grows."""
+    e9 = json.load(open(os.path.join(RES, "E9.json"), encoding="utf-8"))
+    out = ["% Supplement, written by make_plots.py from E9.json: do not edit by hand.",
+           COLOURS + r"\begin{tikzpicture}",
+           r"\begin{axis}[", STYLE + SHARE_AXIS + r"""
+  width=7.0cm, height=2.6cm, xlabel={flexible share of demand, \%},
+  ymin=0, ymax=33, ytick={10,20,30}, yticklabels={10,20,30},
+  title={strategic share, \%},
+]""",
+           r"\fill[black!6] (axis cs:4,0) rectangle (axis cs:23,33);",
+           r"\draw[black!55, line width=0.7pt, dash pattern=on 3pt off 2pt]"
+           r" (axis cs:0.093,25) -- (axis cs:23,25);",
+           r"\draw[black!45, line width=0.5pt] (axis cs:0.38,0) -- (axis cs:0.38,33);"]
+    for ba, _, _ in REGIONS:
         out.append(r"\addplot[%s] coordinates {%s};"
-                   % (dash[ba], " ".join(f"({a:.4g},{b:.3f})" for a, b in zip(x, y))))
-    # Strategic crossings: the four cases that reach a quarter, each the range of three seeds
+                   % (DASH[ba], " ".join(f"({a:.4g},{b:.3f})" for a, b in
+                                         zip(*sweep(e9, ba, "strategic_share")))))
+    # the four specifications that reach a quarter, each the range of three seeds
     for key, col in (("CISO|production|netload|ols|full", "rCA"),
                      ("CISO|consumption|decomposed|ols|full", "rCA"),
                      ("PJM|production|netload|ols|full", "rPJ"),
@@ -188,9 +278,10 @@ def fig_thresholds():
         for z in (min(t), max(t)):
             out.append(r"\draw[%s, line width=0.9pt] ([yshift=-2pt]axis cs:%.3f,25)"
                        r" -- ([yshift=2pt]axis cs:%.3f,25);" % (col, z, z))
-    out += [lab % ("south west", ", text=black!70", "0.1,25.2", r"25\%"),
-            lab % ("south", "", "7.6,16.6", "PJM"),
-            lab % ("south east", "", "2.0,4.4", "CAISO"),
+    out += [LAB % ("south west", ", text=black!70", "0.1,25.2", r"25\%"),
+            LAB % ("south", "", "7.6,16.6", "PJM"),
+            LAB % ("south east", "", "2.0,4.4", "CAISO"),
+            LAB % ("south east", "", "4.9,0.2", "ERCOT"),
             r"\end{axis}",
             r"\end{tikzpicture}"]
     return "\n".join(out) + "\n"
@@ -263,6 +354,32 @@ def fig_regions():
     return "\n".join(out) + "\n"
 
 
+def fig_epa():
+    """Supplement: the marginal factor from EPA's plant records and from our regression."""
+    d = json.load(open(os.path.join(RES, "N14.json"), encoding="utf-8"))["level"]
+    out = ["% Supplement, written by make_plots.py from N14.json: do not edit by hand.",
+           COLOURS + r"\begin{tikzpicture}"]
+    lab = r"\node[font=\figfont, anchor=%s, inner sep=1.5pt] at (axis cs:%s) {%s};"
+    h = range(24)
+    for j, (ba, name, col) in enumerate(REGIONS):
+        at = "" if j == 0 else (r"at={($(t%d.south east)+(0.8cm,0)$)},"
+                                r" anchor=south west," % (j - 1))
+        out += [r"\begin{axis}[name=t%d, %s" % (j, at), STYLE + r"""  xmin=-0.7, xmax=23.7, xtick={0,6,12,18}, xticklabels={0:00,6:00,12:00,18:00},
+  width=4.9cm, height=2.6cm, ymin=100, ymax=690, ytick={200,400,600},
+  title={(%s) %s, g\,CO$_2$/kWh},
+]""" % ("abc"[j], name),
+                r"\addplot[%s] coordinates {%s};" % (col, coords(h, d[ba]["aef"])),
+                r"\addplot[%s, dash pattern=on 3pt off 1.4pt] coordinates {%s};"
+                % (col, coords(h, d[ba]["ours"])),
+                r"\addplot[black!80, line width=1.3pt] coordinates {%s};"
+                % coords(h, d[ba]["epa"])]
+        if j == 0:
+            out += [lab % ("south", "19,484", "EPA"), lab % ("north", "12.6,328", "ours"),
+                    lab % ("north", "3.2,296", "average")]
+        out.append(r"\end{axis}")
+    return "\n".join(out + [r"\end{tikzpicture}"]) + "\n"
+
+
 def fig_noise():
     """Supplement: what independent noise in the signal does (V2)."""
     rows = json.load(open(os.path.join(RES, "V2.json"), encoding="utf-8"))["rows"]
@@ -302,7 +419,9 @@ def fig_noise():
 
 
 if __name__ == "__main__":
-    for name, make in (("fig_factors", fig_factors), ("fig_thresholds", fig_thresholds),
-                       ("fig_regions", fig_regions), ("fig_noise", fig_noise)):
+    for name, make in (("FigFactors", fig_factors), ("FigLearning", fig_learning),
+                       ("FigThresholds", fig_thresholds), ("FigRegions", fig_regions),
+                       ("FigStrategic", fig_strategic), ("FigNoise", fig_noise),
+                       ("FigEpa", fig_epa)):
         with open(os.path.join(HERE, name + ".tex"), "w", encoding="utf-8", newline="\n") as fh:
             fh.write(make())

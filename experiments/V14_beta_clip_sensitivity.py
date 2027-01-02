@@ -28,7 +28,7 @@ import numpy as np
 
 import gh.baselines as B
 from gh.core import Feasible, Instance
-from E1_calibrate import BAS, load, hourly_profile
+from E1_calibrate import BAS, load, hourly_profile, poa_bound
 from E3_main import CAP_FRAC, FLEX_SHARE, LAM, N, NICE, T, _ne, conform
 
 SEEDS = 20
@@ -88,7 +88,7 @@ def arm(store, b, mode):
     return {
         "eta_active": float(np.mean(etas)),
         "eta_active_sd": float(np.std(etas)),
-        "poa_bound": float(1.5 / (1.0 - float(np.mean(etas)))),
+        "poa_bound": poa_bound(float(np.mean(etas))),
         "nash_over_planner": float(np.mean(ratios)),
         "nash_over_planner_sd": float(np.std(ratios)),
         "clipped_hours_in_A": float(np.mean(clipped_active)),

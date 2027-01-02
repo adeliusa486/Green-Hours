@@ -76,7 +76,8 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "src"))
 
 from E1_calibrate import (BAS, CLEAN_DECILE, EF_GAS_DEFAULT, FLEX_SHARE,
-                          FUEL_COL, ISLANDED, T, VRE_KEYS, WECC, factors, load)
+                          FUEL_COL, ISLANDED, T, VRE_KEYS, WECC, factors, load,
+                          poa_bound)
 
 OUT = os.path.join(HERE, "..", "results", "E8.json")
 NICE = {"CISO": "CAISO", "ERCO": "ERCOT", "PJM": "PJM"}
@@ -507,8 +508,6 @@ def summarise(res, ef_gas=EF_GAS_DEFAULT):
     def _eta(mm):
         return 1.0 - aef[hstar] / mm if mm > 0 else float("nan")
     eta_lo, eta_hi = _eta(lo_m), _eta(hi_m)
-    def _bound(e):
-        return 1.5 / (1.0 - e) if np.isfinite(e) and e < 1 else float("inf")
     daily = float(np.nanmean(res["dem"]) * T)
     y_peak = FLEX_SHARE * daily / max(1, int(CLEAN_DECILE * T))
     aef_t = float(np.sum(w * aef[ix]))
@@ -521,8 +520,8 @@ def summarise(res, ef_gas=EF_GAS_DEFAULT):
         aef_target=aef_t, mef_target=mef_t, beta_target=beta_t,
         eta_max=eta_max, eta_max_lo=float(eta_lo), eta_max_hi=float(eta_hi),
         eta_mean=float(np.sum(w * eta[ix])),
-        bound_max=_bound(eta_max), bound_lo=_bound(eta_lo),
-        bound_hi=_bound(eta_hi),
+        bound_max=poa_bound(eta_max), bound_lo=poa_bound(eta_lo),
+        bound_hi=poa_bound(eta_hi),
         mef_at_argmax=float(m), mef_se_at_argmax=float(s),
         mef_ci_at_argmax=[float(lo_m), float(hi_m)],
         kappa=float(kappa), load_GWh_d=daily / 1e3,
@@ -782,9 +781,8 @@ def main():
                                           eta=float(1.0 - a / bb["point"]),
                                           eta_lo=float(e_lo),
                                           eta_hi=float(e_hi),
-                                          bound_lo=float(1.5 / (1 - e_lo)),
-                                          bound_hi=float(1.5 / (1 - e_hi))
-                                          if e_hi < 1 else float("inf"))
+                                          bound_lo=poa_bound(e_lo),
+                                          bound_hi=poa_bound(e_hi))
         w = (bb["hi"] - bb["lo"]) / abs(bb["point"])
         print(f"{NICE[ba]:>6s} {hstar:5d} {bb['point']:8.1f} "
               f"[{bb['lo']:8.1f},{bb['hi']:8.1f}] {w:12.3f} "

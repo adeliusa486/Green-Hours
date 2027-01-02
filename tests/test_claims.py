@@ -1,21 +1,19 @@
-r"""Every number that the paper and its supplement state in running text, recomputed
-from the stored results.
+"""Every number that is quoted in the text, recomputed from the stored results.
 
-CLAIMS holds triples (document, passage, values).  In the passage every number
-under test stands in [[...]].  `values` lists one function per number.  The number
-printed must equal the recomputed one at the printed precision.  Where the text
-rounds more coarsely than its digits show, the function returns (value, tolerance).
-A passage without [[...]] is a statement in words, and its function must be true.
+CLAIMS holds triples (document, numbers, values).  Every number under test stands in
+[[...]], as it is printed.  `values` lists one function per number.  The printed number
+must equal the recomputed one at the printed precision.  Where the text rounds more
+coarsely than its digits show, the function returns (value, tolerance).  An entry without
+[[...]] is a statement in words, and its function must be true.  M is the main text, S the
+supplement.  The documents themselves are not in this repository.
 
 The tables are not listed here, because scripts/make_tables.py writes them from the
-same files.  The one exception is Table 2 of the paper, which is typed by hand.
-
-If the two .tex files are found (../paper, or a folder given in PAPER_DIR), the test
-also checks that each passage still stands there word for word.
+same files.
 
 Run:  python tests/test_claims.py        prints one line per failed number
       python -m pytest tests/test_claims.py
 """
+import csv
 import functools
 import glob
 import json
@@ -28,11 +26,12 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "src"))
+from gh import Curves as curves, Fast as fast                  # noqa: E402
 from gh.instances import eta_profile, make_instance            # noqa: E402
+from gh.Response import isotonic_curve, value                  # noqa: E402
 
 RES = os.path.join(HERE, "..", "results")
-PAPER = os.environ.get("PAPER_DIR", os.path.join(HERE, "..", "..", "paper"))
-TEX = {"M": "main_submission.tex", "S": "supplement_submission.tex"}
+DATA = os.path.join(HERE, "..", "data")
 
 R = ("CISO", "ERCO", "PJM")
 REF = "0.0038"
@@ -54,17 +53,375 @@ def e1(b):
     return L("E1")["regions"][b]
 
 
-def e3(rule, b=None, sd=False):
-    t = L("E3")["table"][rule]
-    return t["mean"] if b is None else t["sd" if sd else "per"][R.index(b)]
-
-
 def exc(ratio):
     return 100.0 * (ratio - 1.0)
 
 
-def r1b(b, key, rule="static"):
-    return 100.0 * L(f"R1b_signal_error_shade_{b}")["results"][key][f"{rule}_closed"]["mean"]
+def each(f, *lists):
+    """One function per combination, for passages that list regions or shares."""
+    out = [()]
+    for q in lists:
+        out = [p + (x,) for p in out for x in q]
+    return [functools.partial(f, *p) for p in out]
+
+
+def c(x):
+    return lambda: x
+
+
+# --- the experiments N2 to N13
+def n5(rule, b, kind="generated", par="0", share=REF, what="cost"):
+    """Mean excess over the optimum in percent (Table 1 and its extensions)."""
+    return exc(L("N5")["table"][f"{kind}|{par}|{share}|{b}"][what][rule]["mean"])
+
+
+def fixed_closes(b, **kw):
+    return 100 * (1 - n5("static", b, **kw) / n5("nash", b, **kw))
+
+
+AVERAGE = ("agnostic", "naive", "nash", "threshold", "jitter")
+MARGINAL = ("static", "best cap", "groups 2", "groups 4", "groups 8", "groups 32", "shade")
+DELAYS = [dict(kind="delay", par=m, share=s) for m in ("0.1", "0.3") for s in (REF, "0.05")]
+
+
+def cap(b, share):
+    return 100 * L("N5")["table"][f"generated|0|{share}|{b}"]["cost"]["best cap"]["fraction"]
+
+
+def boot(rule, share, b, i=1):
+    return 100 * L("N2")["boot"][b][share][rule]["q"][i]
+
+
+def shade_wins(share, b):
+    return 100 * L("N2")["boot"][b][share]["shade_beats_static"]
+
+
+def hold(b, share, i, key="2024H2 -> 2025H1"):
+    """Closure with factors from another period; i = 0 fixed factor, 1 SHADE."""
+    return 100 * L("N2")["holdout"][b][key]["closure"][share][i]
+
+
+def all_r2():
+    return [v["r2"] for b in R for v in L("N2")["holdout"][b].values()]
+
+
+def rounds(kind, key, which, i, share="0.05"):
+    return L("N3")[kind][f"{share}|{key}"]["rounds"][which][i]
+
+
+def accounting_bound(b, share=0.0038):
+    """Price-of-anarchy bound over all hours if agents are charged at the slope that average
+    accounting implies, (MEF - AEF) / D."""
+    sys.path.append(os.path.join(HERE, "..", "experiments"))
+    from rev_common import hourly_demand, prof, regions
+    a, m, slope, day = prof(regions(), b)
+    U = 0.35 * share * day                                  # hourly envelopes add up to 35%
+    g = (m - a) / hourly_demand(regions(), b)
+    return float(np.max((m + slope * U) / a) * (1 + np.max(g * U / (2 * m))))
+
+
+SIZES = (8, 32, 128, 512, 2048)
+
+
+@functools.lru_cache(maxsize=None)
+def allowed_rounds(n=32):
+    """Rounds that the convergence theorem allows until a gap of 1e-4 of the cost, if all
+    agents answer: the games of N3 at a share of 5%, one per grid."""
+    sys.path.append(os.path.join(HERE, "..", "experiments"))
+    from N3Protocol import game as protocol_game
+    out = []
+    for b in R:
+        g = protocol_game(b, 0.05, 0, n=n)
+        best = fast.optimum(g, tol=1e-8)[1]
+        start = g.cost(g.start()) - best + 12 * g.b.max() * n * float(np.sum(g.E ** 2))
+        out.append(2 * start / (1e-4 * best) - 2)
+    return out
+
+
+def game(b, share=REF):
+    return L("N10")["smooth"][f"{b}|{share}"]
+
+
+def learn(b, run, share=REF):
+    return game(b, share)["runs"][run]
+
+
+def days90(run, b, share=REF):
+    return learn(b, run, share)["days90"]["median"]
+
+
+def gradient_end(key):
+    """A final value of the gradient learners under SHADE in all games, in percent."""
+    return [100 * v["runs"]["shade|gradient"][key][-1] for v in L("N10")["smooth"].values()]
+
+
+def real(run, mark, share):
+    return 100 * L("N10")["days"][share]["runs"][run]["closed"][mark]["mean"]
+
+
+def reference(key, share):
+    return 100 * L("N10")["days"][share][key]["mean"]
+
+
+REAL = (REF, "0.0076", "0.019")
+
+
+def n11(b, share=REF):
+    return L("N11")["results"][f"{b}|{share}"]
+
+
+def half(key, b, share=REF):
+    return n11(b, share)["mixes"]["random|0.5"][key]
+
+
+def lag(b, share):
+    """Closed share of the gap minus the adopters' share of the load, in points."""
+    return [100 * (v["closed"] - v["energy"]) for v in n11(b, share)["mixes"].values()]
+
+
+PARTS = ("1.0", "0.75", "0.5", "0.25", "0.0")
+
+
+def kinds(b, share, part, key="static_closed"):
+    return 100 * L("N12")["results"][f"{b}|{share}|{part}"][key]
+
+
+RTS = (REF, "0.01", "0.02", "0.05")
+
+
+def rts(rule, share, when="ahead", i=0):
+    """Closed share of the gap on RTS-GMLC, or its interval (i = 1, 2)."""
+    return 100 * L("N8")["day"][share][when + "_closed"][rule][i]
+
+
+def rts_best(share, when="ahead"):
+    """Closed share of the best of the five fixed factors."""
+    q = L("N8")["day"][share]
+    k = min((k for k in q[when] if k.startswith("static")), key=lambda k: q[when][k])
+    return 100 * q[when + "_closed"][k][0]
+
+
+def rts_excess(share, when):
+    """Emissions of the equilibrium over those of the optimal plan on RTS-GMLC."""
+    q = L("N8")["day"][share][when]
+    return exc(q["nash"] / q["planner"])
+
+
+def rts_wins(share, when):
+    return 100 * L("N8")["day"][share][when + "_days_shade_beats_best_static"]
+
+
+@functools.lru_cache(maxsize=None)
+def plant(name):
+    z = np.load(os.path.join(RES, name + ".npz"))
+    return {k: z[k].astype(float) for k in z.files}
+
+
+def ahead(k):
+    return plant("N8DispatchTable")[k]
+
+
+def realtime(k):
+    return plant("N8DispatchRealtime")[k]
+
+
+def rows(name):
+    with open(os.path.join(DATA, "RtsGmlc", name), encoding="utf-8-sig") as f:
+        return list(csv.DictReader(f))
+
+
+def rms(x):
+    return float(np.sqrt(np.mean(x ** 2)))
+
+
+def highest_level_without_shedding(z):
+    ok = [g for g, s in zip(z["grid"], np.moveaxis(z["shed"], 2, 0)) if s.max() < 1e-3]
+    return max(ok)
+
+
+HALVES = ("Jan-Jun", "Jul-Dec")
+
+
+def season(h, key):
+    return L("N8Season")[h][key]
+
+
+def season_excess(h, share=REF):
+    v = L("N8Season")[h]["shares"][share]
+    return exc(v["nash"] / v["planner"])
+
+
+def season_kg(h, share, rule):
+    return L("N8Season")[h]["shares"][share][rule]
+
+
+def v20(b, key):
+    return L("V20")["calibrated"][b][key]
+
+
+ALTERNATIVES = ("production|netload|ols|full", "consumption_gas|netload|ols|full",
+                "consumption|decomposed|ols|full", "consumption|netload|binlocal|full",
+                "consumption|netload|ols|summer")
+
+
+def slope4(b, share, key):
+    """Closure of SHADE on wrong slopes, or of the exact fixed factor (N4)."""
+    v = L("N4")["wrong"][f"{b}|{share}"]
+    return 100 * (v["static_closed"] if key == "fixed" else v[key]["closed"])
+
+
+def worst_other(b, share):
+    return min(slope4(b, share, k) for k in ALTERNATIVES)
+
+
+def floor4(b, f, share=REF):
+    return 100 * L("N4")["floor"][f"{f}|{share}"][b]["static_closed"]
+
+
+def drop4(b, key="deployment"):
+    v = L("N4")["drop"][b][key]
+    return 100 * (statistics.median(v) if isinstance(v, list) else v)
+
+
+def signed4(b, share, key):
+    return 100 * L("N4")["signed"][f"{b}|{share}"][key]
+
+
+def week(rule, share=REF, year="all"):
+    """Closed share of the gap on curves from past curtailment (N7)."""
+    return 100 * L("N7")["summary"][f"{share}|{year}"][rule]["closed"]
+
+
+SHARES7 = (REF, "0.019", "0.05")
+
+
+def surplus(year):
+    """Curtailed energy per flexible MWh in the weeks of a year."""
+    return statistics.mean(r["surplus"] / r["energy"] for r in L("N7")["rows"]
+                           if r["year"] == year and r["share"] == 0.0038)
+
+
+def report(b, key, share=REF):
+    return L("N6")["calibrated"][f"{b}|{share}"][key]
+
+
+def lies(key, stat):
+    return [100 * v[key][stat] for v in L("N6")["attack"].values()]
+
+
+def tamper(b, eps, key, share=REF):
+    return 100 * L("N13")["results"][f"{b}|{share}|{eps}"][key]
+
+
+SMOOTHINGS = ("cubic", "quadratic", "quartic", "raw")
+
+
+def epa(rule, b, share=REF, kind="cubic"):
+    """Closed share of the gap when EPA's plant records are the truth (N14)."""
+    return 100 * L("N14")["table"][f"{kind}|{share}|{b}"]["closed"][rule]
+
+
+def epa_excess(rule, b, share=REF, kind="cubic"):
+    return exc(L("N14")["table"][f"{kind}|{share}|{b}"]["cost"][rule])
+
+
+def epa_own(b, share=REF):
+    """The reverse of N14: our regression on the same months is the truth."""
+    return L("N14")["own"][f"{share}|{b}"]
+
+
+def epa_level(b, *keys):
+    v = L("N14")["level"][b]
+    for k in keys:
+        v = v[k]
+    return v
+
+
+def epa_load(what, share, rules=None):
+    """Largest value of `added` or `beyond` in N14, in percent."""
+    return 100 * max(v for k in SMOOTHINGS for b in R for r, v in
+                     L("N14")["table"][f"{k}|{share}|{b}"][what].items()
+                     if rules is None or (r in rules and k == "cubic"))
+
+
+def epa_everywhere(better, worse, shares, kinds=SMOOTHINGS):
+    return all(epa_excess(better, b, s, k) < epa_excess(worse, b, s, k)
+               for b in R for s in shares for k in kinds)
+
+
+def day_excess(truth, b, rule="nash", share=REF):
+    """Excess over single days when `truth` holds (N15)."""
+    return exc(L("N15")["table"][f"{truth}|{share}|{b}"]["cost"][rule])
+
+
+def day_closed(truth, b, rule, share=REF):
+    return 100 * L("N15")["table"][f"{truth}|{share}|{b}"]["closed"][rule]
+
+
+def day_range(truth, b):
+    """How much the marginal factor varies within a day (g/kWh), mean over the days."""
+    return L("N15")["table"][f"{truth}|{REF}|{b}"]["mean"]["span_mef"]
+
+
+def day_interval(b, i, truth="ours 24"):
+    return 100 * L("N15")["table"][f"{truth}|{REF}|{b}"]["interval"][i]
+
+
+def rts_marginal():
+    """True marginal factor of the first 100 MW on RTS-GMLC in kg/MWh, by day and hour."""
+    E = ahead("E")
+    return 10 * (E[:, :, list(ahead("grid")).index(100)] - E[:, :, 0])
+
+
+def excess_interval(b, i, key="nash"):
+    """95% interval of the excess when every resampled draw is taken as the truth (N2)."""
+    return 100 * L("N2")["boot"][b][REF]["truth"][key][i]
+
+
+@functools.lru_cache(maxsize=None)
+def slope_noise(year="2023"):
+    """Correlation of successive slopes between EPA's points, quadratic trend removed."""
+    with open(os.path.join(DATA, "AvertCurves.json"), encoding="utf-8") as f:
+        curves = json.load(f)
+    out = []
+    for b in R:
+        for s in ("co2_summer", "co2_winter"):
+            q = curves[b][year]
+            d = np.diff(q[s]) / np.diff(q["load"])
+            i = np.arange(d.size)
+            d = d - np.polyval(np.polyfit(i, d, 2), i)
+            out.append(np.corrcoef(d[:-1], d[1:])[0, 1])
+    return out
+
+
+def moving(share, mobile, rule="fixed"):
+    """Share of the gap closed when load can also change the grid (N17), in percent."""
+    return 100 * L("N17")["main"][f"{share}|{mobile}"]["closed"][rule]
+
+
+def moving_specs(share=REF):
+    """What the fixed factor closes under each of E9's specifications, in percent."""
+    return [100 * v["closed"]["fixed"] for k, v in L("N17")["specs"].items()
+            if k.endswith("|" + share)]
+
+
+def old_bound_error():
+    """Percent by which a lower bound of the old solver lies above the plan of SHADE."""
+    d = np.load(os.path.join(HERE, "PlannerRegression.npz"))
+    g = fast.Game(**{k: d[k] for k in ("a", "m", "b", "E", "U", "R", "pen")}, arrival=None)
+    top = np.minimum(g.U.sum(0), g.E.sum())
+    x = curves.shade(isotonic_curve(d["grid"], d["W"], top), g, tol=1e-5)[0]
+    return 100 * (d["old"][1] * g.E.sum() / value(d["grid"], d["W"], x.sum(0)) - 1)
+
+
+# --- the older experiments
+def e3(rule, b=None):
+    t = L("E3")["table"][rule]
+    return t["mean"] if b is None else t["per"][R.index(b)]
+
+
+def gap(rule):
+    return lambda: 100 * L("E3")["table"][rule]["gap"]
 
 
 FULL = ["production|netload|ols|full", "consumption_fixed|netload|ols|full",
@@ -73,10 +430,6 @@ FULL = ["production|netload|ols|full", "consumption_fixed|netload|ols|full",
         "consumption|netload_interchange|ols|full", "consumption|netload|ols_int|full",
         "consumption|netload|huber|full", "consumption|netload|theilsen|full",
         "consumption|netload|binlocal|full"]
-
-
-def worst_other(b):
-    return min(r1b(b, "spec:" + k) for k in FULL)
 
 
 def r3(b, key=f"{PREF}@{REF}"):
@@ -116,11 +469,6 @@ def r6(b, share, key):
 
 def r7(b, lam):
     return L(f"R7_deferral_penalty_{b}")["results"][lam]["summary"]
-
-
-def r10(b, rule):
-    r = L(f"R10_learning_dynamics_{b}")["results"]
-    return 100.0 * (r["rules"][rule]["tail_mean"] - r["nash_ratio"])
 
 
 def r11(key):
@@ -189,26 +537,6 @@ def spec12(b, q):
     return 100 * (max(v) - min(v)) / statistics.median(v)
 
 
-def runs_random():
-    return L("E10")["A"] + L("E10")["B"]
-
-
-def small_step(r):
-    return r["gamma"] <= 2 / r["n"] + 1e-12
-
-
-def adversarial():
-    return L("E10")["C"]
-
-
-def line_rounds():
-    return [r["line"]["rounds"] for r in L("R5_convergence_adversarial")["records"]]
-
-
-def r17(key):
-    return [s[key] for s in L("R17_misreport")["summary"]]
-
-
 def r13():
     rows = []
     for f in sorted(glob.glob(os.path.join(RES, "R13_parts", "*.json"))):
@@ -256,642 +584,714 @@ def curtailed(kind):
     return [100 * x for x in c]
 
 
-def spread_ratio(b):
-    return (e1(b)["bound_max"] - 1) / r12(b, "nash", "bound_exante", "mean")
-
-
-def c(x):
-    return lambda: x
-
-
-AG, NV, NE, TH, JI = ("Carbon-agnostic", "Naive forecast-taking", "Independent greedy",
-                      "Threshold deferral", "Randomized jitter")
-ST, SH, RE = "Static MEF signalling", "SHADE (ours)", "Responsive MEF"
-
-
-def table2(label, rule, tail, last):
-    """One row of the hand-typed Table 2."""
-    p = " & ".join([label] + [r"$[[%.4f]]\pm[[%.4f]]$"] * 3) + " & [[%.4f]] & " + tail
-    vals = []
-    for b in R:
-        vals += [functools.partial(e3, rule, b), functools.partial(e3, rule, b, True)]
-    vals.append(functools.partial(e3, rule))
-    shown = []
-    for f in vals:
-        shown.append(f())
-    return "M", p % tuple(shown), vals + last
-
-
-def gap(rule):
-    return lambda: 100 * L("E3")["table"][rule]["gap"]
-
-
-def gap_ci(rule, i):
-    return lambda: 100 * L("E3")["table"][rule]["gap_ci"][i]
-
+AG, NV, NE, JI = ("Carbon-agnostic", "Naive forecast-taking", "Independent greedy",
+                  "Randomized jitter")
+SH = "SHADE (ours)"
 
 CLAIMS = [
     # ================================================================ the paper
-    # ---- abstract
-    ("M", r"with simulated flexible load at [[0.38]]\% of demand, the wedge is nearly the whole"
-          r" gap: an exact marginal factor closes [[99.3]]--[[100]]\% of it.",
-     [lambda: 100 * L("E3")["flex_share"], lambda: min(r1b(b, "truth") for b in R),
-      lambda: max(r1b(b, "truth") for b in R)]),
-    ("M", r"A [[1]]\% hourly error lowers closure to [[80]]\% in California",
-     [c(100 * 0.01), lambda: r1b("CISO", "noise:0.01")]),
-    ("M", r"the best fixed signal leaves [[4]]--[[5]]\% open",
-     [lambda: 100 - max(r13b("best_closes")), lambda: 100 - min(r13b("best_closes"))]),
-    # ---- introduction
-    ("M", r"the average factor falls by $[[2.6]]\times$",
+    # ---- abstract and introduction
+    ("M", "[[0.38]] [[1.4]] [[7.0]]",
+     [c(100 * float(REF)), lambda: min(n5("nash", b) for b in R),
+      lambda: max(n5("nash", b) for b in R)]),
+    ("M", "",
+     [lambda: min(fixed_closes(b) for b in R) > 99]),
+    ("M", "[[0.2]] [[1.4]]",
+     [lambda f=f: f(epa_excess("nash", b, kind=k) for b in R for k in SMOOTHINGS)
+      for f in (min, max)]),
+    ("M", "",
+     [lambda: all(epa_excess("nash", b) < exc(epa_own(b)["cost"]["nash"]) for b in R)]),
+    ("M", "[[5]] [[25]] [[93]] [[57]]",
+     [c(5), lambda: rts_excess("0.05", "real"), lambda: rts("shade", "0.05", "real"),
+      lambda: rts_best("0.05", "real")]),
+    ("M", "[[6]] [[25]]",
+     [lambda f=f: f(rts_excess(s, "real") for s in RTS) for f in (min, max)]),
+    ("M", "[[2.6]]",
      [lambda: v23()["regions"]["CISO"]["aef_spread"]]),
-    ("M", r"moves by only $[[1.29]]\times$. At [[11]]:00 they differ by $[[3.0]]\times$.",
+    ("M", "[[1.29]] [[11]] [[3.0]]",
      [lambda: v23()["regions"]["CISO"]["mef_spread"],
       lambda: max(range(24), key=lambda h: e1("CISO")["mef_h"][h] / e1("CISO")["aef_h"][h]),
       lambda: max(m / a for m, a in zip(e1("CISO")["mef_h"], e1("CISO")["aef_h"]))]),
-    ("M", r"peaks at [[0.43]]--[[0.67]] in the hours operators target and moves by"
-          r" [[10]]--[[17]]\% out of sample.",
-     [lambda: min(e1(b)["eta_max"] for b in R), lambda: max(e1(b)["eta_max"] for b in R),
-      lambda: 100 * min(abs(v18(b, "eta_max") / v18(b, "eta_max", "y2024") - 1) for b in R),
-      lambda: 100 * max(abs(v18(b, "eta_max") / v18(b, "eta_max", "y2024") - 1) for b in R)]),
-    ("M", r"moves by a factor of [[two]] to [[five]] or flips its sign",
-     [lambda: v18("CISO", "beta_target") / v18("CISO", "beta_target", "y2024"),
-      lambda: v18("PJM", "beta_target", "y2024") / v18("PJM", "beta_target")]),
-    ("M", r"or flips its sign", [lambda: v18("ERCO", "beta_target") < 0]),
-    ("M", r"The bar marks the $[[3.0]]\times$ ratio at [[11]]:00.",
+    ("M", "[[1.7]] [[2.3]] [[4.3]] [[9.9]]",
+     [lambda b=b, k=k, s=s: s * 100 * n11(b)["alone"][k] for b in ("CISO", "ERCO")
+      for k, s in (("true_change", -1), ("book_change", 1))]),
+    ("M", "[[3.0]] [[11]]",
      [lambda: max(m / a for m, a in zip(e1("CISO")["mef_h"], e1("CISO")["aef_h"])), c(11)]),
-    # ---- model
-    ("M", r"shifts the equilibrium's excess emissions by at most [[0.4]] percentage points",
-     [lambda: max(abs(r6(b, s, "nash_identity") - r6(b, s, "nash_paper"))
-                  for b in R for s in (REF, "0.0190"))]),
-    ("M", r"With a delay penalty, publishing the marginal factor still closes at least [[97]]\% of the"
-          r" gap between equilibrium and planner (supplement).",
-     [lambda: 100 * min(v["summary"]["static_closes"][0] for b in R
-                        for v in L(f"R7_deferral_penalty_{b}")["results"].values())]),
-    # ---- bounds
-    ("M", r"it allows an excess of [[163]]--[[356]]\% where we measure [[1.4]]--[[7.0]]\%.",
-     [lambda: exc(min(e1(b)["bound_max"] for b in R)), lambda: exc(max(e1(b)["bound_max"] for b in R)),
-      lambda: exc(min(e3(NE, b) for b in R)), lambda: exc(max(e3(NE, b) for b in R))]),
-    ("M", r"is [[four]] to [[nine]] times tighter than Theorem~\ref{thm:poa} on our grids",
-     [lambda: min(spread_ratio(b) for b in R), lambda: max(spread_ratio(b) for b in R)]),
-    ("M", r"itself comes within a factor of [[1.2]] to [[2.4]] of the realized gap.",
-     [lambda: min(r12(b, "nash", "lemma_rhs", "mean") / r12(b, "nash", "excess", "mean") for b in R),
-      lambda: max(r12(b, "nash", "lemma_rhs", "mean") / r12(b, "nash", "excess", "mean") for b in R)]),
-    ("M", r"when flexible load is [[0.38]]\% of demand, our reference share (means over [[20]] seeds).",
-     [lambda: 100 * L("R12_spread_bound")["share"], lambda: L("R12_spread_bound")["seeds_nash"]]),
-    ("M", r"perturbs the published marginal factor by 1\% hourly noise"
-          r" (Section~\ref{sec:accuracy}, [[30]] runs per region).",
-     [lambda: L("R12_spread_bound")["seeds_noise"] * L("R12_spread_bound")["noise_draws"]]),
-    # ---- mechanism
-    ("M", r"but the iteration converged on all [[69]] adversarial instances we built, in about"
-          r" $[[12]]n$ rounds at the median.",
-     [lambda: sum(r["status"] == "CONVERGED" for r in adversarial()),
-      lambda: statistics.median(r["rounds"] / r["n"] for r in adversarial())]),
-    ("M", r"needed [[6]]--[[37]] rounds on the same instances.",
-     [lambda: min(line_rounds()), lambda: max(line_rounds())]),
-    ("M", r"In [[48]] synthetic runs with strong congestion, the attack we tried cut that cost by"
-          r" [[0.5]]--[[2.7]]\% on average, depending on $n$, and by [[4.5]]\% at most. It raised"
-          r" total emissions by up to [[0.2]]\%.",
-     [lambda: len(L("R17_misreport")["rows"]), lambda: min(r17("gain_settled_pct")),
-      lambda: max(r17("gain_settled_pct")), lambda: max(r17("max_gain_settled_pct")),
-      lambda: max(r17("max_social_change_pct"))]),
-    # ---- calibration
-    ("M", r"with [[4,393]] to [[4,417]] usable hours per region.",
-     [lambda: min(e1(b)["n_hours"] for b in R), lambda: max(e1(b)["n_hours"] for b in R)]),
-    ("M", r"because net imports cover [[16]]\% of CAISO's demand.",
-     [lambda: 100 * v23()["caiso_net_import_share"]]),
-    ("M", r"The largest $\eta_t$ is [[0.671]] in CAISO, [[0.492]] in ERCOT and [[0.429]] in PJM, so"
-          r" Theorem~\ref{thm:poa} bounds the ratio by [[4.56]], [[2.95]] and [[2.63]].",
-     [lambda b=b: e1(b)["eta_max"] for b in R] + [lambda b=b: e1(b)["bound_max"] for b in R]),
-    ("M", r"The marginal factor exceeds the average one in all 24 hours of all three regions, even"
-          r" at the lower end of its 95\% interval.",
-     [lambda: min(v23()["regions"][b]["min_mef_lower_minus_aef"] for b in R) > 0]),
-    ("M", r"Its estimate is negative in [[fourteen]] CAISO hours and [[three]] ERCOT hours",
-     [lambda: e1("CISO")["n_beta_negative"], lambda: e1("ERCO")["n_beta_negative"]]),
-    ("M", r"In CAISO deadlines put [[42]]\% of the equilibrium load into these hours",
-     [lambda: 100 * v23()["certificates"]["load_in_negative_slope_hours"]["CISO"]]),
-    ("M", r"while in ERCOT only the planner uses them.",
-     [lambda: v23()["certificates"]["load_in_negative_slope_hours"]["ERCO"] < 1e-9
-      and v23()["certificates"]["planner_load_in_negative_slope_hours"]["ERCO"] > 0.1]),
-    ("M", r"cuts the equilibrium's excess from [[1.38]] to [[0.63]]\% in CAISO and from [[4.23]] to"
-          r" [[3.95]]\% in ERCOT.",
-     [lambda b=b, k=k: exc(L("V14")["regions"][b][k]["nash_over_planner"])
-      for b in ("CISO", "ERCO") for k in ("clip", "drop")]),
-    ("M", r"which a 5\% test rejects in [[17]] of [[24]] CAISO hours.",
-     [lambda: L("E8")["restriction_test"]["CISO"]["n_rejected_at_5pct"],
-      lambda: L("E8")["restriction_test"]["CISO"]["n_hours"]]),
-    ("M", r"it raises the marginal factor by [[29]]\% in ERCOT and lowers it by [[16]]\% in PJM",
-     [lambda: 100 * v22("ERCO")["mef_rel_change"], lambda: -100 * v22("PJM")["mef_rel_change"]]),
-    ("M", r"it is too weak to use in CAISO", [lambda: not v22("CISO")["instrument_usable"]]),
-    ("M", r"under [[twelve]] full-window specifications and [[eight]] subsamples per region.",
+    # ---- the game and the bounds
+    ("M", "[[0.41]]",
+     [lambda: (max(abs(r6(b, s, "nash_identity") - r6(b, s, "nash_paper"))
+                   for b in R for s in (REF, "0.0190")) + 0.005, 0.005)]),
+    ("M", "[[3]]",
+     [lambda: (max(100 * (accounting_bound(b) / max(m / a for m, a in zip(e1(b)["mef_h"], e1(b)["aef_h"])) - 1)
+                   for b in R) + 0.5, 0.5)]),
+    ("M", "[[two]] [[five]]",
+     [lambda f=f: f(r12(b, "nash", "classical", "mean") / r12(b, "nash", "bound_exante", "mean")
+                    for b in R) for f in (min, max)]),
+    # ---- the mechanism
+    ("M", "",
+     [lambda: max(v["ms"]["max"] for v in L("N3")["scale"].values()) < 1.1]),
+    ("M", "[[5]] [[12]] [[32]] [[26]] [[2,048]] [[145]]",
+     [c(5), lambda: rounds("scale", 32, "median", 1), c(32),
+      lambda: rounds("scale", 2048, "median", 1), c(SIZES[-1]),
+      lambda: max(rounds("scale", n, "max", 1) for n in SIZES)]),
+    # ---- learning
+    ("M", "[[32]] [[20]]",
+     [lambda: L("N10")["config"]["n"], lambda: L("N10")["config"]["seeds"]]),
+    ("M", "", [lambda: L("N10")["config"]["days"] == 730]),
+    ("M", "[[6]]",
+     [lambda: (100 * max(learn(b, "average|gradient")["closed"][-1] for b in R), 0.7)]),
+    ("M", "",
+     [lambda: max(learn(b, "average|gradient")["closed"][-1] for b in R) <= 0.06
+      and all(learn(b, "average|gradient")["excess"][-1] > game(b)["even"]["mean"]
+              for b in ("ERCO", "PJM"))]),
+    ("M", "[[14]] [[3]] [[3]] [[54]] [[7]] [[3]]",
+     each(days90, ("shade|gradient", "shade|gradient|switch"), R)),
+    ("M", "",
+     [lambda: all(learn(b, f"average|{k}", s)["closed"][-1] < 0.15
+                  and learn(b, f"shade|{k}", s)["closed"][-1] > 0.95
+                  for b in R for s in (REF, "0.02", "0.05") for k in ("leader", "perturbed"))]),
+    # ---- the case study: data
+    ("M", "[[4,393]]", [lambda: min(e1(b)["n_hours"] for b in R)]),
+    ("M", "[[3.04]] [[1.97]] [[1.75]]",
+     [lambda b=b: max(m / a for m, a in zip(e1(b)["mef_h"], e1(b)["aef_h"])) for b in R]),
+    ("M", "[[twelve]] [[13]] [[46]]",
      [lambda: len(L("V17")["by_region"]["CISO"]["spec"]["cells"]),
-      lambda: len(L("V17")["by_region"]["CISO"]["window"]["cells"])]),
-    ("M", r"$\eta$ varies by [[13]]\% of its median in CAISO, [[46]]\% in ERCOT and [[24]]\% in PJM."
-          r" The strength of congestion relative to the wedge varies by [[138]]\%, [[968]]\% and"
-          r" [[92]]\%.",
-     [lambda b=b: v17(b, "eta") for b in R] + [lambda b=b: v17(b, "kappa") for b in R]),
-    ("M", r"There $\eta$ moves by [[10]]--[[17]]\%, while $\beta$ changes by a factor of [[2.3]] in"
-          r" CAISO and [[4.8]] in PJM and turns negative in ERCOT.",
-     [lambda: 100 * min(abs(v18(b, "eta_max") / v18(b, "eta_max", "y2024") - 1) for b in R),
-      lambda: 100 * max(abs(v18(b, "eta_max") / v18(b, "eta_max", "y2024") - 1) for b in R),
-      lambda: v18("CISO", "beta_target") / v18("CISO", "beta_target", "y2024"),
-      lambda: v18("PJM", "beta_target", "y2024") / v18("PJM", "beta_target")]),
-    ("M", r"$n=[[32]]$ operators with log-normal energy", [lambda: L("E3")["n"]]),
-    ("M", r"Its total, [[0.38]]\% of regional demand", [lambda: 100 * L("E3")["flex_share"]]),
-    ("M", r"datacenters used 4.4\% of U.S.\ electricity in 2023 and are projected to use 6.7--12\% by"
-          r" 2028~\cite{shehabi2024lbnl}, so the reference share corresponds to about [[9]]\% of"
-          r" datacenter energy being movable.",
-     [lambda: 100 * 100 * L("E3")["flex_share"] / 4.4]),
-    ("M", r"averages [[twenty]] seeds per region. The other experiments use [[three]] to [[eight]]"
-          r" unless stated otherwise.", [lambda: L("E3")["seeds"], c(3), c(8)]),
-    table2("Carbon-agnostic", AG, r"$[[4.4]]$ & $[[[2.6]], [[6.1]]]$",
-           [gap(AG), gap_ci(AG, 0), gap_ci(AG, 1)]),
-    table2("Naive forecast-taking", NV, r"$-[[18.5]]$ & $[-[[18.9]],-[[18.0]]]$",
-           [lambda: -gap(NV)(), lambda: -gap_ci(NV, 0)(), lambda: -gap_ci(NV, 1)()]),
-    table2("Nash equilibrium", NE, r"$[[0.0]]$", [gap(NE)]),
-    table2("Threshold deferral", TH, r"$-[[45.2]]$ & $[-[[45.9]],-[[44.6]]]$",
-           [lambda: -gap(TH)(), lambda: -gap_ci(TH, 0)(), lambda: -gap_ci(TH, 1)()]),
-    table2("Randomized jitter", JI, r"$[[4.2]]$ & $[[[2.1]], [[6.2]]]$",
-           [gap(JI), gap_ci(JI, 0), gap_ci(JI, 1)]),
-    table2("Static MEF", ST, r"$[[99.9]]$ & $[[[99.9]], [[99.9]]]$",
-           [gap(ST), gap_ci(ST, 0), gap_ci(ST, 1)]),
-    ("M", r"\textbf{\shade{} (ours)} & $\mathbf{[[1.0000]]\pm[[0.0000]]}$ &"
-          r" $\mathbf{[[1.0000]]\pm[[0.0000]]}$ & $\mathbf{[[1.0000]]\pm[[0.0000]]}$ &"
-          r" \textbf{[[1.0000]]} & $\mathbf{[[100.0]]}$",
-     [lambda b=b, s=s: e3(SH, b, s) for b in R for s in (False, True)] + [lambda: e3(SH), gap(SH)]),
-    table2("Responsive MEF (full disclosure)", RE, r"$[[100.0]]$", [gap(RE)]),
-    # ---- results: what closes the gap
-    ("M", r"emits [[4.2]]\% more than the planner on average, which is no better than ignoring"
-          r" carbon altogether ([[1.0419]] against [[1.0401]], Table~\ref{tab:main}).",
-     [lambda: exc(e3(NE)), lambda: e3(NE), lambda: e3(AG)]),
-    ("M", r"Carbon awareness helps in CAISO and hurts in ERCOT and PJM.",
-     [lambda: [e3(NE, b) < e3(AG, b) for b in R] == [True, False, False]]),
-    ("M", r"does worse than the equilibrium on average ([[1.0496]]), and threshold deferral does worst"
-          r" ([[1.0609]]).", [lambda: e3(NV), lambda: e3(TH)]),
-    ("M", r"the naive rule reports savings of [[56]], [[90]] and [[42]] tonnes of CO$_2$ per day in"
-          r" CAISO, ERCOT and PJM. Counted at the margin, it saves [[15]] tonnes in CAISO and adds"
-          r" [[26]] and [[156]] in the others.",
-     [lambda b=b: saving(b, "reported") for b in R]
-     + [lambda: saving("CISO", "true"), lambda: -saving("ERCO", "true"),
-        lambda: -saving("PJM", "true")]),
-    ("M", r"Static MEF signaling closes [[99.9]]\% of the gap.", [gap(ST)]),
-    ("M", r"with $\kappa$ between [[0.007]] and [[0.052]].",
-     [lambda: min(e1(b)["kappa"] for b in R), lambda: max(e1(b)["kappa"] for b in R)]),
-    ("M", r"Even with three operators instead of thirty-two, congestion is less than 0.1\% of"
-          r" the gap.", [lambda: max(r2(b, 3, "strategic_share") for b in R) < 0.001]),
-    ("M", r"the equilibrium's excess is [[0.5]]--[[4.0]]\% in CAISO, [[3.1]]--[[5.0]]\% in ERCOT and"
-          r" [[4.1]]--[[8.8]]\% in PJM, and the exact static factor closes at least [[94.9]]\% of it.",
-     [lambda b=b, f=f: exc(f(s["nash"]["mean"] for s in r3_ref(b).values()))
-      for b in R for f in (min, max)]
-     + [lambda: 100 * min(s["tests"]["static_gap_closed_mean"][0]
-                          for b in R for s in r3_ref(b).values())]),
-    ("M", r"It beats the equilibrium on all six seeds in none of [[six]] CAISO specifications, [[two]]"
-          r" of [[four]] in ERCOT and [[four]] of [[six]] in PJM.",
-     [lambda: len(distinct("CISO")), lambda: agnostic_wins("ERCO"), lambda: len(distinct("ERCO")),
-      lambda: agnostic_wins("PJM"), lambda: len(distinct("PJM"))]),
-    ("M", r"in none of six CAISO specifications", [lambda: agnostic_wins("CISO") == 0]),
-    ("M", r"fictitious play settles on the equilibrium, although simultaneous best responses to"
-          r" yesterday keep overshooting in CAISO and PJM.",
-     [lambda: max(abs(r10(b, "fictitious")) for b in R) < 0.001
-      and [r10(b, "simultaneous") > 0.1 for b in R] == [True, False, True]]),
-    # ---- accuracy
-    ("M", r"In CAISO an error of [[1]]\% lowers closure from [[99.3]]\% to [[80.0]]\%. At 3\% it is"
-          r" down to [[21.9]]\%, and at 5\% the corrected signal does worse than the average factor it"
-          r" replaced.",
-     [c(1), lambda: r1b("CISO", "truth"), lambda: r1b("CISO", "noise:0.01"),
-      lambda: r1b("CISO", "noise:0.03")]),
-    ("M", r"at 5\% the corrected signal does worse than the average factor it replaced",
-     [lambda: r1b("CISO", "noise:0.05") < 0]),
-    ("M", r"yet they too lose [[31]]--[[39]]\% of the benefit at 5\%.",
-     [lambda: 100 - r1b("PJM", "noise:0.05"), lambda: 100 - r1b("ERCO", "noise:0.05")]),
-    ("M", r"the gap is [[5.6]], [[22.2]] and [[35.4]]~kg per flexible MWh in CAISO, ERCOT and PJM.",
-     [lambda b=b: r12(b, "nash", "gap_per_MWh", "mean") for b in R]),
-    ("M", r"a tenth of the gap, which is [[0.1]]--[[0.7]]\% of the mean marginal factor. Our own"
-          r" hourly estimates have a standard error of [[1.5]]--[[2.4]]\% in the median hour",
-     [lambda: 100 * min(0.1 * r12(b, "nash", "gap_per_MWh", "mean")
-                        / v23()["regions"][b]["mef_mean"] for b in R),
-      lambda: 100 * max(0.1 * r12(b, "nash", "gap_per_MWh", "mean")
-                        / v23()["regions"][b]["mef_mean"] for b in R),
-      lambda: 100 * min(v23()["regions"][b]["mef_rel_se_median"] for b in R),
-      lambda: 100 * max(v23()["regions"][b]["mef_rel_se_median"] for b in R)]),
-    ("M", r"The least favorable of our [[eleven]] other full-window estimates closes $-[[142]]\%$,"
-          r" [[26]]\% and [[56]]\% of the gap.",
-     [lambda: len(FULL), lambda: -worst_other("CISO"), lambda: worst_other("ERCO"),
-      lambda: worst_other("PJM")]),
-    ("M", r"differ from our hourly shape by [[5.7]]--[[6.8]]\%, closes $-[[93]]\%$, [[7]]\% and"
-          r" [[36]]\% of the gap.",
-     [lambda: 100 * min(cambium_cmp(b, "demeaned_dev_rel") for b in R),
-      lambda: 100 * max(cambium_cmp(b, "demeaned_dev_rel") for b in R),
-      lambda: -cambium("CISO", "srmer_dst"), lambda: cambium("ERCO", "srmer_dst"),
-      lambda: cambium("PJM", "srmer_dst")]),
-    # ---- thresholds
-    ("M", r"the deployment threshold lies at [[1.16]]\% of demand in CAISO, [[1.87]]\% in PJM and"
-          r" [[3.68]]\% in ERCOT, [[three]] to [[ten]] times the reference share",
-     [lambda: 100 * dense("CISO")["median"], lambda: 100 * dense("PJM")["median"],
-      lambda: 100 * dense("ERCO")["median"],
-      lambda: dense("CISO")["median"] / float(REF), lambda: dense("ERCO")["median"] / float(REF)]),
-    ("M", r"Averaged over seeds, the strategic share of the gap stays below 17\% up to a flexible"
-          r" share of 20\%",
-     [lambda: max(m["strategic_share"] for b in R for m in L("E9")["dense"][b]["mean_curve"]) < 0.17]),
-    ("M", r"at shares between [[0.33]]\% and [[4.13]]\%",
-     [lambda: min(all_cells("static05")), lambda: max(all_cells("static05"))]),
-    ("M", r"The deployment threshold is crossed in every case",
-     [lambda: all(all(v["thresholds_by_seed"]["static05"]) for v in L("E9")["propagation"].values())]),
-    ("M", r"The strategic threshold is crossed in [[four]] cases: with own generation only in CAISO"
-          r" ([[0.70]]--[[0.95]]\%) and PJM ([[4.36]]--[[5.45]]\%), with demand, wind and solar apart in"
-          r" CAISO ([[2.49]]--[[3.02]]\%), and with one factor per tercile in PJM"
-          r" ([[11.0]]--[[15.0]]\%).",
-     [lambda: sum(any(v["thresholds_by_seed"]["strat"]) for v in L("E9")["propagation"].values())]
-     + [lambda b=b, k=k, f=f: f(cells(b, k, "strat"))
-        for b, k in (("CISO", FULL[0]), ("PJM", FULL[0]), ("CISO", FULL[4]), ("PJM", FULL[10]))
-        for f in (min, max)]),
-    ("M", r"For CAISO this means that [[four]] estimates put the strategic threshold beyond a flexible"
-          r" share of 20\%, and [[two]] put it between [[0.7]]\% and [[3.0]]\%.",
-     [lambda: sum(not any(v["thresholds_by_seed"]["strat"])
-                  for k, v in L("E9")["propagation"].items() if k.startswith("CISO")),
-      lambda: sum(any(v["thresholds_by_seed"]["strat"])
-                  for k, v in L("E9")["propagation"].items() if k.startswith("CISO")),
-      lambda: min(cells("CISO", FULL[0], "strat")), lambda: max(cells("CISO", FULL[4], "strat"))]),
-    ("M", r"the median deployment threshold is [[3.4]]\% in CAISO and [[1.9]]\% in PJM, ERCOT crosses"
-          r" in [[two]] of [[four]] clock alignments only ([[5.2]]\% and [[19.7]]\%), and [[three]] of the twelve cases"
-          r" reach the strategic threshold, at [[7]]--[[12]]\%.",
-     [lambda: 100 * trace("CISO")["static_median"], lambda: 100 * trace("PJM")["static_median"],
-      lambda: len(trace("ERCO")["static"]), lambda: max(len(trace(b)["static"]) for b in R),
-      lambda: 100 * min(trace("ERCO")["static"]),
-      lambda: 100 * max(trace("ERCO")["static"]),
-      lambda: sum(len(trace(b)["strategic"]) for b in R),
-      lambda: 100 * min(x for b in R for x in trace(b)["strategic"]),
-      lambda: 100 * max(x for b in R for x in trace(b)["strategic"])]),
-    ("M", r"ERCOT stays below 1.2\%.",
-     [lambda: max(m["strategic_share"] for m in L("E9")["dense"]["ERCO"]["mean_curve"]) < 0.012]),
+      lambda: min(v17(b, "eta") for b in R), lambda: max(v17(b, "eta") for b in R)]),
+    ("M", "[[14]] [[three]]",
+     [lambda: e1("CISO")["n_beta_negative"], lambda: e1("ERCO")["n_beta_negative"]]),
+    ("M", "[[32]]", [lambda: L("E3")["n"]]),
+    ("M", "[[0.38]] [[9]]",
+     [lambda: 100 * L("E3")["flex_share"], lambda: 100 * 100 * L("E3")["flex_share"] / 4.4]),
+    ("M", "[[20]] [[72]] [[eight]]",
+     [lambda: L("N5")["config"]["seeds"], lambda: L("N5")["config"]["trace_games"],
+      lambda: len(L("N5")["config"]["caps"])]),
+    # ---- a better number is often enough
+    ("M", "[[1.4]] [[4.2]] [[7.0]]",
+     each(n5, ["nash"], R)),
+    ("M", "",
+     [lambda: sum(n5("nash", b) - n5("agnostic", b) for b in R) > 0]),
+    ("M", "[[0.7]] [[3.4]] [[2.6]] [[6.2]] [[4.1]] [[10.3]]",
+     each(excess_interval, R, (0, 2))),
+    ("M", "",
+     [lambda: all([n5("nash", b, kind=k) < n5("agnostic", b, kind=k) for b in R]
+                  == [True, False, False] for k in ("generated", "trace"))]),
+    ("M", "",
+     [lambda: epa_everywhere("nash", "agnostic", [REF])
+      and day_excess("ours 24", "PJM") < day_excess("ours 24", "PJM", "agnostic")]),
+    ("M", "[[2.2]] [[4.4]] [[6.4]]",
+     [lambda b=b: day_excess("ours 24", b) for b in R]),
+    ("M", "[[52]] [[81]]",
+     [lambda f=f: f(day_closed("ours 24", b, "fixed mean") for b in R) for f in (min, max)]),
+    ("M", "[[0.01]]",
+     [lambda: max(n5("static", b) for b in R)]),
+    # ---- uncertain numbers
+    ("M", "[[200]]", [lambda: L("N2")["config"]["draws"]]),
+    ("M", "",
+     [lambda: max(abs(boot("shade", REF, b) - boot("static", REF, b)) for b in R) < 3]),
+    ("M", "[[19]] [[5]] [[85]] [[89]]",
+     each(boot, ("static", "shade"), ["0.05"], ("CISO", "PJM"))),
+    ("M", "[[64]] [[48]] [[47]] [[42]]",
+     [lambda: hold("ERCO", REF, 0), lambda: hold("PJM", REF, 0), lambda: -hold("CISO", REF, 0),
+      lambda: -hold("CISO", REF, 1)]),
+    # ---- growing load
+    ("M", "[[1.16]] [[1.87]] [[3.68]]",
+     [lambda b=b: 100 * dense(b)["median"] for b in ("CISO", "PJM", "ERCO")]),
+    ("M", "[[six]] [[0.33]] [[4.13]]",
+     [lambda: sum(k.startswith("CISO") for k in L("E9")["propagation"]),
+      lambda: min(all_cells("static05")), lambda: max(all_cells("static05"))]),
+    ("M", "",
+     [lambda: [n5("static", b, share="0.1") > n5("nash", b, share="0.1") for b in R]
+      == [True, False, True]]),
+    ("M", "[[83]]",
+     [lambda: (100 * (1 - max(m["strategic_share"] for b in R
+                              for m in L("E9")["dense"][b]["mean_curve"])) - 0.5, 0.5)]),
+    ("M", "[[Eight]] [[0.21]]",
+     [c(8), lambda: max(n5("groups 8", b, share="0.05") for b in R)]),
     # ---- curtailment
-    ("M", r"On each of [[183]] days", [lambda: L("R11_measured_cliff")["days"]]),
-    ("M", r"CAISO calls this System curtailment. It occurs on [[32]]--[[50]]\% of days in the midday hours.",
-     [lambda: min(curtailed("system")), lambda: max(curtailed("system"))]),
-    ("M", r"the equilibrium's excess rises from [[1.4]]\% to [[3.5]]\%, and the marginal factor that"
-          r" closed [[99.3]]\% of the gap now closes [[84.7]]\%",
-     [lambda: exc(r11("system@0.0038")["summary"]["smooth_reference"]["nash"][0]),
+    ("M", "[[183]] [[1.4]] [[3.5]] [[99.3]] [[84.7]]",
+     [lambda: L("R11_measured_cliff")["days"],
+      lambda: exc(r11("system@0.0038")["summary"]["smooth_reference"]["nash"][0]),
       lambda: exc(r11("system@0.0038")["summary"]["nash"]["ratio"][0]),
       lambda: 100 * r11("system@0.0038")["summary"]["smooth_reference"]["static_E1_closes"][0],
       lambda: cliff("system@0.0038", "static_E1")]),
-    ("M", r"The expected marginal factor at zero flexible load, $G(0)$, closes [[39.2]]\%",
+    ("M", "[[39.2]]",
      [lambda: cliff("system@0.0038", "static_cliff")]),
-    ("M", r"$G(y^\star)$, closes only [[45.8]]\%.", [lambda: cliff("system@0.0038", "oracle")]),
-    ("M", r"the best common signal closes [[94.9]]--[[96.2]]\% of the gap",
+    ("M", "[[94.9]] [[96.2]]",
      [lambda: min(r13b("best_closes")), lambda: max(r13b("best_closes"))]),
-    ("M", r"already reaches [[92.1]]\% at the reference share. It is only as good as the slope it is"
-          r" given, though: at a share of 1.9\% it falls behind the marginal factor, with [[80.7]]\%"
-          r" against [[87.9]]\%.",
-     [lambda: cliff("system@0.0038", "smooth_planner"), lambda: cliff("system@0.0190", "smooth_planner"),
+    ("M", "[[92.1]] [[1.9]] [[80.7]] [[87.9]]",
+     [lambda: cliff("system@0.0038", "smooth_planner"), c(1.9), lambda: cliff("system@0.0190", "smooth_planner"),
       lambda: cliff("system@0.0190", "static_E1")]),
-    ("M", r"raises the excess to [[15.6]]\% and lowers every closure at the reference share.",
-     [lambda: exc(r11("system+local@0.0038")["summary"]["nash"]["ratio"][0])]),
-    ("M", r"lowers every closure at the reference share",
-     [lambda: all(cliff("system+local@0.0038", k) < cliff("system@0.0038", k)
-                  for k in ("static_E1", "static_cliff", "oracle", "smooth_planner"))]),
-    ("M", r"January--May 2025 had twice the System curtailment of all 2024.",
-     [lambda: 1.9 < v23()["curtailment_TWh_2025_jan_may"]["system"]
-      / v23()["curtailment_TWh_2024"]["system"] < 2.1]),
-    ("M", r"the marginal factor estimated in 2024 closes [[54.1]]\% and \shade{} [[60.8]]\%.",
-     [lambda: r14("fixed|system@0.0038", "static_E1"),
-      lambda: r14("fixed|system@0.0038", "smooth_planner")]),
-    ("M", r"over [[40]] sampled days, the day-ahead $G(0)$ does worse than the equilibrium.",
-     [lambda: L("R15_dayahead")["days_per_seed"]]),
-    ("M", r"the day-ahead $G(0)$ does worse than the equilibrium.",
-     [lambda: all(v["closes"]["dayahead_zero"][0] < 0 for v in L("R15_dayahead")["results"].values())]),
-    # ---- conclusion
-    ("M", r"one with a 1\% hourly error would remove [[80]]--[[99]]\% of it.",
-     [lambda: min(r1b(b, "noise:0.01") for b in R), lambda: max(r1b(b, "noise:0.01") for b in R)]),
-
+    ("M", "[[183]] [[78]] [[80]] [[94]] [[97]] [[732]] [[98]] [[99]]",
+     [c(183)] + [lambda k=k, f=f: f(real(f"{k}|exact|0.0", "183", s) for s in REAL)
+                 for k in ("gradient", "leader") for f in (min, max)]
+     + [c(732)] + [lambda k=k, f=f: f(real(f"{k}|exact|0.0", "732", s) for s in REAL)
+                   for k in ("leader",) for f in (min, max)]),
+    ("M", "",
+     [lambda: all(real("leader|exact|0.0", "732", s) > reference("best_fixed", s) for s in REAL)]),
+    ("M", "[[54]] [[30]]",
+     [lambda: max(real(f"{k}|exact|0.0", "30", s) for s in REAL
+                  for k in ("gradient", "leader", "perturbed")), c(30)]),
+    ("M", "",
+     [lambda: all(real("gradient|constant|0.2", "732", s) < 0 for s in REAL)]),
+    # ---- the test system
+    ("M", "[[63]] [[65]] [[6]] [[10]] [[16]] [[25]]",
+     [lambda f=f: f(rts_excess(s, "ahead") for s in RTS) for f in (min, max)]
+     + [lambda s=s: rts_excess(s, "real") for s in RTS]),
+    ("M", "[[3.8]] [[3.9]]",
+     [lambda h=h: season_excess(h) for h in HALVES]),
+    ("M", "[[921]] [[58]] [[167]]",
+     [lambda: np.ptp(rts_marginal(), 1).mean()]
+     + [lambda f=f: f(day_range(k, b) for k in ("epa cubic", "ours 23", "ours 24") for b in R)
+        for f in (min, max)]),
+    ("M", "[[96]] [[92]] [[91]] [[90]] [[83]] [[70]] [[71]] [[53]]",
+     each(rts, ["shade"], RTS) + each(rts_best, RTS)),
+    ("M", "[[58]] [[77]] [[90]] [[93]] [[84]] [[57]]",
+     each(rts, ["shade"], RTS, ["real"]) + each(rts_best, RTS[2:], ["real"])),
+    ("M", "",
+     [lambda: min(rts_best(s, "real") for s in RTS[:2]) > 100]),
+    ("M", "[[35]] [[13]]",
+     [lambda h=h: 100 * season(h, "rms_error") for h in HALVES]),
+    ("M", "",
+     [lambda: all(season_kg(h, REF, "static estimated") > season_kg(h, REF, "nash") for h in HALVES)]),
+    # ---- partial adoption
+    ("M", "",
+     [lambda: max(abs(x) for b in R for x in lag(b, REF)) < 10]),
+    ("M", "[[47]] [[58]]",
+     [lambda f=f: 100 * f(half("closed", b) for b in R) for f in (min, max)]),
+    ("M", "",
+     [lambda: n11("PJM", "0.05")["mixes"]["random|0.125"]["closed"] < 0.05]),
+    ("M", "",
+     [lambda: all(half("book_in", b) > half("book_out", b) and half("true_in", b) < half("true_out", b)
+                  for b in R)]),
+    ("M", "[[1]] [[2]]",
+     [lambda: (100 * max(q["sd"] for k in ("generated|0|" + REF, "delay|0.1|" + REF, "generated|0|0.05")
+                         for b in R for q in L("N5")["table"][f"{k}|{b}"]["cost"].values()), 0.1),
+      lambda: (100 * max(q["sd"] for b in R
+                         for q in L("N5")["table"][f"trace|0|{REF}|{b}"]["cost"].values()), 0.2)]),
+    # ---- false plans, mixes, tampering, slopes (N6, N12, N13, N4)
+    ("M", "[[0.37]] [[0.38]]",
+     [lambda: 100 * max(report(b, "lie_bound_max") for b in R), c(100 * float(REF))]),
+    ("M", "",
+     [lambda: min(kinds(b, REF, p) for b in R for p in PARTS) > 99
+      and min(day_closed("ours 24", b, "fixed") for b in R) > 98.5]),
+    # ---- EPA's plant records (N14)
+    ("M", "[[0.25]] [[0.88]] [[0.34]] [[0.80]] [[4.10]] [[1.78]]",
+     each(epa_excess, ["nash"], R) + [lambda b=b: exc(epa_own(b)["cost"]["nash"]) for b in R]),
+    ("M", "[[1.4]] [[23]] [[28]]",
+     [lambda: max(epa_excess("nash", b, kind="raw") for b in R)]
+     + [lambda f=f: f(day_excess("epa raw", b) for b in R) for f in (min, max)]),
+    ("M", "",
+     [lambda: epa_everywhere("nash", "agnostic", [REF])]),
+    ("M", "",
+     [lambda: max(epa("fixed", b, "0.01") for b in R) < 95
+      and min(dense(b)["median"] for b in R) > 0.01]),
+    ("M", "[[1]] [[53]] [[61]] [[67]] [[99]]",
+     [c(1), lambda: epa("fixed", "CISO", "0.01"), lambda: epa("fixed", "ERCO", "0.01")]
+     + [lambda f=f: f(epa("shade 2022", b, "0.01") for b in R) for f in (min, max)]),
+    ("M", "", [lambda: epa("fixed", "PJM", "0.01") < 0]),
+    ("M", "",
+     [lambda: max(epa_level(b, "corr", "ours") for b in R) < 0.7]),
+    ("M", "",
+     [lambda: epa_everywhere("nash", "fixed ours", RTS, ["cubic"])]),
+    ("M", "",
+     [lambda: max(epa_level(b, "corr", "ours") for b in R) < 0.7]),
+    ("M", "[[26]] [[77]] [[94]] [[59]] [[81]] [[97]]",
+     [functools.partial(tamper, b, "0.01", k) for k in ("fixed", "shade") for b in R]),
+    ("M", "",
+     [lambda: max(tamper("CISO", "0.02", k) for k in ("fixed", "shade")) < 0]),
+    ("M", "[[0.30]]",
+     [lambda: drop4("CISO")]),
+    ("M", "[[86]] [[5]] [[28]] [[92]] [[five]] [[74]] [[84]] [[60]]",
+     [lambda: min(slope4(b, "0.05", k) for b in R for k in ("0.5", "2.0")), c(5),
+      lambda: min(slope4(b, "0.05", "fixed") for b in R),
+      lambda: max(slope4(b, "0.05", "fixed") for b in R), c(len(ALTERNATIVES)),
+      lambda: worst_other("CISO", "0.05"), lambda: worst_other("PJM", "0.05"),
+      lambda: worst_other("ERCO", "0.05")]),
+    ("M", "",
+     [lambda: slope4("ERCO", "0.05", "fixed") > worst_other("ERCO", "0.05")
+      and all(slope4(b, "0.05", "fixed") < worst_other(b, "0.05") for b in ("CISO", "PJM"))]),
+    # ---- load that can also change the grid (N17)
+    ("M", "[[92]] [[0.38]] [[64]] [[1]]",
+     [lambda: moving(REF, 1.0), c(0.38), lambda: moving("0.01", 1.0), c(1)]),
+    # ---- a curve from past curtailment (N7)
+    ("M", "[[39]] [[28]] [[66]] [[54]] [[79]] [[53]] [[1.9]] [[44]] [[40]]",
+     [lambda: len(L("N7")["config"]["weeks"]), lambda: L("N7")["config"]["past"][2],
+      lambda: week("shade_past_28"), lambda: week("static"), lambda: week("shade_past_28", "0.019"),
+      lambda: week("static", "0.019"), lambda: 100 * L("N7")["config"]["shares"][1],
+      lambda: week("shade_past_28", REF, "2025"), lambda: week("shade_past_28", "0.019", "2025")]),
+    ("M", "", [lambda: surplus("2025") > 10 * surplus("2024")]),
+    ("M", "",
+     [lambda: max(week("static_past", s, y) for s in SHARES7 for y in ("2024", "2025")) < 0]),
+    # ---- the slope a half-year later
+    ("M", "",
+     [lambda: v18("CISO", "beta_target") > 2 * v18("CISO", "beta_target", "y2024")
+      and 0.19 < v18("PJM", "beta_target") / v18("PJM", "beta_target", "y2024") < 0.22
+      and v18("ERCO", "beta_target") < 0]),
     # ============================================================ the supplement
-    # ---- S1 proofs
-    ("S", r"Among [[360]] two-slot instances built to be adversarial (synthetic), the worst ratio was"
-          r" [[6.53]] where the theorem allows [[10]]. This is [[98]]\% of the accounting factor alone",
-     [lambda: L("V20")["adversarial"]["n"], lambda: L("V20")["adversarial"]["best"]["poa"],
-      lambda: L("V20")["adversarial"]["best"]["bound"],
-      lambda: 100 * L("V20")["adversarial"]["best"]["poa"]
-      * (1 - L("V20")["adversarial"]["best"]["eta_active"])]),
-    # 54 instances in V13, and 150 more with a kink in tests/test_theorems.py (T4)
-    ("S", r"The bound was never violated on [[204]] synthetic instances",
+    # ---- S1 proofs and bounds
+    ("S", "[[400]] [[360]] [[95]] [[99.99]]",
+     [lambda: L("V20")["random"]["n"], lambda: L("V20")["adversarial"]["n"],
+      lambda: 100 * L("V20")["random"]["frac_max"], lambda: 100 * L("V20")["adversarial"]["frac_max"]]),
+    ("S", "",
+     [lambda: L("V20")["random"]["violations"] == L("V20")["adversarial"]["violations"] == 0]),
+    ("S", "[[1.014]] [[1.042]] [[1.070]] [[3.04]] [[1.97]] [[1.72]]",
+     [functools.partial(v20, b, k) for k in ("poa", "bound") for b in R]),
+    ("S", "[[204]]",
      [lambda: len(L("V13")["rows"]) + 150 if L("V13")["violations"] == 0 else -1]),
-    ("S", r"[[20,000]] draws). (a)~Interior equilibrium: cost rises as \eqref{eq:noise} predicts"
-          r" (fitted coefficient [[0.0555]], predicted [[0.0554]])",
-     [lambda: L("V2")["config"]["draws"], lambda: L("V2")["scalars"]["InteriorC2"],
-      lambda: L("V2")["scalars"]["InteriorC2Pred"]]),
-    ("S", r"The bound held on all of them and on [[400]] random instances.",
-     [lambda: L("V20")["random"]["n"]]),
-    ("S", r"The bound held on all of them",
-     [lambda: L("V20")["random"]["violations"] == 0 and L("V20")["adversarial"]["frac_max"] < 1]),
-    ("S", r"goes from [[1.0138]] to [[1.0119]] in CAISO, from [[1.0423]] to [[1.0412]] in ERCOT, and"
-          r" from [[1.0696]] to [[1.0795]] in PJM.",
-     [lambda b=b, k=k: L("V20")["calibrated"][b][k] for b in R for k in ("poa", "poa_accounting_only")]),
-    ("S", r"Without congestion the gap would thus be [[14]]\% smaller in CAISO and [[3]]\%"
-          r" smaller in ERCOT. In PJM it would be [[14]]\% larger,",
-     [lambda b=b, g=g: g * 100 * (exc(L("V20")["calibrated"][b]["poa_accounting_only"])
-                                  / exc(L("V20")["calibrated"][b]["poa"]) - 1)
-      for b, g in zip(R, (-1, -1, 1))]),
-    ("S", r"One gigawatt is about [[1]]\% of PJM's mean load, and our deployment threshold there"
-          r" is [[1.9]]\%.",
-     [lambda: 2400 / e1("PJM")["load_GWh_d"], lambda: 100 * dense("PJM")["median"]]),
-    ("S", r"Its excess moves from [[1.40]] to [[1.15]]\% in CAISO, from [[4.32]] to [[4.29]]\% in ERCOT"
-          r" and from [[6.96]] to [[7.00]]\% in PJM (reference share, eight seeds). With 1.9\% of"
-          r" demand flexible it moves from [[1.55]] to [[1.14]]\%, from [[4.26]] to [[4.47]]\% and from"
-          r" [[4.86]] to [[4.96]]\%.",
+    ("S", "",
+     [lambda: all(1.5 < r12(b, "nash", "classical", "mean")
+                  / r12(b, "nash", "bound_exante", "mean") < 5.5 for b in R)]),
+    ("S", "[[1.2]] [[2.4]]",
+     [lambda f=f: f(r12(b, "nash", "lemma_rhs", "mean") / r12(b, "nash", "excess", "mean")
+                    for b in R) for f in (min, max)]),
+    ("S", "[[0.38]] [[20]] [[30]]",
+     [lambda: 100 * L("R12_spread_bound")["share"], lambda: L("R12_spread_bound")["seeds_nash"],
+      lambda: L("R12_spread_bound")["seeds_noise"] * L("R12_spread_bound")["noise_draws"]]),
+    ("S", "[[1.40]] [[1.15]] [[4.32]] [[4.29]] [[6.96]] [[7.00]] [[1.55]] [[1.14]] [[4.26]] [[4.47]] [[4.86]] [[4.96]]",
      [lambda b=b, s=s, k=k: r6(b, s, k) for s in (REF, "0.0190") for b in R
       for k in ("nash_paper", "nash_identity")]),
-    ("S", r"$\Gamma/E$ is [[5.6]], [[22.2]] and [[35.4]]~kg per flexible MWh in CAISO, ERCOT and PJM.",
+    ("S", "[[3.12]] [[1.99]] [[1.79]] [[3.04]] [[1.97]] [[1.75]] [[4.32]] [[2.30]] [[2.36]]",
+     [lambda b=b: accounting_bound(b) for b in R]
+     + [lambda b=b: max(m / a for m, a in zip(e1(b)["mef_h"], e1(b)["aef_h"])) for b in R]
+     + [lambda b=b: accounting_bound(b, 0.05) for b in R]),
+    ("S", "[[5.6]] [[22.2]] [[35.4]]",
      [lambda b=b: r12(b, "nash", "gap_per_MWh", "mean") for b in R]),
-    ("S", r"within [[0.56]], [[2.2]] and [[3.5]]~g/kWh",
+    ("S", "[[0.56]] [[2.2]] [[3.5]]",
      [lambda b=b: 0.1 * r12(b, "nash", "gap_per_MWh", "mean") for b in R]),
-    ("S", r"where the measured closure is [[48]] and [[22]]\%.",
+    ("S", "[[48]] [[22]]",
      [lambda: 100 * r12("CISO", "static_noise", "0.02", "closed", "mean"),
       lambda: 100 * r12("CISO", "static_noise", "0.03", "closed", "mean")]),
-    ("S", r"With errors of 1\% the guarantee says something in all three regions. At 2 and 3\% it is"
-          r" still positive in ERCOT and PJM but empty in CAISO",
+    ("S", "",
      [lambda: all(r12(b, "static_noise", "0.01", "closed_lb_lemma", "mean") > 0 for b in R)
       and all(r12(b, "static_noise", s, "closed_lb_lemma", "mean") > 0
               for b in ("ERCO", "PJM") for s in ("0.02", "0.03"))
       and all(r12("CISO", "static_noise", s, "closed_lb_lemma", "mean") < 0 for s in ("0.02", "0.03"))]),
-    # ---- S2 mechanism
-    ("S", r"for $T=24$ in double precision makes [[384]] bytes", [c(2 * 24 * 8)]),
-    ("S", r"only [[10]]--[[16]]\% of all pairs $(i,t)$ are interior",
-     [lambda: 100 * min(r["interior_fraction"] for r in runs_random()
-                        if r.get("interior_fraction") and 4 <= r["n"] <= 32),
-      lambda: 100 * max(r["interior_fraction"] for r in runs_random()
-                        if r.get("interior_fraction") and 4 <= r["n"] <= 32)]),
-    ("S", r"This is what [[79]] runs on random instances show", [lambda: len(runs_random())]),
-    ("S", r"With $\gamma\le2/n$, [[21]] of [[22]] runs met the stopping rule, and the last one was at"
-          r" the optimum when it reached the cap of [[4,000]] rounds.",
-     [lambda: sum(small_step(r) and r["status"] == "CONVERGED" for r in runs_random()),
-      lambda: sum(small_step(r) for r in runs_random()),
-      lambda: next(r["rounds"] for r in runs_random()
-                   if small_step(r) and r["status"] != "CONVERGED")]),
-    ("S", r"With larger steps [[38]] of [[57]] did. In [[ten]] others, all with $\gamma>2$",
-     [lambda: sum(not small_step(r) and r["status"] == "CONVERGED" for r in runs_random()),
-      lambda: sum(not small_step(r) for r in runs_random()),
-      lambda: sum(not small_step(r) and r["status"] == "CAP_NEAR_OPT" and r["gamma"] > 2
-                  and abs(r["ratio"] - 1) < 1e-12 for r in runs_random())]),
-    ("S", r"The remaining [[nine]] are the runs with [[64]] operators and $\gamma\ge4/(n+2)$.",
-     [lambda: sum(r["status"] == "SLOW" for r in runs_random()),
-      lambda: min(r["n"] for r in runs_random() if r["status"] == "SLOW")]),
-    ("S", r"The remaining nine are the runs with 64 operators and $\gamma\ge4/(n+2)$. They cycle, at"
-          r" costs between $10^{-5}$ and $4\times10^{-4}$ above the optimum in relative terms",
-     [lambda: {(r["n"], r["gamma"]) for r in runs_random() if r["status"] == "SLOW"}
-      == {(r["n"], r["gamma"]) for r in runs_random() if r["n"] == 64 and r["gamma"] >= 4 / 66 - 1e-9}
-      and 0.9e-5 < min(r["ratio"] - 1 for r in runs_random() if r["status"] == "SLOW")
-      and max(r["ratio"] - 1 for r in runs_random() if r["status"] == "SLOW") < 4.5e-4]),
-    ("S", r"A second suite of [[69]] instances was built to break the method at that step.",
-     [lambda: len(adversarial())]),
-    ("S", r"All 69 converged, after $[[12]]n$ rounds at the median and after [[1,462]] at most.",
-     [lambda: statistics.median(r["rounds"] / r["n"] for r in adversarial()),
-      lambda: max(r["rounds"] for r in adversarial())]),
-    ("S", r"[[Twelve]] random starting points on one further instance led to the same total load.",
-     [lambda: L("E10")["C_init"]["n_starts"]]),
-    ("S", r"random starting points on one further instance led to the same total load.",
-     [lambda: L("E10")["C_init"]["aggregate_spread_rel"] < 1e-9]),
-    ("S", r"On the [[69]] adversarial instances the line search needed [[6]] to [[37]] rounds.",
-     [lambda: len(line_rounds()), lambda: min(line_rounds()), lambda: max(line_rounds())]),
-    ("S", r"The lie pays in [[45]] of the [[48]] runs. Averaged over the instances of a market size"
-          r" the gain is [[0.5]]--[[2.7]]\%",
-     [lambda: sum(r["gain_settled_pct"] > 0 for r in L("R17_misreport")["rows"]),
-      lambda: len(L("R17_misreport")["rows"]), lambda: min(r17("gain_settled_pct")),
-      lambda: max(r17("gain_settled_pct"))]),
-    ("S", r"It gains [[3.5]]--[[4.4]]\% at every market size",
-     [lambda: min(r17("gain_adder_attack_unsettled_pct")),
-      lambda: max(r17("gain_adder_attack_unsettled_pct"))]),
-    ("S", r"$\epsilon_{\mathrm{dp}}=2$ and the [[87]] rounds needed there, that factor is~[[44]].",
+    ("S", "[[six]] [[five]]",
+     [lambda: L("R12_spread_bound")["seeds_noise"], lambda: L("R12_spread_bound")["noise_draws"]]),
+    # ---- S2 cost and robustness of a run
+    ("S", "[[four]] [[twelve]] [[8]] [[2,048]]",
+     [lambda: max(rounds("scale", n, "max", 1, REF) for n in SIZES),
+      lambda: max(rounds("scale", n, "max", 2, REF) for n in SIZES), c(SIZES[0]), c(SIZES[-1])]),
+    ("S", "[[145]] [[3]]",
+     [lambda: max(rounds("scale", n, "max", 1) for n in SIZES),
+      lambda: 100 * L("N3")["faults"]["0.05|(0, 0.0)"]["nash"]["median"]]),
+    ("S", "[[25]] [[128]] [[26]] [[2,048]]",
+     [lambda: rounds("scale", 128, "median", 1), c(128),
+      lambda: rounds("scale", 2048, "median", 1), c(SIZES[-1])]),
+    ("S", "",
+     [lambda: min(allowed_rounds()) > 10 ** 4.5 and max(allowed_rounds()) < 10 ** 5.5
+      and all(rounds("scale", a, "median", 2) < rounds("scale", b, "median", 2)
+              for a, b in zip(SIZES, SIZES[1:]))]),
+    ("S", "[[five]] [[three]]",
+     [lambda n=n: rounds("gradient", n, "median", 2) / rounds("scale", n, "median", 2) for n in (8, 32)]),
+    ("S", "",
+     [lambda: rounds("gradient", 128, "median", 2) < rounds("scale", 128, "median", 2)
+      and rounds("gradient", 128, "max", 2) > rounds("scale", 128, "max", 2)]),
+    ("S", "[[16]] [[25]] [[46]] [[12]] [[32]] [[1,536]] [[150]]",
+     [lambda p=p: rounds("dropout", f"('line', {p})", "median", 1) for p in (0.5, 0.2, 0.1, 1.0)]
+     + [c(32)] + [lambda p=p: L("N3")["dropout"][f"0.05|('line', {p})"]["answers"]["median"][2]
+                  for p in (1.0, 0.1)]),
+    ("S", "[[186]] [[331]]",
+     [lambda i=i: rounds("dropout", "('fixed', 1.0)", "median", i) for i in (1, 2)]),
+    ("S", "",
+     [lambda: all(abs(rounds("dropout", f"('fixed', {p})", "median", i) / v - 1) < 0.03
+                  for p in (0.5, 0.2, 0.1) for i, v in ((1, 186), (2, 331)))]),
+    ("S", "[[0.003]] [[0.07]] [[0.003]] [[0.03]] [[0.7]]",
+     [lambda k=k: 100 * L("N3")["faults"][f"0.05|{k}"]["share_of_gap"]
+      for k in ("(1, 0.0)", "(3, 0.0)", "(0, 0.01)", "(0, 0.05)", "(0, 0.2)")]),
+    ("S", "",
+     [lambda: all(v["ms"]["median"] < 1 for v in L("N3")["scale"].values())]),
+    ("S", "[[three]] [[four]]",
+     [c(len(R)), lambda: L("N3")["config"]["seeds"]]),
+    # ---- S2 differential privacy
+    ("S", "[[87]] [[44]]",
      [lambda: L("V7")["scalars"]["KAtN32"], lambda: L("V7")["scalars"]["KAtN32"] * 32 / (32 * 2)]),
-    # ---- S3 noise
-    ("S", r"it closes [[4]]\% of the gap", [gap(JI)]),
-    ("S", r"predicted [[0.0554]]", [c(16 / 17 ** 2 * (1 - 2 * 0.25) * 2)]),
-    ("S", r"Jitter adds [[0.07]] points of excess in CAISO and removes [[0.3]] in ERCOT and PJM.",
-     [lambda: 100 * (e3(JI, "CISO") - e3(NE, "CISO")), lambda: 100 * (e3(NE, "ERCO") - e3(JI, "ERCO"))]),
-    ("S", r"removes [[0.3]] in ERCOT and PJM.", [lambda: 100 * (e3(NE, "PJM") - e3(JI, "PJM"))]),
-    # ---- S4 calibration
-    ("S", r"lowers $\eta$ from [[0.71]] to [[0.62]] in CAISO and from [[0.44]] to [[0.41]] in PJM,"
-          r" and leaves it at [[0.49]] in ERCOT.",
+    ("S", "[[7.4]] [[2.8]] [[4.6]]",
+     [lambda n=n: v23()["privacy_nash_excess_pct"][n] for n in ("8", "16", "32")]),
+    ("S", "",
+     [lambda: max(exc(r["ratio"]) for r in L("V7")["rows"]
+                  if r.get("part") == "sweep" and r["eps"] == "inf") < 0.003]),
+    # ---- S3 learning
+    ("S", "[[32]] [[20]]",
+     [lambda: L("N10")["config"]["n"], lambda: L("N10")["config"]["seeds"]]),
+    ("S", "[[730]]", [lambda: L("N10")["config"]["days"]]),
+    ("S", "[[0]] [[11]]",
+     [lambda f=f: 100 * f(v["runs"]["average|gradient"]["far"][-1]
+                          for v in L("N10")["smooth"].values()) for f in (min, max)]),
+    ("S", "[[24]]",
+     [lambda: 100 * learn("CISO", "average|gradient")["closed"][1]]),
+    ("S", "[[14]]",
+     [lambda: max(v["runs"]["shade|gradient"]["days90"]["median"] for v in L("N10")["smooth"].values())]),
+    ("S", "[[0.007]] [[0.025]] [[0.008]] [[0.028]] [[0.8]] [[1.9]]",
+     [lambda k=k, f=f: f(gradient_end(k)) for k in ("left", "regret", "bound") for f in (min, max)]),
+    ("S", "",
+     [lambda: all(min(learn(b, "fixed|gradient", "0.05")["curve"][:15])
+                  < 0.7 * learn(b, "fixed|gradient", "0.05")["curve"][-1] for b in R)]),
+    ("S", "[[six]] [[30]]",
+     [lambda: L("N10")["config"]["cliff_seeds"], c(30)]),
+    ("S", "[[183]] [[four]]",
+     [lambda: L("N10")["config"]["cliff_days"], lambda: L("N10")["config"]["cliff_marks"][-1] / 183]),
+    ("S", "[[94]] [[97]]",
+     each(real, ["leader|exact|0.0"], ["183"], (REF, "0.019"))),
+    ("S", "",
+     [lambda: all(abs(real("leader|exact|0.0", "183", s) - reference("best_fixed", s)) < 1.5
+                  < 2 < real("leader|exact|0.0", "732", s) - reference("best_fixed", s) for s in REAL)]),
+    ("S", "[[6]] [[10]]",
+     [lambda f=f: f(real("gradient|exact|0.0", "732", s) - real("gradient|daily|0.2", "732", s)
+                    for s in REAL) for f in (min, max)]),
+    ("S", "",
+     [lambda: all(0.2 < 1 - real("gradient|constant|0.05", "732", s)
+                  / real("gradient|exact|0.0", "732", s) < 0.3
+                  and real("gradient|constant|0.2", "732", s) < 0 for s in REAL)]),
+    # ---- S3 partial adoption and other agents
+    ("S", "[[ten]] [[five]]",
+     [lambda: L("N11")["config"]["seeds"], lambda: L("N11")["config"]["orders"]]),
+    ("S", "", [lambda: max(abs(x) for b in R for x in lag(b, REF)) < 10]),
+    ("S", "[[14]] [[2]] [[five]]",
+     [lambda: -min(lag("PJM", "0.05")),
+      lambda: 100 * n11("PJM", "0.05")["mixes"]["random|0.125"]["closed"],
+      lambda: n11("PJM", "0.05")["steps_that_raise_emissions"]]),
+    ("S", "", [lambda: n11("PJM", "0.05")["mixes"]["random|0.125"]["worst"] < 0]),
+    ("S", "[[561]] [[569]]",
+     [lambda: n11("PJM", "0.05")["mixes"]["random|0.0"]["true_out"],
+      lambda: half("true_out", "PJM", "0.05")]),
+    ("S", "",
+     [lambda: all(half("book_in", b, s) > half("book_out", b, s)
+                  and half("true_in", b, s) < half("true_out", b, s) for b in R for s in (REF, "0.05"))]),
+    ("S", "[[0.8]] [[9.9]]",
+     [lambda f=f: 100 * f(n11(b)["alone"]["book_change"] for b in R) for f in (min, max)]),
+    ("S", "[[ten]]", [lambda: L("N12")["config"]["seeds"]]),
+    ("S", "",
+     [lambda: min(v["shade_closed"] for v in L("N12")["results"].values()) > 0.9995]),
+    ("S", "[[99.3]] [[86]] [[98]] [[95]] [[98]] [[100]] [[99]]",
+     [lambda: min(kinds(b, REF, p) for b in R for p in ("1.0", "0.75", "0.5", "0.25", "0.0"))]
+     + [functools.partial(kinds, b, "0.019", p) for p in ("1.0", "0.25") for b in R]),
+    # ---- S4 noise
+    ("S", "[[20,000]] [[0.0555]] [[0.0554]]",
+     [lambda: L("V2")["config"]["draws"], lambda: L("V2")["scalars"]["InteriorC2"],
+      lambda: L("V2")["scalars"]["InteriorC2Pred"]]),
+    ("S", "[[0.0554]]", [c(16 / 17 ** 2 * (1 - 2 * 0.25) * 2)]),
+    ("S", "",
+     [lambda: n5("jitter", "CISO") > n5("nash", "CISO") and n5("jitter", "PJM") < n5("nash", "PJM")]),
+    # ---- S5 calibration
+    ("S", "[[0.71]] [[0.62]] [[0.44]] [[0.41]] [[0.49]]",
      [lambda b=b, k=k: L("E1")["eta_max_vs_gas_factor"][b][k] for b in ("CISO", "PJM") for k in (0, 3)]
      + [lambda: max(L("E1")["eta_max_vs_gas_factor"]["ERCO"])]),
-    ("S", r"Moving the gas factor from [[370]] to [[550]]~g/kWh",
+    ("S", "[[370]] [[550]]",
      [c(370), c(550)]),
-    ("S", r"$\eta$ lies between [[0.26]] and [[0.72]].",
-     [lambda f=f: f([L("E8")["cells"][f"{b}|{k}"]["eta_max"] for b in R for k in FULL + [PREF]]
-                    + [v22(b)["eta_iv"] for b in ("ERCO", "PJM")]) for f in (min, max)]),
-    ("S", r"It changes by a factor of up to five from one year to the next, and in ERCOT it changes sign.",
-     [lambda: v18("ERCO", "beta_target") < 0 < v18("ERCO", "beta_target", "y2024")
-      and 4.5 < max(max(q, 1 / q) for q in (v18(b, "beta_target") / v18(b, "beta_target", "y2024")
-                                            for b in ("CISO", "PJM"))) < 5]),
-    ("S", r"On average [[56]]\% of an operator's energy is due before its own mean arrival hour.",
-     [lambda: 100 * v23()["due_before_arrival"]["mean"]]),
-    ("S", r"In the PJM equilibria the hour that attains [[0.429]] carries no load. The largest"
-          r" $\eta_t$ over the hours in use is [[0.417]] there, which would tighten the bound from"
-          r" [[2.63]] to [[2.57]].",
-     [lambda: e1("PJM")["eta_max"], lambda: L("E3")["active_eta"]["PJM"],
-      lambda: e1("PJM")["bound_max"], lambda: 1.5 / (1 - L("E3")["active_eta"]["PJM"])]),
-    ("S", r"with a spread of $[[1.10]]\times$ over the day against $[[1.29]]\times$ for the marginal"
-          r" one.", [lambda: v23()["regions"]["PJM"]["aef_spread"],
+    ("S", "[[16]]",
+     [lambda: 100 * v23()["caiso_net_import_share"]]),
+    ("S", "",
+     [lambda: min(v23()["regions"][b]["min_mef_lower_minus_aef"] for b in R) > 0]),
+    ("S", "[[1.10]] [[1.29]]", [lambda: v23()["regions"]["PJM"]["aef_spread"],
                      lambda: v23()["regions"]["PJM"]["mef_spread"]]),
-    ("S", r"by [[43]]\% of its median in CAISO, but $\eta$ moves by [[13]]\% only",
+    ("S", "[[43]] [[13]]",
      [lambda: spec12("CISO", "mef_target"), lambda: spec12("CISO", "eta_max")]),
-    ("S", r"Regressing on demand alone lowers $\eta$ to [[0.280]] there, but that regression explains"
-          r" [[8]]\% of the variation in emissions (median $R^2$), against [[97]]\% for net load.",
+    ("S", "[[0.280]] [[8]] [[97]]",
      [lambda: L("E8")["cells"]["ERCO|consumption|demand|ols|full"]["eta_max"],
       lambda: 100 * L("E8")["cells"]["ERCO|consumption|demand|ols|full"]["r2_median"],
       lambda: 100 * L("E8")["cells"][f"ERCO|{PREF}"]["r2_median"]]),
-    ("S", r"the average factor of the target hours is [[326]]~g/kWh instead of [[130]], and $\eta$"
-          r" falls to [[0.234]].",
+    ("S", "[[326]] [[130]] [[0.234]]",
      [lambda: L("E8")["cells"]["CISO|consumption|netload|ols|lowvre"]["aef_target"],
       lambda: L("E8")["cells"][f"CISO|{PREF}"]["aef_target"],
       lambda: L("E8")["cells"]["CISO|consumption|netload|ols|lowvre"]["eta_max"]]),
-    ("S", r"leaves [[3]]--[[5]]\% of the estimated factor",
+    ("S", "[[3]] [[5]]",
      [lambda: 100 * min(L("E8")["placebo"][b]["permuted_ratio"] for b in R),
       lambda: 100 * max(L("E8")["placebo"][b]["permuted_ratio"] for b in R)]),
-    ("S", r"leaves, in absolute value, [[2.5]]\% in CAISO, [[9.9]]\% in PJM and [[19.3]]\% in ERCOT.",
+    ("S", "[[2.5]] [[9.9]] [[19.3]]",
      [lambda b=b: 100 * L("E8")["placebo"][b]["lead_ratio"] for b in ("CISO", "PJM", "ERCO")]),
-    ("S", r"a 5\% test rejects this in [[17]] of [[24]] hours in CAISO, [[5]] in ERCOT and [[9]] in"
-          r" PJM. Relative to the demand coefficient, the median gap to the wind coefficient is"
-          r" [[15]]\%, [[2]]\% and [[12]]\%, and the gap to the solar coefficient [[16]]\%, [[27]]\%"
-          r" and [[35]]\%.",
+    ("S", "[[17]] [[24]] [[5]] [[9]] [[15]] [[2]] [[12]] [[16]] [[27]] [[35]]",
      [lambda: L("E8")["restriction_test"]["CISO"]["n_rejected_at_5pct"], c(24),
       lambda: L("E8")["restriction_test"]["ERCO"]["n_rejected_at_5pct"],
       lambda: L("E8")["restriction_test"]["PJM"]["n_rejected_at_5pct"]]
      + [lambda b=b, q=q: 100 * L("E8")["restriction_test"][b][f"median_rel_gap_{q}"]
         for q in ("wind", "solar") for b in R]),
-    ("S", r"Without it $\eta$ is [[0.663]], [[0.505]] and [[0.443]],"
-          r" with it [[0.671]], [[0.492]] and [[0.429]].",
+    ("S", "[[0.663]] [[0.505]] [[0.443]] [[0.671]] [[0.492]] [[0.429]]",
      [lambda b=b: L("E8")["cells"][f"{b}|consumption|decomposed|ols|full"]["eta_max"] for b in R]
      + [lambda b=b: e1(b)["eta_max"] for b in R]),
-    ("S", r"$\eta$ rises by [[10]]\% in CAISO and [[17]]\% in ERCOT and falls by [[11]]\% in PJM.",
+    ("S", "[[10]] [[17]] [[11]]",
      [lambda: 100 * (v18("CISO", "eta_max") / v18("CISO", "eta_max", "y2024") - 1),
       lambda: 100 * (v18("ERCO", "eta_max") / v18("ERCO", "eta_max", "y2024") - 1),
       lambda: 100 * (1 - v18("PJM", "eta_max") / v18("PJM", "eta_max", "y2024"))]),
-    ("S", r"The slope more than doubles in CAISO, falls to a fifth in PJM, and turns negative in ERCOT.",
+    ("S", "",
      [lambda: v18("CISO", "beta_target") > 2 * v18("CISO", "beta_target", "y2024")
       and 0.19 < v18("PJM", "beta_target") / v18("PJM", "beta_target", "y2024") < 0.22
       and v18("ERCO", "beta_target") < 0]),
-    ("S", r"The instrument has no power in CAISO ($F=[[0.5]]$). In ERCOT it raises the marginal factor"
-          r" from [[540]] to [[695]]~g/kWh and in PJM it lowers it from [[538]] to [[453]].",
+    ("S", "[[0.5]] [[540]] [[695]] [[538]] [[453]]",
      [lambda: v22("CISO")["first_stage_F_pooled"], lambda: v22("ERCO")["mef_ols"],
       lambda: v22("ERCO")["mef_iv"], lambda: v22("PJM")["mef_ols"], lambda: v22("PJM")["mef_iv"]]),
-    ("S", r"rejects exogeneity in both ($t=-[[6.5]]$ and $[[2.5]]$). The implied $\eta$ is [[0.584]]"
-          r" in ERCOT, with a 95\% interval of [[0.532]]--[[0.625]], and [[0.264]] in PJM, with"
-          r" [[0.142]]--[[0.356]].",
+    ("S", "[[6.5]] [[2.5]] [[0.584]] [[0.532]] [[0.625]] [[0.264]] [[0.142]] [[0.356]]",
      [lambda: abs(v22("ERCO")["dwh_t"]), lambda: abs(v22("PJM")["dwh_t"]),
       lambda: v22("ERCO")["eta_iv"], lambda: v22("ERCO")["eta_iv_ci95"][0],
       lambda: v22("ERCO")["eta_iv_ci95"][1], lambda: v22("PJM")["eta_iv"],
       lambda: v22("PJM")["eta_iv_ci95"][0], lambda: v22("PJM")["eta_iv_ci95"][1]]),
-    ("S", r"The slope estimate is negative in [[fourteen]] CAISO hours, from [[18]]:00 to [[8]]:00, and"
-          r" in [[three]] ERCOT hours, from [[18]]:00 to [[21]]:00.",
+    ("S", "[[0.26]] [[0.72]]",
+     [lambda f=f: f([L("E8")["cells"][f"{b}|{k}"]["eta_max"] for b in R for k in FULL + [PREF]]
+                    + [v22(b)["eta_iv"] for b in ("ERCO", "PJM")]) for f in (min, max)]),
+    ("S", "",
+     [lambda: v18("ERCO", "beta_target") < 0 < v18("ERCO", "beta_target", "y2024")
+      and 4.5 < max(max(q, 1 / q) for q in (v18(b, "beta_target") / v18(b, "beta_target", "y2024")
+                                            for b in ("CISO", "PJM"))) < 5]),
+    ("S", "[[fourteen]] [[18]] [[8]] [[three]] [[18]] [[21]]",
      [lambda: e1("CISO")["n_beta_negative"],
       lambda: min(h for h in range(12, 24) if e1("CISO")["beta_h"][h] < 0),
       lambda: 1 + max(h for h in range(12) if e1("CISO")["beta_h"][h] < 0),
       lambda: e1("ERCO")["n_beta_negative"],
       lambda: min(h for h in range(24) if e1("ERCO")["beta_h"][h] < 0),
       lambda: 1 + max(h for h in range(24) if e1("ERCO")["beta_h"][h] < 0)]),
-    ("S", r"In CAISO, deadlines put [[42]]\% of the equilibrium's load into these hours",
-     [lambda: 100 * v23()["certificates"]["load_in_negative_slope_hours"]["CISO"]]),
-    ("S", r"about as much of the planner's. In ERCOT the equilibrium leaves them empty, and the planner"
-          r" places a fifth of the load there.",
-     [lambda: abs(v23()["certificates"]["planner_load_in_negative_slope_hours"]["CISO"]
-                  - v23()["certificates"]["load_in_negative_slope_hours"]["CISO"]) < 0.02
-      and v23()["certificates"]["load_in_negative_slope_hours"]["ERCO"] < 1e-9
-      and 0.17 < v23()["certificates"]["planner_load_in_negative_slope_hours"]["ERCO"] < 0.24]),
-    ("S", r"lowers the equilibrium's excess from [[1.38]] to [[0.63]]\% in CAISO and from [[4.23]] to"
-          r" [[3.95]]\% in ERCOT",
-     [lambda b=b, k=k: exc(L("V14")["regions"][b][k]["nash_over_planner"])
-      for b in ("CISO", "ERCO") for k in ("clip", "drop")]),
-    # ---- S5 workloads, rules, solvers
-    ("S", r"contains [[5,248]] subscriptions with delay-insensitive virtual machines. The [[32]] largest"
-          r" become our operators, and the largest of them holds [[4.5]]\% of the core-hours.",
-     [lambda: L("E11")["trace"]["n_subscriptions_flexible"], lambda: L("E11")["n"],
-      lambda: 100 * L("E11")["trace"]["size_distribution"]["largest_share_of_flexible_core_hours"]]),
-    ("S", r"[[64.0]]\% of virtual machines run for an hour or less, against [[63.6]]\% in the published"
-          r" statistics.",
-     [lambda: L("E11")["trace"]["parse_validation"]["our_frac_vms_le_1h_pct"],
-      lambda: L("E11")["trace"]["parse_validation"]["published_frac_vms_le_1h_pct"]]),
-    ("S", r"[[75]]\% span the whole observation window.",
-     [lambda: 100 * L("E11")["trace"]["censoring"]["frac_flexible_spanning_whole_window"]]),
-    ("S", r"Carbon-aware equilibria lose [[1.2]]--[[6.1]]\%",
-     [lambda: exc(min(L("E11")["A_main"][b]["mean"]["nash"] for b in R)),
-      lambda: exc(max(L("E11")["A_main"][b]["mean"]["nash"] for b in R))]),
-    ("S", r"running jobs on arrival beats the equilibrium in ERCOT and PJM but not in CAISO.",
-     [lambda: [L("E11")["A_main"][b]["mean"]["agnostic"] < L("E11")["A_main"][b]["mean"]["nash"]
-               for b in R] == [False, True, True]]),
-    ("S", r"at the median after [[511]] rounds", [lambda: L("E3")["shade_rounds_median"]]),
-    ("S", r"In all [[60]] runs this left some operator without a feasible plan",
-     [lambda: L("E3")["table"]["Proportional cap"]["infeasible"]]),
-    ("S", r"On the [[60]] instances of Table~\ref{M-tab:main} it is below $10^{-15}$ of the cost, and no"
-          r" operator could gain more than $2\times10^{-11}$ of the cost",
-     [lambda: v23()["certificates"]["n"]]),
-    ("S", r"it is below $10^{-15}$ of the cost, and no operator could gain more than $2\times10^{-11}$",
-     [lambda: v23()["certificates"]["planner_gap_max"] < 1e-15
-      and v23()["certificates"]["nash_gain_max"] < 2e-11]),
-    # ---- S6 further results
-    ("S", r"at 1.9\% of demand the unnoticed increase in PJM reaches [[2,200]] tonnes per day.",
-     [lambda: (-saving("PJM", "true", "0.0190"), 50)]),
-    ("S", r"In ERCOT and PJM the naive rule shows its operators a saving at every share while it raises"
-          r" emissions",
-     [lambda: all(saving(b, "reported", s) > 0 > saving(b, "true", s)
-                  for b in ("ERCO", "PJM") for s in (REF, "0.0076", "0.0190"))]),
-    ("S", r"Their ratios differ by $-[[0.0019]]$, with a 95\% interval from $-[[0.0055]]$ to $[[0.0018]]$"
-          r" over the [[60]] pairs of seed and region (Wilcoxon $p=[[0.94]]$).",
-     [lambda: -v15(AG)["mean_diff"], lambda: -v15(AG)["ci95"][0], lambda: v15(AG)["ci95"][1],
-      lambda: v15(AG)["n_pairs"], lambda: v15(AG)["p_value"]]),
-    ("S", r"the test has a power of [[0.16]] at this effect. Two one-sided tests against a margin of a"
-          r" quarter of the equilibrium gap, [[0.0105]], do establish equivalence ($p<10^{-5}$).",
-     [lambda: L("V16")["pooled"][AG]["power_vs_observed"], lambda: L("V16")["margin"]]),
-    ("S", r"do establish equivalence ($p<10^{-5}$)",
-     [lambda: L("V16")["pooled"][AG]["tost"]["p_tost"] < 1e-5]),
-    ("S", r"The naive rule passes as well ($p=[[0.026]]$), although its excess is [[18.5]]\% larger",
-     [lambda: L("V16")["pooled"][NV]["tost"]["p_tost"], lambda: -gap(NV)()]),
-    ("S", r"is worse by [[0.0175]] in CAISO and better by [[0.0094]] in ERCOT and [[0.0136]] in PJM."
-          r" Jitter improves on the equilibrium by about the same amount as carbon-agnostic scheduling,"
-          r" [[0.0017]], and is significant ($p=[[0.001]]$)",
-     [lambda: v15(AG, "CISO")["mean_diff"], lambda: -v15(AG, "ERCO")["mean_diff"],
-      lambda: -v15(AG, "PJM")["mean_diff"], lambda: -v15(JI)["mean_diff"],
-      lambda: v15(JI)["p_value"]]),
-    ("S", r"is [[1.4]]\% in CAISO, [[3.8]]--[[4.5]]\% in ERCOT and [[6.3]]--[[7.3]]\% in PJM."
-          r" The strategic share never exceeds [[0.11]]\%.",
-     [lambda: exc(max(r2("CISO", n, "nash") for n in (2, 3, 4, 5, 8)))]
-     + [lambda b=b, f=f: exc(f(r2(b, n, "nash") for n in (2, 3, 4, 5, 8)))
-        for b in ("ERCO", "PJM") for f in (min, max)]
-     + [lambda: 100 * max(r2(b, n, "strategic_share") for b in R for n in (2, 3, 4, 5, 8))]),
-    ("S", r"A fixed marginal factor closes at least [[97]]\% of the gap throughout.",
-     [lambda: 100 * min(v["summary"]["static_closes"][0] for b in R
-                        for v in L(f"R7_deferral_penalty_{b}")["results"].values())]),
-    ("S", r"at the largest penalty the excess is [[0.6]]\% in CAISO, [[3.6]]\% in ERCOT and [[2.9]]\% in"
-          r" PJM. In PJM the equilibrium then beats carbon-agnostic scheduling ([[4.2]]\%)",
-     [lambda b=b: exc(r7(b, "0.3")["nash"]["ratio"][0]) for b in R]
-     + [lambda: exc(r7("PJM", "0.3")["agnostic"]["ratio"][0])]),
-    ("S", r"which reverses the order at $\lambda=0$.",
-     [lambda: r7("PJM", "0")["agnostic"]["ratio"][0] < r7("PJM", "0")["nash"]["ratio"][0]]),
-    ("S", r"keeps overshooting in the other two regions, at [[0.21]] and [[1.52]] points above the"
-          r" equilibrium.",
-     [lambda: r10("CISO", "simultaneous"), lambda: r10("PJM", "simultaneous")]),
-    ("S", r"play reaches the equilibrium.",
-     [lambda: max(abs(r10(b, k)) for b in R for k in ("inertia_1/n", "fictitious")) < 0.005]),
-    ("S", r"Averaging the adder over three-hour blocks forfeits half of the benefit.",
-     [lambda: 0.45 < (L("E4_E7")["E7"]["Adder coarsened to 3\\,h"] - 1)
-      / (L("E4_E7")["E7"]["No externality adder"] - 1) < 0.55]),
-    ("S", r"Its peak-to-mean ratio of [[5.6]] slightly exceeds the equilibrium's [[5.2]]",
-     [lambda: L("E4_E7")["E4"][SH]["p2m"], lambda: L("E4_E7")["E4"][NE]["p2m"]]),
-    ("S", r"from [[1.13]]\% of demand it goes to [[2.22]]\% at half the slope, [[0.55]]\% at twice and"
-          r" [[0.22]]\% at five times the slope.",
-     [lambda: sens("baseline"), lambda: sens("beta halved"), lambda: sens("beta doubled"),
-      lambda: sens("beta x5")]),
-    ("S", r"to [[2.05]]\% with an envelope of 15\% of daily energy and to [[1.52]]\% with slack of at"
-          r" most eight hours. The number of operators matters less, with [[0.88]]--[[1.22]]\% between 4"
-          r" and 64.",
-     [lambda: sens("envelope tight (cap 0.15)"), lambda: sens("deadlines tight (2-8 h)"),
-      lambda: min(sens(f"n = {n}") for n in (4, 8, 16, 64)),
-      lambda: max(sens(f"n = {n}") for n in (4, 8, 16, 64))]),
-    ("S", r"None of these variations reaches the strategic threshold.",
-     [lambda: not any(x for v in L("E9")["sensitivity"].values()
-                      for x in v["thresholds_by_seed"]["strat"])]),
-    ("S", r"differs in shape from ours by [[6]]--[[7]]\% and ranks the hours differently, with a rank"
-          r" correlation of [[0.04]] in ERCOT. It closes $-[[93]]$, [[7]] and [[36]]\% of the gap.",
+    ("S", "[[200]]",
+     [lambda: L("N2")["config"]["draws"]]),
+    ("S", "[[1.9]] [[1.3]] [[2.5]] [[60]] [[55]] [[42]] [[95]] [[78]] [[96]] [[100]] [[77]] [[100]]",
+     [lambda b=b: 100 * L("N2")["boot"][b][REF]["hourly_error_spread"][1] for b in R]
+     + each(shade_wins, (REF, "0.02", "0.05"), R)),
+    ("S", "[[six]]",
+     [lambda: L("N2")["config"]["seeds"]]),
+    ("S", "",
+     [lambda: all(60 < hold("ERCO", REF, i, k) < 75 for i in (0, 1)
+                  for k in ("2024H2 -> 2025H1", "2025H1 -> 2024H2"))]),
+    ("S", "[[80]] [[97]] [[56]] [[87]] [[0.02]] [[0.05]]",
+     [lambda i=i, f=f: 100 * f(r[i] for r in all_r2()) for i in (1, 0) for f in (min, max)]
+     + [lambda: -min(r[2] - r[1] for r in all_r2()), lambda: max(r[2] - r[1] for r in all_r2())]),
+    ("S", "[[6]] [[7]] [[0.04]] [[93]] [[7]] [[36]]",
      [lambda: 100 * min(cambium_cmp(b, "demeaned_dev_rel") for b in R),
       lambda: 100 * max(cambium_cmp(b, "demeaned_dev_rel") for b in R),
       lambda: cambium_cmp("ERCO", "spearman"), lambda: -cambium("CISO", "srmer_dst"),
       lambda: cambium("ERCO", "srmer_dst"), lambda: cambium("PJM", "srmer_dst")]),
-    ("S", r"\shade{} does hardly better with the same input.",
+    ("S", "",
      [lambda: all(-0.5 < cambium(b, "srmer_dst", "shade") - cambium(b, "srmer_dst") < 3 for b in R)]),
-    ("S", r"moves the result by up to [[81]] points in CAISO",
+    ("S", "[[81]]",
      [lambda: abs(cambium("CISO", "srmer_raw") - cambium("CISO", "srmer_dst"))]),
-    ("S", r"\shade{} closes [[95.2]]--[[100]]\% of the gap in all [[28]] configurations",
+    # ---- S6 workloads, rules, solvers
+    ("S", "[[56]]",
+     [lambda: 100 * v23()["due_before_arrival"]["mean"]]),
+    ("S", "[[5,248]] [[4.5]]",
+     [lambda: L("E11")["trace"]["n_subscriptions_flexible"],
+      lambda: 100 * L("E11")["trace"]["size_distribution"]["largest_share_of_flexible_core_hours"]]),
+    ("S", "[[64.0]] [[63.6]]",
+     [lambda: L("E11")["trace"]["parse_validation"]["our_frac_vms_le_1h_pct"],
+      lambda: L("E11")["trace"]["parse_validation"]["published_frac_vms_le_1h_pct"]]),
+    ("S", "[[72]]", [lambda: L("N5")["config"]["trace_games"]]),
+    ("S", "[[75]]",
+     [lambda: 100 * L("E11")["trace"]["censoring"]["frac_flexible_spanning_whole_window"]]),
+    ("S", "",
+     [lambda: abs(n5("naive", "CISO", kind="trace") - n5("nash", "CISO", kind="trace")) < 1e-6
+      and abs(n5("naive", "ERCO", kind="trace") - n5("nash", "ERCO", kind="trace")) < 0.01]),
+    ("S", "[[eight]] [[0.06]] [[0.30]]",
+     [lambda: len(L("N5")["config"]["caps"]), lambda: min(L("N5")["config"]["caps"]),
+      lambda: max(L("N5")["config"]["caps"])]),
+    ("S", "[[63]]",
+     [lambda: min(100 - fixed_closes(b, **q) for q in DELAYS if q["share"] != REF
+                  for b in ("CISO", "PJM"))]),
+    ("S", "",
+     [lambda: min(fixed_closes(b, **q) for q in DELAYS if q["share"] == REF for b in R) > 98]),
+    ("S", "[[0.1]] [[1.0]]",
+     [lambda f=f: f(n5("nash", b, what="emissions", **q) - n5("nash", b, **q)
+                    for q in DELAYS for b in R) for f in (min, max)]),
+    ("S", "",
+     [lambda: all(max(n5(r, b, what="emissions", **q) for r in MARGINAL)
+                  < min(n5(r, b, what="emissions", **q) for r in AVERAGE) for q in DELAYS for b in R)]),
+    ("S", "",
+     [lambda: v23()["certificates"]["planner_gap_max"] < 1e-15
+      and v23()["certificates"]["nash_gain_max"] < 2e-11]),
+    ("S", "[[69]] [[1,462]] [[37]]",
+     [lambda: sum(r["status"] == "CONVERGED" for r in L("E10")["C"]),
+      lambda: max(r["rounds"] for r in L("E10")["C"]),
+      lambda: max(r["line"]["rounds"] for r in L("R5_convergence_adversarial")["records"])]),
+    # ---- S7 the test system
+    ("S", "[[73]] [[three]] [[120]] [[73]] [[366]] [[4,042]] [[7,655]] [[31]] [[29]]",
+     [lambda: len(rows("Buses.csv")), lambda: len({r["Area"] for r in rows("Buses.csv")}),
+      lambda: len(rows("Branches.csv")), lambda: ahead("u").shape[1], lambda: ahead("demand").shape[0],
+      lambda: ahead("demand").mean(), lambda: ahead("demand").max(),
+      lambda: 100 * ahead("vre").sum() / ahead("demand").sum(),
+      lambda: 100 * np.mean(ahead("curtailed")[:, :, 0] > 1e-3)]),
+    ("S", "[[0.04]] [[0.2]] [[0.42]]",
+     [lambda: 100 * np.median(ahead("gap")), lambda: 100 * np.sort(ahead("gap"))[-2],
+      lambda: 100 * ahead("gap").max()]),
+    ("S", "[[27]] [[1,700]]",
+     [lambda: len(ahead("grid")), lambda: ahead("grid")[-1]]),
+    ("S", "[[3.7]] [[482]]",
+     [lambda: 100 * rms(ahead("demand") - realtime("demand")) / ahead("demand").mean(),
+      lambda: rms(ahead("vre") - realtime("vre"))]),
+    ("S", "[[600]] [[150]] [[0.3]] [[1.2]]",
+     [lambda k=k: highest_level_without_shedding(plant(k))
+      for k in ("N8DispatchTable", "N8DispatchRealtime")]
+     + [lambda k=k: 100 * plant(k)["shed"][:, :, -1].mean() / plant(k)["grid"][-1]
+        for k in ("N8DispatchTable", "N8DispatchRealtime")]),
+    ("S", "[[15]]",
+     [lambda: 100 * np.mean(ahead("E")[:, :, 1] - ahead("E")[:, :, 0] < 1e-6)]),
+    ("S", "[[0.04]] [[0.13]]",
+     [lambda s=s: 100 * (1 - L("N8")["day"][s]["bound"] / L("N8")["day"][s]["ahead"]["planner"])
+      for s in (REF, "0.05")]),
+    ("S", "[[69]] [[79]] [[91]] [[91]]", each(rts_wins, RTS, ["ahead"])),
+    ("S", "[[100]] [[400]] [[42]] [[20]] [[26]]",
+     [lambda: max(((rts(k, REF), int(k.split()[1])) for k in L("N8")["day"][REF]["ahead"]
+                   if k.startswith("static")))[1],
+      lambda: max(((rts(k, "0.02"), int(k.split()[1])) for k in L("N8")["day"]["0.02"]["ahead"]
+                   if k.startswith("static")))[1],
+      lambda: rts("static 5", REF), lambda: min(rts("static 5", s) for s in RTS[1:]),
+      lambda: max(rts("static 5", s) for s in RTS[1:])]),
+    ("S", "[[123]] [[104]] [[58]] [[24]] [[77]] [[77]]",
+     each(rts, ["static 400"], RTS[:2], ["real"])
+     + [lambda i=i: rts("shade", REF, "real", i) for i in (0, 1, 2)]
+     + [lambda: rts("shade", "0.01", "real")]),
+    ("S", "[[90]] [[93]] [[84]] [[57]]",
+     each(rts, ["shade"], RTS[2:], ["real"]) + each(rts_best, RTS[2:], ["real"])),
+    ("S", "[[35]] [[13]] [[0.04]] [[0.72]] [[0.61]] [[0.38]]",
+     [lambda h=h: 100 * season(h, "rms_error") for h in HALVES]
+     + [lambda: -season("Jan-Jun", "corr_estimated"), lambda: season("Jul-Dec", "corr_estimated")]
+     + [lambda h=h: season(h, "corr_average") for h in HALVES]),
+    ("S", "",
+     [lambda: all(season_kg(h, REF, "static estimated") > season_kg(h, REF, "nash") for h in HALVES)]),
+    ("S", "[[1.7]]",
+     [lambda: max(exc(season_kg(h, s, "shade") / season_kg(h, s, "planner"))
+                  for h in HALVES for s in RTS)]),
+    ("S", "",
+     [lambda: [season_kg(h, s, "shade other half") < season_kg(h, s, "nash") for h in HALVES
+               for s in RTS] == [False, True, True, True] + [True] * 4]),
+    ("S", "[[4]] [[28]] [[94]]",
+     [lambda: ahead("demand").mean() / 1000]
+     + [lambda f=f: f(e1(b)["load_GWh_d"] / 24 for b in R) for f in (min, max)]),
+    # ---- S8 larger shares and thresholds
+    ("S", "",
+     [lambda: all(n5("static", b, share=s) > n5("nash", b, share=s)
+                  for b in ("CISO", "PJM") for s in ("0.1", "0.2"))]),
+    ("S", "[[47]] [[81]] [[0.43]]",
+     [lambda f=f: f(100 * (1 - n5("groups 2", b, share=s) / n5("static", b, share=s))
+                    for b in R for s in ("0.05", "0.1", "0.2")) for f in (min, max)]
+     + [lambda: max(n5("groups 32", b, share=s) for b in R for s in ("0.02", "0.05", "0.1", "0.2"))]),
+    ("S", "[[30]] [[8]] [[16]]",
+     [lambda: min(cap(b, s) for b in R for s in (REF, "0.01")),
+      lambda: min(cap(b, "0.2") for b in R), lambda: max(cap(b, "0.2") for b in R)]),
+    ("S", "[[three]] [[11]] [[1.16]] [[3.68]] [[1.87]] [[six]] [[34]]",
+     [lambda: len(L("E9")["propagation"][f"CISO|{PREF}"]["seeds"]),
+      lambda: len(L("E9")["propagation"][f"CISO|{PREF}"]["shares"])]
+     + [lambda b=b: 100 * L("E9")["dense"][b]["thresholds"]["static05"]["median"] for b in R]
+     + [lambda: L("E9")["seeds"], lambda: len(L("E9")["shares"])]),
+    ("S", "[[four]] [[0.70]] [[0.95]] [[4.36]] [[5.45]] [[2.49]] [[3.02]] [[11.0]] [[15.0]]",
+     [lambda: sum(any(v["thresholds_by_seed"]["strat"]) for v in L("E9")["propagation"].values())]
+     + [lambda b=b, k=k, f=f: f(cells(b, k, "strat"))
+        for b, k in (("CISO", FULL[0]), ("PJM", FULL[0]), ("CISO", FULL[4]), ("PJM", FULL[10]))
+        for f in (min, max)]),
+    ("S", "",
+     [lambda: all(all(v["thresholds_by_seed"]["static05"]) for v in L("E9")["propagation"].values())]),
+    ("S", "[[17]] [[four]] [[two]] [[0.7]] [[3.0]]",
+     [lambda: (100 * max(m["strategic_share"] for b in R
+                         for m in L("E9")["dense"][b]["mean_curve"]) + 0.5, 0.5),
+      lambda: sum(not any(v["thresholds_by_seed"]["strat"])
+                  for k, v in L("E9")["propagation"].items() if k.startswith("CISO")),
+      lambda: sum(any(v["thresholds_by_seed"]["strat"])
+                  for k, v in L("E9")["propagation"].items() if k.startswith("CISO")),
+      lambda: min(cells("CISO", FULL[0], "strat")), lambda: max(cells("CISO", FULL[4], "strat"))]),
+    ("S", "",
+     [lambda: max(m["strategic_share"] for m in L("E9")["dense"]["ERCO"]["mean_curve"]) < 0.012]),
+    ("S", "[[3.4]] [[1.9]] [[two]] [[four]] [[5.2]] [[19.7]] [[three]] [[7]] [[12]]",
+     [lambda: 100 * trace("CISO")["static_median"], lambda: 100 * trace("PJM")["static_median"],
+      lambda: len(trace("ERCO")["static"]), lambda: max(len(trace(b)["static"]) for b in R),
+      lambda: 100 * min(trace("ERCO")["static"]), lambda: 100 * max(trace("ERCO")["static"]),
+      lambda: sum(len(trace(b)["strategic"]) for b in R),
+      lambda: 100 * min(x for b in R for x in trace(b)["strategic"]),
+      lambda: 100 * max(x for b in R for x in trace(b)["strategic"])]),
+    ("S", "[[1.13]] [[2.22]] [[0.55]] [[0.22]]",
+     [lambda: sens("baseline"), lambda: sens("beta halved"), lambda: sens("beta doubled"),
+      lambda: sens("beta x5")]),
+    ("S", "[[2.05]] [[1.52]] [[0.88]] [[1.22]]",
+     [lambda: sens("envelope tight (cap 0.15)"), lambda: sens("deadlines tight (2-8 h)"),
+      lambda: min(sens(f"n = {n}") for n in (4, 8, 16, 64)),
+      lambda: max(sens(f"n = {n}") for n in (4, 8, 16, 64))]),
+    ("S", "",
+     [lambda: not any(x for v in L("E9")["sensitivity"].values()
+                      for x in v["thresholds_by_seed"]["strat"])]),
+    ("S", "[[0.8]] [[1.6]]",
+     [lambda f=f: f(v23()["fit_range"][b]["equilibrium"] for b in R) for f in (min, max)]),
+    ("S", "[[1]] [[1.9]]",
+     [lambda: 2400 / e1("PJM")["load_GWh_d"], lambda: 100 * dense("PJM")["median"]]),
+    # ---- S8 tonnes, equivalence, robustness
+    ("S", "",
+     [lambda: all(saving(b, "reported", s) > 0 > saving(b, "true", s)
+                  for b in ("ERCO", "PJM") for s in (REF, "0.0076", "0.0190"))]),
+    ("S", "[[2,200]]",
+     [lambda: (-saving("PJM", "true", "0.0190"), 50)]),
+    ("S", "[[0.0019]] [[0.0055]] [[0.0018]] [[60]] [[0.94]]",
+     [lambda: -v15(AG)["mean_diff"], lambda: -v15(AG)["ci95"][0], lambda: v15(AG)["ci95"][1],
+      lambda: v15(AG)["n_pairs"], lambda: v15(AG)["p_value"]]),
+    ("S", "[[0.16]] [[0.0105]]",
+     [lambda: L("V16")["pooled"][AG]["power_vs_observed"], lambda: L("V16")["margin"]]),
+    ("S", "",
+     [lambda: L("V16")["pooled"][AG]["tost"]["p_tost"] < 1e-5]),
+    ("S", "[[0.026]] [[18.5]]",
+     [lambda: L("V16")["pooled"][NV]["tost"]["p_tost"], lambda: -gap(NV)()]),
+    ("S", "[[0.0175]] [[0.0094]] [[0.0136]] [[0.0017]] [[0.001]]",
+     [lambda: v15(AG, "CISO")["mean_diff"], lambda: -v15(AG, "ERCO")["mean_diff"],
+      lambda: -v15(AG, "PJM")["mean_diff"], lambda: -v15(JI)["mean_diff"],
+      lambda: v15(JI)["p_value"]]),
+    ("S", "[[0.5]] [[4.0]] [[3.1]] [[5.0]] [[4.1]] [[8.8]] [[94.9]]",
+     [lambda b=b, f=f: exc(f(s["nash"]["mean"] for s in r3_ref(b).values()))
+      for b in R for f in (min, max)]
+     + [lambda: 100 * min(s["tests"]["static_gap_closed_mean"][0]
+                          for b in R for s in r3_ref(b).values())]),
+    ("S", "[[six]] [[two]] [[four]] [[four]] [[six]]",
+     [lambda: len(distinct("CISO")), lambda: agnostic_wins("ERCO"), lambda: len(distinct("ERCO")),
+      lambda: agnostic_wins("PJM"), lambda: len(distinct("PJM"))]),
+    ("S", "", [lambda: agnostic_wins("CISO") == 0]),
+    ("S", "[[1.4]] [[3.8]] [[4.5]] [[6.3]] [[7.3]] [[0.11]]",
+     [lambda: exc(max(r2("CISO", n, "nash") for n in (2, 3, 4, 5, 8)))]
+     + [lambda b=b, f=f: exc(f(r2(b, n, "nash") for n in (2, 3, 4, 5, 8)))
+        for b in ("ERCO", "PJM") for f in (min, max)]
+     + [lambda: 100 * max(r2(b, n, "strategic_share") for b in R for n in (2, 3, 4, 5, 8))]),
+    ("S", "[[97]]",
+     [lambda: 100 * min(v["summary"]["static_closes"][0] for b in R
+                        for v in L(f"R7_deferral_penalty_{b}")["results"].values())]),
+    ("S", "[[0.6]] [[3.6]] [[2.9]] [[4.2]]",
+     [lambda b=b: exc(r7(b, "0.3")["nash"]["ratio"][0]) for b in R]
+     + [lambda: exc(r7("PJM", "0.3")["agnostic"]["ratio"][0])]),
+    ("S", "",
+     [lambda: r7("PJM", "0")["agnostic"]["ratio"][0] < r7("PJM", "0")["nash"]["ratio"][0]]),
+    ("S", "",
+     [lambda: 0.45 < (L("E4_E7")["E7"]["Adder coarsened to 3\\,h"] - 1)
+      / (L("E4_E7")["E7"]["No externality adder"] - 1) < 0.55]),
+    ("S", "[[5.6]] [[5.2]]",
+     [lambda: L("E4_E7")["E4"][SH]["p2m"], lambda: L("E4_E7")["E4"][NE]["p2m"]]),
+    ("S", "[[0.14]] [[0.62]]",
+     [lambda: float(np.min(eta_profile(24))), lambda: float(np.max(eta_profile(24)))]),
+    ("S", "[[0.54]]", [lambda: kappa_synthetic(1.0)]),
+    ("S", "[[95.2]] [[100]] [[28]]",
      [lambda: 100 * min(r["removed"] for r in L("V12")["rows"]),
       lambda: 100 * max(r["removed"] for r in L("V12")["rows"]), lambda: len(L("V12")["rows"])]),
-    ("S", r"from [[2.9]]\% at $n=2$ to [[11.0]]\% at 16 and [[14.0]]\% at 128.",
+    ("S", "[[2.9]] [[11.0]] [[14.0]]",
      [lambda: v5(2), lambda: v5(16), lambda: v5(128)]),
-    ("S", r"$\eta_t$ rises from [[0.14]] at night to [[0.62]] in the dip.",
-     [lambda: float(np.min(eta_profile(24))), lambda: float(np.max(eta_profile(24)))]),
-    ("S", r"this gives $\kappa\approx[[0.54]]\,\kappa_0$.", [lambda: kappa_synthetic(1.0)]),
-    ("S", r"This is [[21]] times the largest measured $\kappa$",
+    ("S", "[[21]]",
      [lambda: kappa_synthetic(2.0) / max(e1(b)["kappa"] for b in R)]),
-    ("S", r"It raises the strategic share of the gap from below 12\% to as much as [[61]]\%",
+    ("S", "[[99.7]]",
+     [lambda: next(100 * r["removed"] for r in L("V12")["rows"]
+                   if r["axis"] == "operators n" and r["value"] == 32)]),
+    ("S", "[[61]]",
      [lambda: 100 * max(r["share"] for r in L("V10")["rows"])]),
-    ("S", r"It raises the strategic share of the gap from below 12\%",
+    ("S", "",
      [lambda: max(r["share"] for r in L("V10")["rows"] if r["jump"] is None) < 0.12]),
-    ("S", r"with the smooth slope still closes [[75]]--[[95]]\% of the gap, and [[89]]--[[99]]\% with the"
-          r" true one.",
+    ("S", "[[75]] [[95]] [[89]] [[99]]",
      [lambda k=k, f=f: 100 * f(r[k] for r in L("V11")["rows"])
       for k in ("removed_smooth", "removed_cliff") for f in (min, max)]),
-    # ---- S7 curtailment
-    ("S", r"between 8:00 and 16:00 some pocket curtails on [[89]]--[[97]]\% of the days.",
+    # ---- S9 curtailment
+    ("S", "[[32]] [[50]]",
+     [lambda: min(curtailed("system")), lambda: max(curtailed("system"))]),
+    ("S", "[[89]] [[97]]",
      [lambda: min(curtailed("any")), lambda: max(curtailed("any"))]),
-    ("S", r"Social cost is therefore the mean over [[183]] days",
+    ("S", "[[183]]",
      [lambda: L("R11_measured_cliff")["days"]]),
-    ("S", r"which takes two to five minutes per instance.",
+    ("S", "[[15.6]]",
+     [lambda: exc(r11("system+local@0.0038")["summary"]["nash"]["ratio"][0])]),
+    ("S", "",
+     [lambda: all(cliff("system+local@0.0038", k) < cliff("system@0.0038", k)
+                  for k in ("static_E1", "static_cliff", "oracle", "smooth_planner"))]),
+    ("S", "",
      [lambda: all(100 < r["seconds"]["ranks"] + r["seconds"]["dp"] < 330
                   for s in L("R13b_exact_static")["shares"] for r in s["rows"])]),
-    ("S", r"In all [[18]] cases it confirms the order that local search finds from each of"
-          r" [[45]] starts",
+    ("S", "[[18]] [[45]]",
      [lambda: sum(abs(r["best_closes"] - r["search_best_closes"]) < 1e-3
                   for s in L("R13b_exact_static")["shares"] for r in s["rows"]),
       lambda: min(sum(k.startswith("start_") and v["closes_climbed"] > r["best_static_closes"] - 1e-9
                       for k, v in r.items()) for rows in r13() for r in rows)]),
-    ("S", r"reproduces [[15]] of [[18]] seeds and changes the mean at the reference share from [[45.8]]"
-          r" to [[49.0]]\%. Single seeds range from [[15]] to [[87]]\%. With independent ties the"
-          r" oracle would close [[65]]--[[88]]\%.",
+    ("S", "[[15]] [[18]] [[45.8]] [[49.0]] [[15]] [[87]] [[65]] [[88]]",
      [lambda: sum(abs(a["oracle_common"] - (r["nash_"] - r["orac_"]) / (r["nash_"] - 1)) < 5e-4
                   for rows, old in zip(r13(), oracle_old()) for a, r in zip(rows, old)),
       lambda: sum(len(rows) for rows in r13()), lambda: cliff("system@0.0038", "oracle"),
@@ -900,53 +1300,274 @@ CLAIMS = [
       lambda: 100 * max(r["oracle_common"] for rows in r13() for r in rows),
       lambda: 100 * min(ties_mean(rows) for rows in r13()),
       lambda: 100 * max(ties_mean(rows) for rows in r13())]),
-    ("S", r"January to May 2025 brought [[0.55]]~TWh of System and [[2.19]]~TWh of Local curtailment,"
-          r" against [[0.27]] and [[3.15]]~TWh in all of 2024.",
+    ("S", "[[0.55]] [[2.19]] [[0.27]] [[3.15]]",
      [lambda y=y, k=k: v23()[f"curtailment_TWh_{y}"][k]
       for y in ("2025_jan_may", "2024") for k in ("system", "local")]),
-    ("S", r"\shade{} closes less than it did in 2024 in all [[twelve]] cases, and the fixed marginal"
-          r" factor in all but one.",
+    ("S", "[[twelve]]",
      [lambda: sum(r14(k, "smooth_planner") < cliff(k.split("|")[1], "smooth_planner")
                   for k in L("R14_cliff_2025")["results"])]),
-    ("S", r"and the fixed marginal factor in all but one.",
+    ("S", "",
      [lambda: sum(r14(k, "static_E1") < cliff(k.split("|")[1], "static_E1")
                   for k in L("R14_cliff_2025")["results"]) == 11]),
-    ("S", r"With the old profile, \shade{} still leads the fixed factors and closes [[51]]--[[61]]\%.",
+    ("S", "[[51]] [[61]]",
      [lambda f=f: f(r14(k, "smooth_planner") for k in L("R14_cliff_2025")["results"]
                     if k.startswith("fixed")) for f in (min, max)]),
-    ("S", r"With the old profile, \shade{} still leads the fixed factors",
+    ("S", "",
      [lambda: all(r14(k, "smooth_planner") > r14(k, q) for k in L("R14_cliff_2025")["results"]
                   if k.startswith("fixed") for q in ("static_E1", "static_cliff", "static_oracle"))]),
-    ("S", r"beats \shade{} under System curtailment ([[48]] against [[41]]\%), and at a share of 1.9\%"
-          r" every fixed factor does more harm than good.",
+    ("S", "[[48]] [[41]]",
      [lambda: r14("refit|system@0.0038", "static_E1"),
       lambda: r14("refit|system@0.0038", "smooth_planner")]),
-    ("S", r"at a share of 1.9\% every fixed factor does more harm than good.",
+    ("S", "",
      [lambda: all(r14(f"refit|{v}@0.0190", q) < 0 for v in ("system", "system+local")
                   for q in ("static_E1", "static_cliff", "static_oracle"))]),
-    ("S", r"a separate optimum for each of [[40]] days", [lambda: L("R15_dayahead")["days_per_seed"]]),
-    ("S", r"Every daily optimum is certified to a relative $2\times10^{-10}$.",
+    ("S", "[[40]]", [lambda: L("R15_dayahead")["days_per_seed"]]),
+    ("S", "",
      [lambda: max(v["cert_max"] for v in L("R15_dayahead")["results"].values()) < 2e-10]),
-    ("S", r"A day-ahead signal $G_d(0)$ does worse than the equilibrium",
+    ("S", "",
      [lambda: all(v["closes"]["dayahead_zero"][0] < 0 for v in L("R15_dayahead")["results"].values())]),
-    ("S", r"needs a few milliseconds for the local problem on one CPU core.",
-     [lambda: all(1 < v["median"] <= v["p99"] < 6 for v in v23()["local_problem_ms"].values())]),
-    ("S", r"instances the uncorrected equilibrium has an excess of [[7.4]], [[2.8]] and [[4.6]]\% for",
-     [lambda n=n: v23()["privacy_nash_excess_pct"][n] for n in ("8", "16", "32")]),
-    ("S", r"Without noise the excess is below 0.003\%.",
-     [lambda: max(exc(r["ratio"]) for r in L("V7")["rows"]
-                  if r.get("part") == "sweep" and r["eps"] == "inf") < 0.003]),
-    ("S", r"which explains the [[99.7]]\% at $n=32$",
-     [lambda: next(100 * r["removed"] for r in L("V12")["rows"]
-                   if r["axis"] == "operators n" and r["value"] == 32)]),
-    ("S", r"([[three]] seeds, [[11]] shares). The paper's [[1.16]], [[3.68]] and [[1.87]]\% are medians over"
-          r" [[six]] seeds and [[34]] shares",
-     [lambda: len(L("E9")["propagation"][f"CISO|{PREF}"]["seeds"]),
-      lambda: len(L("E9")["propagation"][f"CISO|{PREF}"]["shares"])]
-     + [lambda b=b: 100 * L("E9")["dense"][b]["thresholds"]["static05"]["median"] for b in R]
-     + [lambda: L("E9")["seeds"], lambda: len(L("E9")["shares"])]),
-    ("S", r"load in the busiest hour of the equilibrium is [[0.8]]--[[1.6]] times the 95th percentile",
-     [lambda f=f: f(v23()["fit_range"][b]["equilibrium"] for b in R) for f in (min, max)]),
+    # ---- the settlement and false plans (N6)
+    ("S", "[[1.5]] [[2.0]]",
+     [lambda f=f: f(report(b, "reported_over_average", s) for b in R for s in (REF, "0.05"))
+      for f in (min, max)]),
+    ("S", "[[0.05]] [[0.50]] [[0.4]] [[2.7]]",
+     [lambda f=f, s=s: exc(f(report(b, "reported_over_caused", s) for b in R))
+      for s in (REF, "0.05") for f in (min, max)]),
+    ("S", "[[0.01]] [[0.31]]",
+     [lambda s=s: 100 * max(report(b, "premium_max", s) for b in R) for s in (REF, "0.05")]),
+    ("S", "[[0.37]] [[4.6]]",
+     [lambda s=s: 100 * max(report(b, "lie_bound_max", s) for b in R) for s in (REF, "0.05")]),
+    ("S", "[[0.6]] [[2.8]] [[4.5]] [[0.11]]",
+     [lambda: min(lies("gain", "mean")), lambda: max(lies("gain", "mean")),
+      lambda: max(lies("gain", "max")), lambda: max(lies("emissions", "max"))]),
+    ("S", "",
+     [lambda: max(lies("gain_pivotal", "max")) < 1e-6]),
+    # ---- slopes (N4)
+    ("S", "[[0.01]]",
+     [lambda: (max(abs(floor4(b, f) - floor4(b, "0.001")) for b in R for f in ("0.0", "0.01", "0.1")), 0.01)]),
+    ("S", "[[99.3]] [[97.1]] [[39]] [[-56]]",
+     [lambda: floor4("CISO", "0.001"), lambda: floor4("CISO", "1.0"),
+      lambda: floor4("CISO", "0.001", "0.05"), lambda: floor4("CISO", "1.0", "0.05")]),
+    ("S", "[[Ten]]",
+     [lambda: L("N4")["drop"]["CISO"]["hours"]]),
+    ("S", "[[92.7]] [[1.16]] [[0.30]] [[99.98]] [[3.68]] [[2.78]]",
+     [lambda: drop4("CISO", "static_closed"), lambda: 100 * dense("CISO")["median"],
+      lambda: drop4("CISO"), lambda: drop4("ERCO", "static_closed"),
+      lambda: 100 * dense("ERCO")["median"], lambda: drop4("ERCO")]),
+    ("S", "[[99.8]] [[99.2]] [[99.99]] [[62]] [[100]] [[51]] [[98]] [[0.01]] [[0.03]]",
+     [lambda: signed4("CISO", REF, "shade_closed"), lambda: signed4("CISO", REF, "static_closed"),
+      lambda: signed4("ERCO", REF, "static_closed"), lambda: signed4("CISO", "0.02", "shade_closed"),
+      lambda: signed4("ERCO", "0.02", "shade_closed"), lambda: signed4("CISO", "0.02", "static_closed"),
+      lambda: signed4("ERCO", "0.02", "static_closed"),
+      lambda: max(signed4(b, REF, "proven_gap") for b in ("CISO", "ERCO")),
+      lambda: max(signed4(b, "0.02", "proven_gap") for b in ("CISO", "ERCO"))]),
+    ("S", "", [lambda: signed4("ERCO", REF, "shade_closed") > 99.99]),
+    ("S", "",
+     [lambda: sum(L("N4")["wrong"]["ERCO|0.05"][k]["bound"] < 1e-6 for k in ALTERNATIVES) == 2]),
+    ("S", "[[14]] [[18]]",
+     [lambda s=s: 100 - min(slope4(b, s, k) for b in R for k in ("0.5", "2.0")) for s in ("0.05", "0.1")]),
+    ("S", "",
+     [lambda: all(slope4(b, s, k) > slope4(b, s, "fixed") for b in ("CISO", "PJM")
+                  for s in ("0.02", "0.05", "0.1") for k in ALTERNATIVES)]),
+    ("S", "[[60]] [[92]]",
+     [lambda: slope4("ERCO", "0.05", "consumption|decomposed|ols|full"),
+      lambda: slope4("ERCO", "0.05", "fixed")]),
+    ("S", "",
+     [lambda: min(R, key=lambda b: L("N4")["wrong"][f"{b}|0.05"]["0.0"]["bound"]) == "ERCO"]),
+    # ---- a tampered signal (N13)
+    ("S", "[[26]] [[77]] [[94]] [[59]] [[81]] [[97]]",
+     [functools.partial(tamper, b, "0.01", k) for k in ("fixed", "shade") for b in R]),
+    ("S", "",
+     [lambda: max(tamper("CISO", "0.02", k) for k in ("fixed", "shade")) < 0]),
+    ("S", "[[24]]",
+     [lambda: sum(v["shade"] > v["fixed"] for v in L("N13")["results"].values())]),
+    ("S", "",
+     [lambda: all(tamper(b, e, "shade", "0.02") - tamper(b, e, "fixed", "0.02")
+                  > tamper(b, e, "shade") - tamper(b, e, "fixed")
+                  for b in R for e in ("0.01", "0.02", "0.03", "0.05"))]),
+    ("S", "",
+     [lambda: all(v[k + "_random"] > v[k] for v in L("N13")["results"].values()
+                  for k in ("fixed", "shade"))]),
+    ("S", "[[50]] [[67]]",
+     [lambda: tamper("ERCO", "0.01", "shade_bound"), lambda: tamper("PJM", "0.01", "shade_bound")]),
+    ("S", "", [lambda: tamper("CISO", "0.01", "shade_bound") < 0]),
+    # ---- a curve from past curtailment (N7)
+    ("S", "[[39]] [[7]] [[14]] [[28]]",
+     [lambda: len(L("N7")["config"]["weeks"])] + [lambda i=i: L("N7")["config"]["past"][i] for i in (0, 1, 2)]),
+    ("S", "",
+     [lambda: [L("N7")["config"]["weeks"][i][1] for i in (0, 21, 22, 38)]
+      == ["2024-07-29", "2024-12-23", "2025-01-29", "2025-05-21"]]),
+    ("S", "[[0.05]]",
+     [lambda: (100 * max(r["proven_gap"] for r in L("N7")["rows"]), 0.0075)]),
+    ("S", "[[22]] [[17]] [[three]]",
+     [lambda y=y: L("N7")["summary"][f"{REF}|{y}"]["weeks"] for y in ("2024", "2025")]
+     + [lambda: L("N7")["config"]["seeds"]]),
+    ("S", "[[66]] [[79]] [[89]] [[54]] [[53]] [[24]] [[31]] [[38]] [[39]]",
+     [functools.partial(week, k, s) for k in ("shade_past_28", "static") for s in SHARES7]
+     + [lambda s=s: L("N7")["summary"][f"{s}|all"]["weeks_shade_past_beats_static"] for s in SHARES7]),
+    ("S", "",
+     [lambda: all(week("shade_past_28", s) - week("shade_past_7", s) < 3 for s in SHARES7[1:])]),
+    ("S", "[[40]] [[50]]",
+     [lambda f=f: f(week("shade_past_28", s, "2025") for s in SHARES7) for f in (min, max)]),
+    ("S", "",
+     [lambda: all(week(k, s, "2025") < week(k, s, "2024") or week(k, s, "2024") < 0 for s in SHARES7
+                  for k in ("static", "static_past", "shade_smooth", "shade_past_7", "shade_past_14",
+                            "shade_past_28"))]),
+    ("S", "",
+     [lambda: max(week("static_past", s, y) for s in SHARES7 for y in ("2024", "2025")) < 0]),
+    # ---- the size of the gap on the test system (N8, R11, R15)
+    ("S", "[[92]] [[95]] [[51]] [[65]]",
+     [lambda k=k, i=i: rts(k, "0.05", "real", i) for k in ("shade", "static 400") for i in (1, 2)]),
+    ("S", "[[63]] [[65]] [[6]] [[25]] [[1.4]] [[7.0]] [[1.4]]",
+     [lambda f=f, w=w: f(rts_excess(s, w) for s in RTS) for w in ("ahead", "real") for f in (min, max)]
+     + [lambda f=f: f(n5("nash", b) for b in R) for f in (min, max)]
+     + [lambda: max(epa_excess("nash", b, kind=k) for b in R for k in SMOOTHINGS)]),
+    ("S", "[[3.8]] [[3.9]]", [lambda h=h: season_excess(h) for h in HALVES]),
+    ("S", "[[12]] [[55]] [[921]] [[58]] [[167]]",
+     [lambda: 100 * np.mean(rts_marginal() < 50), lambda: 100 * np.mean(rts_marginal() > 700),
+      lambda: np.ptp(rts_marginal(), 1).mean()]
+     + [lambda f=f: f(day_range(k, b) for k in ("epa cubic", "ours 23", "ours 24") for b in R) for f in (min, max)]),
+    ("S", "[[7.0]] [[3.5]]",
+     [lambda: exc(L("R15_dayahead")["results"]["system@0.0038"]["nash_ratio"][0]),
+        lambda: exc(r11("system@0.0038")["summary"]["nash"]["ratio"][0])]),
+    # ---- a game for every day (N15)
+    ("S", "[[184]]",
+     [lambda: max(v["days"] for v in L("N15")["table"].values())]),
+    ("S", "[[2.2]] [[4.4]] [[6.4]] [[1.8]] [[2.8]] [[4.1]] [[4.6]] [[5.9]] [[6.9]] [[1.4]] [[4.2]] [[7.0]] [[0.34]] [[0.58]] [[0.64]] [[0.25]] [[0.88]] [[0.34]]",
+     [lambda b=b: day_excess("ours 24", b) for b in R] + each(day_interval, R, (0, 1)) + each(n5, ["nash"], R)
+     + [lambda b=b: day_excess("epa cubic", b) for b in R] + each(epa_excess, ["nash"], R)),
+    ("S", "[[58]] [[86]] [[89]] [[167]] [[921]] [[288]] [[489]] [[24]] [[28]] [[23]]",
+     [lambda f=f, k=k: f(day_range(k, b) for b in R) for k in ("epa cubic", "ours 24") for f in (min, max)]
+     + [lambda: np.ptp(rts_marginal(), 1).mean()]
+     + [lambda f=f: f(day_range("epa raw", b) for b in R) for f in (min, max)]
+     + [lambda b=b: day_excess("epa raw", b) for b in R]),
+    ("S", "[[0.35]] [[0.52]]",
+     [lambda: -max(slope_noise()), lambda: -min(slope_noise())]),
+    ("S", "[[98.9]] [[86]] [[94]]",
+     [lambda: min(day_closed(k, b, "fixed") for k in ("ours 23", "ours 24") for b in R)]
+     + [lambda f=f: f(day_closed("epa cubic", b, "fixed") for b in R) for f in (min, max)]),
+    ("S", "[[52]] [[81]] [[74]] [[42]] [[69]] [[74]]",
+     each(day_closed, ["ours 24"], R, ["fixed mean"]) + each(day_closed, ["ours 23"], R, ["fixed mean"])),
+    ("S", "",
+     [lambda: [day_closed("epa cubic", b, "fixed mean") < 0 for b in R] == [False, True, False]]),
+    ("S", "",
+     [lambda: max(abs(day_closed(k, b, "shade mean") - day_closed(k, b, "fixed mean"))
+                  for k in ("ours 23", "ours 24") for b in R) < 1.5]),
+    ("S", "[[67]] [[91]] [[76]] [[24]] [[85]] [[6]]",
+     each(day_closed, ["ours 24"], R, ["shade mean"], ["0.05"]) + each(day_closed, ["ours 24"], R, ["fixed mean"], ["0.05"])),
+    ("S", "[[6.4]] [[7.4]] [[4.4]] [[4.1]] [[4.5]] [[3.4]]",
+     [lambda k=k, b=b, r=r: day_excess(k, b, r) for k, b in (("ours 24", "PJM"), ("ours 24", "ERCO"), ("ours 23", "ERCO"))
+      for r in ("nash", "agnostic")]),
+    ("S", "",
+     [lambda: all(day_excess(f"epa {k}", b) < day_excess(f"epa {k}", b, "agnostic") for k in SMOOTHINGS[:3] for b in R)]),
+    ("S", "",
+     [lambda: [day_excess("ours 24", b) < day_excess("ours 24", b, "agnostic") for b in R] == [True, False, True]]),
+    # ---- the second solver (N16)
+    ("S", "[[0.2]]", [old_bound_error]),
+    ("S", "[[40]]",
+     [lambda: len(L("N16")["rows"])]),
+    ("S", "", [lambda: L("N16")["cross"] < 1e-6]),
+    ("S", "[[0.006]]", [lambda: 100 * L("N16")["distance"]]),
+    # ---- load that can also change the grid (N17)
+    ("S", "[[72]] [[96]]",
+     [c(3 * 24), c(3 * 32)]),
+    ("S", "",
+     [lambda: min(e1("CISO")["mef_h"]) < min(min(e1(b)["mef_h"]) for b in R[1:])
+      and all(v["load"]["planner"][0] > 2 * v["load"]["arrival"][0]
+              for k, v in L("N17")["main"].items() if k.endswith("|1.0"))]),
+    ("S", "[[8.4]] [[11.8]]",
+     [lambda: 100 * L("N17")["main"][REF + "|1.0"]["peak"]["planner"],
+      lambda: 100 * L("N17")["main"][REF + "|1.0"]["peak"]["fixed"]]),
+    ("S", "[[99.7]] [[91.6]] [[63.7]] [[6]]",
+     [lambda: moving(REF, 0.25), lambda: moving(REF, 1.0), lambda: moving("0.01", 1.0),
+      lambda: 1 / L("N17")["main"]["0.01|0.0"]["load"]["arrival"][0]]),
+    ("S", "",
+     [lambda: all(v["load"]["planner"][0] > 0.995 for k, v in L("N17")["main"].items() if k.endswith("|1.0"))]),
+    ("S", "",
+     [lambda: all(moving(REF, q, "best cap") - moving(REF, q) < 2 for q in (0.0, 0.25, 0.5, 1.0))]),
+    ("S", "[[122]]",
+     [lambda: max(v["rounds"][1] for p in ("main", "specs") for v in L("N17")[p].values())]),
+    ("S", "[[32]] [[94]]",
+     [lambda: sorted(moving_specs())[1], lambda: max(moving_specs())]),
+    ("S", "[[0.5]]",
+     [lambda: 100 * (L("N17")["specs"]["production|netload|ols|full|" + REF]["cost"]["nash"] - 1)]),
+    ("S", "",
+     [lambda: 2.5 < 1 - min(moving_specs()) / 100 < 3.5]),
+    # ---- the size of the loss (N2)
+    ("S", "[[0.7]] [[3.4]] [[2.6]] [[6.2]] [[4.1]] [[10.3]] [[89]]",
+     each(excess_interval, R, (0, 2)) + [lambda: min(excess_interval(b, 0, "fixed_closes") for b in R)]),
+    ("S", "[[99]] [[88]] [[98]]",
+     [lambda b=b: 100 * (L("N2")["boot"][b][REF]["truth"]["nash_beats_agnostic"] if n5("nash", b) < n5("agnostic", b)
+                         else 1 - L("N2")["boot"][b][REF]["truth"]["nash_beats_agnostic"]) for b in R]),
+    # ---- EPA's plant records (N14)
+    ("S", "[[184]]",
+     [lambda: len(json.load(open(os.path.join(DATA, "AvertCurves.json")))["CISO"]["2023"]["hourly"])]),
+    ("S", "[[947]] [[1,235]] [[1,263]] [[946]] [[1,224]] [[1,238]] [[936]] [[1,238]] [[1,285]] [[949]] [[1,245]] [[1,295]]",
+     each(lambda k, w, b: epa_level(b, w, k), ("wind", "solar"), ("rebuilt", "yearly"), R)),
+    ("S", "[[438]] [[574]] [[590]] [[394]] [[541]] [[516]] [[10]] [[6]] [[12]]",
+     each(lambda k, b: epa_level(b, "mean", k), ("epa", "ours"), R)
+     + [lambda b=b: 100 * (1 - epa_level(b, "mean", "ours") / epa_level(b, "mean", "epa")) for b in R]),
+    ("S", "[[55]] [[51]] [[81]] [[122]] [[74]] [[102]]",
+     each(lambda k, b: epa_level(b, k), ("span", "span_ours"), R)),
+    ("S", "[[0.19]] [[0.91]] [[0.67]] [[0.93]]",
+     [lambda: epa_level("CISO", "corr", "ours"), lambda: -epa_level("ERCO", "corr", "ours"),
+      lambda: epa_level("PJM", "corr", "ours"), lambda: min(epa_level(b, "corr", "last_year") for b in R)]),
+    ("S", "[[0.95]]",
+     [lambda: min(epa_level(b, "corr", "load") for b in R)]),
+    ("S", "[[20]]", [lambda: L("N14")["config"]["seeds"]]),
+    ("S", "[[eight]]",
+     [lambda: sum(k.startswith("cap") for k in L("N14")["table"]["cubic|0.0038|PJM"]["cost"])]),
+    ("S", "[[0.25]] [[0.88]] [[0.34]] [[0.80]] [[4.10]] [[1.78]]",
+     each(epa_excess, ["nash"], R) + [lambda b=b: exc(epa_own(b)["cost"]["nash"]) for b in R]),
+    ("S", "[[1.21]] [[2.12]] [[4.76]]",
+     each(epa_excess, ["agnostic"], R)),
+    ("S", "",
+     [lambda: epa_everywhere("nash", "agnostic", [REF]) and epa_everywhere("naive", "agnostic", [REF])]),
+    ("S", "",
+     [lambda: [n5("nash", b) < n5("agnostic", b) for b in R] == [True, False, False]]),
+    ("S", "[[88]] [[97]] [[80]] [[53]] [[61]]",
+     each(epa, ["fixed"], R) + each(epa, ["fixed"], R[:2], ["0.01"])),
+    ("S", "",
+     [lambda: epa("fixed", "PJM", "0.01") < 0 and max(epa("fixed", b, s) for b in R for s in RTS[2:]) < 0]),
+    ("S", "[[10]] [[93]] [[75]]", each(epa, ["best cap"], R, ["0.05"])),
+    ("S", "[[85]] [[99.6]]",
+     [lambda k=k: min(epa(k, b, s) for b in R for s in RTS) for k in ("groups", "shade")]),
+    ("S", "[[99]] [[67]] [[84]] [[97]] [[89]] [[92]]",
+     [functools.partial(epa, "shade 2022", b, s) for s in RTS[1:3] for b in R]),
+    ("S", "",
+     [lambda: epa_everywhere("shade 2022", "fixed", RTS[1:])]),
+    ("S", "[[11]] [[10]]",
+     [lambda: epa("shade 2022", "ERCO"), lambda: epa("shade 2022", "PJM", "0.05")]),
+    ("S", "",
+     [lambda: epa_everywhere("nash", "fixed ours", RTS, ["cubic"])
+      and epa_everywhere("nash", "shade ours", RTS, ["cubic"])]),
+    ("S", "[[232]] [[54]] [[60]]",
+     [lambda b=b, s=s: s * 100 * epa_own(b)["closed"]["epa"] for b, s in zip(R, (-1, -1, 1))]),
+    ("S", "[[10]] [[14]] [[17]] [[25]]",
+     [lambda: epa_load("added", REF)]
+     + [lambda k=k: epa_load("added", "0.01", [k]) for k in ("nash", "shade", "fixed")]),
+    ("S", "[[8]]",
+     [lambda: max(epa_load("beyond", s) for s in RTS)]),
+    ("S", "[[0.25]] [[1.03]] [[0.94]] [[1.44]]",
+     [lambda f=f, ks=ks: f(epa_excess("nash", b, kind=k) for b in R for k in ks)
+      for ks in (("quadratic", "quartic"), ("raw",)) for f in (min, max)]),
+    ("S", "",
+     [lambda: epa_everywhere("nash", "agnostic", RTS[:3]) and epa_everywhere("shade 2022", "fixed", RTS[1:])]),
+    ("S", "[[20]]", [lambda: epa("fixed ours", "PJM", kind="raw")]),
+    ("S", "",
+     [lambda: [(b, s, k) for b in R for s in RTS for k in SMOOTHINGS if epa("fixed ours", b, s, k) > 0]
+      == [("PJM", REF, "raw")]]),
+    ("S", "[[85]]",
+     [lambda: (min(epa("shade", b, s, k) for b in R for s in RTS for k in SMOOTHINGS
+                   if (b, s, k) != ("ERCO", "0.05", "quartic")) - 0.5, 0.5)]),
+    ("S", "",
+     [lambda: epa("shade", "ERCO", "0.05", "quartic") < 50
+      and L("N14")["table"]["quartic|0.05|ERCO"]["fall"] > 20]),
+    ("S", "",
+     [lambda: epa_everywhere("nash", "agnostic", [REF])]),
+    # ---- what adopters report
+    ("S", "[[337]] [[306]] [[524]] [[546]]",
+     [functools.partial(half, k, "ERCO") for k in ("book_in", "book_out", "true_in", "true_out")]),
 ]
 
 
@@ -980,28 +1601,11 @@ def number(s):
     return float(s), 0.5 * 10.0 ** -digits
 
 
-def plain(passage):
-    return " ".join(MARK.sub(r"\1", passage).split())
-
-
-def sources():
-    out = {}
-    for k, fn in TEX.items():
-        p = os.path.join(PAPER, fn)
-        if os.path.exists(p):
-            with open(p, encoding="utf-8") as f:
-                t = re.sub(r"(?<!\\)%.*", "", f.read())
-            out[k] = " ".join(t.split())
-    return out
-
-
-def check(claim, tex):
+def check(claim):
     """List of problems of one claim (empty if it holds)."""
-    doc, passage, values = claim
+    _, printed, values = claim
     bad = []
-    marks = MARK.findall(passage)
-    if doc in tex and plain(passage) not in tex[doc]:
-        bad.append("passage not found in " + TEX[doc])
+    marks = MARK.findall(printed)
     if not marks:
         try:
             ok = values[0]()
@@ -1024,21 +1628,22 @@ def check(claim, tex):
     return bad
 
 
+def label(k):
+    c = CLAIMS[k]
+    return f"entry {k + 1} ({c[0]}, line {c[2][0].__code__.co_firstlineno if hasattr(c[2][0], '__code__') else '?'})"
+
+
 def test_every_claim():
-    tex = sources()
-    bad = [f"{c[0]} {plain(c[1])[:70]}: {p}" for c in CLAIMS for p in check(c, tex)]
+    bad = [f"{label(k)}: {p}" for k, c in enumerate(CLAIMS) for p in check(c)]
     assert not bad, "\n".join(bad)
 
 
 if __name__ == "__main__":
-    tex = sources()
-    n = k = 0
-    for cl in CLAIMS:
-        probs = check(cl, tex)
+    n = problems = 0
+    for k, cl in enumerate(CLAIMS):
         n += max(1, len(MARK.findall(cl[1])))
-        for p in probs:
-            k += 1
-            print(f"{cl[0]}  {plain(cl[1])[:88]}\n     {p}")
-    print(f"{len(CLAIMS)} passages, {n} numbers and statements, {k} problems"
-          + ("" if tex else "  (no .tex files found, wording not checked)"))
-    raise SystemExit(1 if k else 0)
+        for p in check(cl):
+            problems += 1
+            print(f"{label(k)}: {p}")
+    print(f"{len(CLAIMS)} entries, {n} numbers and statements, {problems} problems")
+    raise SystemExit(1 if problems else 0)

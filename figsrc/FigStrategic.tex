@@ -1,0 +1,44 @@
+% Supplement, written by make_plots.py from E9.json: do not edit by hand.
+\definecolor{rCA}{HTML}{007E9B}
+\definecolor{rER}{HTML}{D07A2A}
+\definecolor{rPJ}{HTML}{8E2F4F}
+\begin{tikzpicture}
+\begin{axis}[
+  scale only axis, clip=true,
+  tick label style={font=\figfont, inner sep=1.5pt},
+  /pgf/number format/assume math mode=true,
+  label style={font=\figfont, inner sep=1pt},
+  title style={font=\figfont, anchor=base west,
+               at={(0,1)}, inner sep=0pt, yshift=-1.6pt},
+  grid=major, grid style={gray!16, line width=0.5pt},
+  axis line style={gray!55, line width=0.5pt}, tick style={draw=none},
+  every axis plot/.append style={line width=0.95pt, line join=round},
+  xmode=log, xmin=0.093, xmax=23, xtick={0.1,0.38,1,5,20}, xticklabels={0.1,0.38,1,5,20}, minor tick num=0,
+  width=7.0cm, height=2.6cm, xlabel={flexible share of demand, \%},
+  ymin=0, ymax=33, ytick={10,20,30}, yticklabels={10,20,30},
+  title={strategic share, \%},
+]
+\fill[black!6] (axis cs:4,0) rectangle (axis cs:23,33);
+\draw[black!55, line width=0.7pt, dash pattern=on 3pt off 2pt] (axis cs:0.093,25) -- (axis cs:23,25);
+\draw[black!45, line width=0.5pt] (axis cs:0.38,0) -- (axis cs:0.38,33);
+\addplot[rCA] coordinates {(0.1,0.006) (0.1217,0.029) (0.1481,0.068) (0.1802,0.088) (0.2192,0.081) (0.2668,0.069) (0.3246,0.070) (0.38,0.094) (0.395,0.104) (0.4806,0.165) (0.5848,0.196) (0.7116,0.212) (0.8659,0.390) (1,0.681) (1.054,0.819) (1.282,1.210) (1.56,1.980) (1.898,3.625) (2,4.215) (2.31,5.285) (2.811,4.904) (3.42,4.423) (4,4.917) (4.161,5.051) (5.064,6.105) (6.162,5.868) (7.497,4.657) (8,4.223) (9.123,3.407) (11.1,2.576) (13.51,2.471) (16,3.263) (16.44,3.530) (20,7.511)};
+\addplot[rER, dash pattern=on 4pt off 1.3pt] coordinates {(0.1,0.000) (0.1217,0.000) (0.1481,0.000) (0.1802,0.000) (0.2192,0.000) (0.2668,0.000) (0.3246,0.000) (0.38,0.002) (0.395,0.004) (0.4806,0.041) (0.5848,0.109) (0.7116,0.182) (0.8659,0.183) (1,0.119) (1.054,0.098) (1.282,0.047) (1.56,0.079) (1.898,0.160) (2,0.170) (2.31,0.197) (2.811,0.225) (3.42,0.217) (4,0.195) (4.161,0.189) (5.064,0.168) (6.162,0.185) (7.497,0.297) (8,0.350) (9.123,0.462) (11.1,0.525) (13.51,0.340) (16,0.521) (16.44,0.582) (20,1.142)};
+\addplot[rPJ, dash pattern=on 3pt off 1.2pt on 0.9pt off 1.2pt] coordinates {(0.1,-0.000) (0.1217,0.000) (0.1481,0.000) (0.1802,0.000) (0.2192,-0.000) (0.2668,-0.000) (0.3246,-0.000) (0.38,-0.000) (0.395,0.000) (0.4806,0.008) (0.5848,0.080) (0.7116,0.252) (0.8659,0.439) (1,0.444) (1.054,0.437) (1.282,0.409) (1.56,0.675) (1.898,1.706) (2,2.164) (2.31,3.770) (2.811,5.759) (3.42,7.643) (4,9.514) (4.161,9.940) (5.064,11.299) (6.162,12.110) (7.497,12.522) (8,12.756) (9.123,13.639) (11.1,15.153) (13.51,16.246) (16,16.347) (16.44,16.324) (20,15.376)};
+\draw[rCA, line width=1.6pt] (axis cs:0.697,25) -- (axis cs:0.945,25);
+\draw[rCA, line width=0.9pt] ([yshift=-2pt]axis cs:0.697,25) -- ([yshift=2pt]axis cs:0.697,25);
+\draw[rCA, line width=0.9pt] ([yshift=-2pt]axis cs:0.945,25) -- ([yshift=2pt]axis cs:0.945,25);
+\draw[rCA, line width=1.6pt] (axis cs:2.489,25) -- (axis cs:3.018,25);
+\draw[rCA, line width=0.9pt] ([yshift=-2pt]axis cs:2.489,25) -- ([yshift=2pt]axis cs:2.489,25);
+\draw[rCA, line width=0.9pt] ([yshift=-2pt]axis cs:3.018,25) -- ([yshift=2pt]axis cs:3.018,25);
+\draw[rPJ, line width=1.6pt] (axis cs:4.355,25) -- (axis cs:5.449,25);
+\draw[rPJ, line width=0.9pt] ([yshift=-2pt]axis cs:4.355,25) -- ([yshift=2pt]axis cs:4.355,25);
+\draw[rPJ, line width=0.9pt] ([yshift=-2pt]axis cs:5.449,25) -- ([yshift=2pt]axis cs:5.449,25);
+\draw[rPJ, line width=1.6pt] (axis cs:10.991,25) -- (axis cs:15.042,25);
+\draw[rPJ, line width=0.9pt] ([yshift=-2pt]axis cs:10.991,25) -- ([yshift=2pt]axis cs:10.991,25);
+\draw[rPJ, line width=0.9pt] ([yshift=-2pt]axis cs:15.042,25) -- ([yshift=2pt]axis cs:15.042,25);
+\node[font=\figfont, anchor=south west, inner sep=1.5pt, text=black!70] at (axis cs:0.1,25.2) {25\%};
+\node[font=\figfont, anchor=south, inner sep=1.5pt] at (axis cs:7.6,16.6) {PJM};
+\node[font=\figfont, anchor=south east, inner sep=1.5pt] at (axis cs:2.0,4.4) {CAISO};
+\node[font=\figfont, anchor=south east, inner sep=1.5pt] at (axis cs:4.9,0.2) {ERCOT};
+\end{axis}
+\end{tikzpicture}

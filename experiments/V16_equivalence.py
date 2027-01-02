@@ -5,7 +5,7 @@ new run:
 
   1. Two one-sided t-tests (TOST) of each method against the equilibrium.  The
      margin is a quarter of the equilibrium's own gap to the planner, the same
-     fraction that Section 7.3 uses as a threshold.
+     fraction that defines the strategic threshold in Section S8.2.
   2. The power of the paired test at the observed effect, and the smallest
      difference that it would find with a power of 80%.
   3. The mean difference per region.  The pooled mean of carbon-agnostic scheduling

@@ -1,0 +1,71 @@
+% One round of SHADE at full text width (7.0 in), vector TikZ at print size.
+% Build:  python build_figures.py FigShade   (writes ../figures/FigShade.pdf)
+% The pictograms are the PNG files in icons/.  The steps are those of Algorithm 1.
+% The y axis starts at the top edge and points up, so all heights are negative.
+\definecolor{cteal}{RGB}{31,119,140}
+\definecolor{cochre}{RGB}{201,120,49}
+\definecolor{cslate}{RGB}{88,101,120}
+\definecolor{cmoss}{RGB}{110,142,96}
+\newcommand{\MEF}{\mathrm{MEF}}
+\newcommand{\AEF}{\mathrm{AEF}}
+\newcommand{\icon}[2]{\includegraphics[height=#2]{icons/#1.png}}
+\newcommand{\head}[2]{{\figbold\textcolor{#1}{\MakeUppercase{#2}}}}
+\begin{tikzpicture}[x=1cm,y=1cm,
+  every node/.style={inner sep=0pt, outer sep=0pt, font=\figfont, align=center},
+  flow/.style={-{Latex[length=1.75mm,width=1.55mm]}, line width=0.9pt,
+               rounded corners=1.5pt},
+  card/.style={draw=cteal, line width=0.9pt, fill=white, rounded corners=2.6pt}]
+\path[use as bounding box] (0,-3.32) rectangle (17.78,0);
+
+% ---- column heads ----------------------------------------------------------
+\node at (1.22,-0.15) {\head{cslate}{Public costs}};
+\node at (4.72,-0.15) {\head{cmoss!88!black}{Clearinghouse}};
+\node at (10.70,-0.15) {\head{cteal}{Private agents}};
+\node at (16.12,-0.15) {\head{cochre!92!black}{Secure sum}};
+
+% ---- grid ------------------------------------------------------------------
+\node at (1.22,-1.42) {\icon{grid}{1.42cm}};
+\node[anchor=base] at (1.22,-2.62) {cost curves $V_t$:};
+\node[anchor=base] at (1.22,-3.06) {$\MEF_t$ and slope $\beta_t$};
+
+% ---- clearinghouse ---------------------------------------------------------
+\node (srv) at (4.28,-1.46) {\icon{server}{1.18cm}};
+\node (sg)  at (5.24,-1.52) {\icon{sigma_g}{0.72cm}};
+\node[anchor=base] at (4.72,-2.62) {picks the step $\sigma$ that};
+\node[anchor=base] at (4.72,-3.06) {lowers the cost most};
+\draw[flow, cslate] (2.26,-1.46) -- (srv.west);
+
+% ---- private agents --------------------------------------------------------
+\draw[cteal, dashed, line width=0.9pt, dash pattern=on 3.2pt off 2pt,
+      fill=cteal!7, rounded corners=4pt] (7.12,-3.27) rectangle (14.28,-0.72);
+\draw[card] (7.44,-3.17) rectangle (14.16,-0.92);
+\draw[card] (7.34,-3.09) rectangle (14.06,-0.84);
+\node[anchor=west] at (7.46,-1.06) {{\figbold Agent} $i$ of $n$: no plan leaves this boundary};
+\foreach \x/\n/\t/\ic/\s in {%
+  8.14/1/own plan/calendar/x_i, 9.86/2/adder/calc/\pi_i,
+  11.62/3/best response/chart/z_i, 13.30/4/mask/dblock/{}}{
+  \node[anchor=base] at (\x,-1.56) {{\figbold\n} \t};
+  \node at (\x,-2.03) {\icon{\ic}{0.56cm}};
+  \node[anchor=base] at (\x,-2.62) {$\s$};}
+\foreach \xa/\xb in {8.50/9.50, 10.22/11.24, 12.00/12.92}
+  \draw[-{Latex[length=1.4mm,width=1.3mm]}, cteal, line width=0.8pt] (\xa,-2.03) -- (\xb,-2.03);
+\node[anchor=base] at (10.70,-2.99)
+  {$\pi_{it}=\MEF_t-\AEF_t+\beta_t\,(y_t-x_{it})$};
+
+% ---- broadcast (clearinghouse -> every agent) -------------------------------
+\draw[flow, cmoss!88!black, line width=1.1pt] (sg.east) -- (7.12,-1.52);
+\node[anchor=south, text=cmoss!60!black] at (6.32,-1.42) {broadcast};
+\node[anchor=north] at (6.32,-1.64) {$y$ and $\sigma$};
+
+% ---- secure aggregation ----------------------------------------------------
+\node (so) at (15.78,-1.46) {\icon{sigma_o}{0.78cm}};
+\node (pl) at (16.72,-1.44) {\icon{padlock}{0.74cm}};
+\draw[flow, cochre, line width=1.1pt] (14.28,-1.46) -- (so.west);
+\node[anchor=base] at (16.12,-2.62) {only sums are readable:};
+\node[anchor=base] at (16.12,-3.06) {change, penalty, gap};
+
+% ---- the loop: the sums go back to the clearinghouse -----------------------
+\draw[flow, cochre, line width=1.1pt] (so.north) -- (15.78,-0.50) -- (5.24,-0.50) -- (sg.north);
+\node[fill=white, inner xsep=3pt] at (10.70,-0.50)
+  {three sums $(D,p,G)$ return, and the next round starts};
+\end{tikzpicture}

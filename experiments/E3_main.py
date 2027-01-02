@@ -50,7 +50,7 @@ def conform(aef, mef, beta):
     """Impose the model's hypotheses on the measured profile, and say how much
     had to be imposed.  MEF >= AEF is a hypothesis of Theorem 4.3, beta > 0 one
     of Proposition 4.1.  A negative beta is raised to a small positive floor, so
-    the hour carries almost no congestion.  V14 tests what that choice does."""
+    the hour carries almost no congestion.  N4 tests what that choice does."""
     n_mef = int(np.sum(mef < aef))
     n_beta = int(np.sum(beta < 0))
     mef = np.maximum(mef, aef)

@@ -4,7 +4,7 @@ Usage:  python build_figures.py [name ...]     (default: all)
 
 Every figure is a TikZ or pgfplots picture in this folder.  It is compiled on
 its own at the width it has on the page, so \\includegraphics never scales its
-text.  As the submission kit asks, all lettering is nine points (Helvetica
+text.  All lettering is nine points (Helvetica
 Narrow, math in Computer Modern) and no rule is thinner than half a point.
 The PDFs go to ../figures/.  They carry no dates, file names or IDs.
 """
@@ -19,11 +19,14 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "figures")
 FIGURES = {
-    "fig_factors": "fig_factors.tex",
-    "fig_shade": "fig_shade.tex",
-    "fig_thresholds": "fig_thresholds.tex",
-    "fig_regions": "fig_regions.tex",       # supplement
-    "fig_noise": "fig_noise.tex",           # supplement
+    "FigFactors": "FigFactors.tex",
+    "FigShade": "FigShade.tex",
+    "FigLearning": "FigLearning.tex",
+    "FigThresholds": "FigThresholds.tex",
+    "FigRegions": "FigRegions.tex",       # supplement
+    "FigStrategic": "FigStrategic.tex",   # supplement
+    "FigNoise": "FigNoise.tex",           # supplement
+    "FigEpa": "FigEpa.tex",               # supplement
 }
 PRE = r"""\documentclass[border=0pt]{standalone}
 \pdfsuppressptexinfo=-1

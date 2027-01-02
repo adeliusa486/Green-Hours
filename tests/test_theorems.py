@@ -6,7 +6,7 @@ of the model and tries to break the statement on random instances.
   T1  Proposition 4.1   Phi is an exact potential.
   T2  Lemma 4.2         dC/dx_it - dJ_i/dx_it = (MEF-AEF) + beta*(y - x_i),
                         as an identity in x and not only at an optimum.
-  T3  Theorem 4.3       PoA <= 3/(2(1-eta)), eta the maximum over active slots.
+  T3  Theorem 4.3       PoA <= max(3/2, max MEF/AEF), maximum over active slots.
   T4  Supplement        the bound for a general convex response,
                         PoA <= (3/2) * max(rho,1) / min(sigma,1).
   T5  Supplement        independent signal noise at an interior equilibrium:
@@ -15,17 +15,20 @@ of the model and tries to break the statement on random instances.
                         them is empty exactly for n <= 3.
   T7  Theorem 5.1       every fixed point of SHADE minimizes C, and the
                         aggregate is unique.
-  T8  Supplement        an eps-Nash profile of the corrected game satisfies
+  T8  not in the text   an eps-Nash profile of the corrected game satisfies
                         C - C* <= n*max(2 eps, 2 sqrt(2) E sqrt(beta eps)).
                         The simpler C - C* <= n*eps is false, and T8 keeps a
                         counterexample that shows it.
   T9  Supplement        the rank function f_i(S): the greedy plan it gives for
                         an order of the hours solves the linear program for
                         every signal with that order.
-  T10 Theorem 5.2       settled plans under a wrong broadcast form an eps-Nash
+  T10 Supplement        settled plans under a wrong broadcast form an eps-Nash
                         equilibrium with eps <= E_i osc(2 beta (yhat - y)).
-  T11 Supplement        a false plan lowers the liar's cost by at most
-                        2 sqrt(2) beta E_i^2.
+  T11 not in the text   a false plan lowers the liar's cost by at most
+                        2 sqrt(2) beta E_i^2.  The supplement has a sharper bound.
+
+TestShadeTheorems.py and TestAgentTheorems.py hold the checks of the other theorems
+and propositions.
 
 Run:  python test_theorems.py   (the checks run side by side, one process each)
 """
@@ -114,7 +117,7 @@ def t3():
         A = (xn.sum(0) > 1e-9) | (xp.sum(0) > 1e-9)
         eta = float(np.max(1.0 - inst.a[A] / inst.m[A]))
         poa = inst.social(xn) / Cs
-        bound = 1.5 / (1.0 - eta)
+        bound = max(1.5, 1.0 / (1.0 - eta))
         if poa > bound + 1e-9:
             viol += 1
         worst = max(worst, poa / bound)

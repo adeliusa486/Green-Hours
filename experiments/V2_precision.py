@@ -1,6 +1,6 @@
 """V2: does noise in the operators' signals lower the expected cost?
 
-Theorem S3.1 and Proposition S3.2 on two slots with n = 16 equal operators.
+Theorem S4.1 and Proposition S4.2 on two slots with n = 16 equal operators.
 Operator i reads a_t + sigma xi_it with independent standard normal xi_it.
 
 Interior equilibrium.  Best responses are linear in the signal and
@@ -9,11 +9,11 @@ Interior equilibrium.  Best responses are linear in the signal and
 
 so the noise leaves E[y_1] unchanged and adds variance, Var[sum_i dA_i] =
 2 n sigma^2.  Hence E[C](sigma) - C(0) = n sigma^2 / (b (n+1)^2) > 0, which is
-Theorem S3.1 for two slots with equal slopes.
+Theorem S4.1 for two slots with equal slopes.
 
 Equilibrium with all load in slot 1.  Noise can only move load one way, so a
 first-order term appears, and it can be negative.  Four settings of the price gap
-Delta cover the interior case, the lower edge of the window of Proposition S3.2,
+Delta cover the interior case, the lower edge of the window of Proposition S4.2,
 its middle, and a gap above it.
 
 For each setting the script averages the cost over DRAWS common draws and fits
@@ -34,7 +34,7 @@ DRAWS = 20000
 lo = beta * D * (1 + 1 / n)         # all load in slot 1 from here on
 hi = 2 * beta * D * (1 - 1 / n)     # below this, spreading load saves emissions
 print(f"n = {n},  E = {D},  beta = {beta}")
-print(f"window of Proposition S3.2: [{lo:.2f}, {hi:.2f})\n")
+print(f"window of Proposition S4.2: [{lo:.2f}, {hi:.2f})\n")
 
 # Each setting has its own noise scale: for the interior case the energy of one
 # operator times beta, otherwise the distance to the point of indifference.

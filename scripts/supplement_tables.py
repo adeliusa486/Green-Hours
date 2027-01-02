@@ -77,7 +77,7 @@ def regions(h):
             negative=r["n_beta_negative"], osc_w=p["osc_w_all_hours"],
             mef_min=p["mef_min"])
     lines += ["\\bottomrule", "\\end{tabular}"]
-    h.write("regions.tex", lines, ["E1.json", "R12_spread_bound.json"],
+    h.write("Regions.tex", lines, ["E1.json", "R12_spread_bound.json"],
             "\n% AEF, MEF, beta: weighted over the target hours; eta: their "
             "largest value.  Hours are hour beginning, local time.")
 
@@ -111,7 +111,7 @@ def specs(h):
     lines.append("\\addlinespace")
     block("Preferred specification on subsamples", WINDOWS)
     lines += ["\\bottomrule", "\\end{tabular}"]
-    h.write("specs.tex", lines, ["E8.json"],
+    h.write("Specs.tex", lines, ["E8.json"],
             "\n% MEF in g/kWh and beta in g/kWh per GWh over the target hours; "
             "eta: largest value there; kappa uses |beta|.")
 
@@ -192,7 +192,7 @@ def identification(h):
             mef_change=rg[b]["mef_rel_change"], eta_ols=rg[b]["eta_ols"],
             eta_iv=rg[b]["eta_iv"], eta_iv_ci=rg[b]["eta_iv_ci95"],
             dwh_t=rg[b]["dwh_t"])
-    h.write("identification.tex", lines,
+    h.write("Identification.tex", lines,
             ["E8.json", "V17.json", "V18.json", "V22.json"],
             "\n% 95% interval: seven-day moving-block bootstrap at the hour "
             "that attains eta.  Dashes: first stage too weak to use.")
@@ -238,51 +238,13 @@ def thresholds(h):
         if what == "static05":
             lines.append("\\addlinespace")
     lines += ["\\bottomrule", "\\end{tabular}"]
-    h.write("thresholds.tex", lines, ["E9.json", "E11.json"],
+    h.write("Thresholds.tex", lines, ["E9.json", "E11.json"],
             "\n% Range over three seeds (trace: four alignments of its clock). "
             "Dash: not reached up to a share of 20%.  Number in parentheses: "
             "how many of the runs reach it, where not all do.")
 
 
 # ---------------------------------------------------------------------------
-def trace(h):
-    """The main comparison on the workload derived from the Azure trace."""
-    a = h.load("E11.json")["A_main"]
-    rules = [("agnostic", "Carbon-agnostic"), ("naive", "Naive forecast-taking"),
-             ("nash", "Nash equilibrium"), ("threshold", "Threshold deferral"),
-             ("jitter", "Randomized jitter"), ("mef_static", "Static MEF"),
-             ("shade", "\\shade{}")]
-    lines = ["\\begin{tabular}{@{}lrrr@{}}", "\\toprule",
-             "Excess (\\%) & "
-             + " & ".join(NICE[b] for b in BAS) + " \\\\", "\\midrule"]
-    for k, name in rules:
-        if k == "mef_static":
-            lines.append("\\addlinespace")
-        cells = []
-        for ba in BAS:
-            v = a[ba]["mean"][k]
-            e = 100 * (v - 1)
-            cells.append("0.00" if abs(e) < 5e-3 else h.minus(f"{e:.2f}"))
-            h.NUM[f"trace|{ba}|{k}"] = v
-        lines.append(f"{name} & " + " & ".join(cells) + " \\\\")
-    lines.append("\\addlinespace")
-    same, kap = [], []
-    for ba in BAS:
-        rows = a[ba]["rows"]
-        same.append(sum(abs(r["nash"] - r["naive"]) < 1e-8 for r in rows))
-        kap.append(max(r["kappa"] for r in rows))
-        h.NUM[f"trace|{ba}|nash_equals_naive"] = [same[-1], len(rows)]
-        h.NUM[f"trace|{ba}|kappa_max"] = kap[-1]
-    lines.append("Runs with naive $=$ Nash & "
-                 + " & ".join(str(s) for s in same) + " \\\\")
-    lines.append("Largest $\\kappa$ & "
-                 + " & ".join(f"{k:.4f}" for k in kap) + " \\\\")
-    lines += ["\\bottomrule", "\\end{tabular}"]
-    h.write("trace.tex", lines, ["E11.json"],
-            "\n% Mean over 24 alignments of the trace's clock x 3 draws of the "
-            "jitter noise; reference share, 12-hour deadline.")
-
-
 # ---------------------------------------------------------------------------
 def ablation(h):
     """SHADE with one part removed, and operational metrics (E4, E7)."""
@@ -312,7 +274,7 @@ def ablation(h):
         lines.append(f"{name} & {o['p2m']:.2f} & {o['uplift']:.2f} \\\\")
         h.NUM[f"operations|{name}"] = [o["p2m"], o["uplift"]]
     lines += ["\\bottomrule", "\\end{tabular}"]
-    h.write("ablation.tex", lines, ["E4_E7.json"],
+    h.write("Ablation.tex", lines, ["E4_E7.json"],
             "\n% Means over three regions and twenty seeds; the last column is "
             "in g/kWh.")
 
@@ -321,7 +283,7 @@ def ablation(h):
 def sweep(h):
     """One axis at a time around a synthetic reference point (V12)."""
     rows = h.load("V12.json")["rows"]
-    axes = [("operators n", "Operators $n$", lambda v: str(v)),
+    axes = [("operators n", "Agents $n$", lambda v: str(v)),
             ("flexible share x", "Energy, $\\times$", lambda v: f"{v:g}"),
             ("congestion kappa", "Congestion $\\kappa_0$", lambda v: f"{v:g}"),
             ("deadline slack (h)", "Slack (h)",
@@ -353,7 +315,7 @@ def sweep(h):
                                      closed=[min(cl), max(cl)], n=len(r))
     h.NUM["sweep|all"] = dict(n=len(allr), min=min(allr), max=max(allr))
     lines += ["\\bottomrule", "\\end{tabular}"]
-    h.write("sweep.tex", lines, ["V12.json"],
+    h.write("Sweep.tex", lines, ["V12.json"],
             "\n% Synthetic instances around n = 16, T = 24, kappa = 1; three "
             "seeds each; at most 60 rounds of the damped-broadcast variant.")
 
@@ -378,7 +340,7 @@ def privacy(h):
             lines.append((f"{n} & {K}" if dp == "laplace" else " & ")
                          + f" & {name} & " + " & ".join(cells) + " \\\\")
     lines += ["\\bottomrule", "\\end{tabular}"]
-    h.write("privacy.tex", lines, ["V7.json"],
+    h.write("Privacy.tex", lines, ["V7.json"],
             "\n% Synthetic, T = 32, ten seeds.  K: rounds committed in advance."
             "  Laplace: basic composition; Gaussian: zCDP.")
 
@@ -409,7 +371,7 @@ def piecewise(h):
         if kap != 4.0:
             lines.append("\\addlinespace")
     lines += ["\\bottomrule", "\\end{tabular}"]
-    h.write("piecewise.tex", lines, ["V10.json", "V11.json"],
+    h.write("Piecewise.tex", lines, ["V10.json", "V11.json"],
             "\n% Synthetic, n = 16, T = 24, four seeds.  Jump: slope past the "
             "headroom over the slope before it.  SHADE was run at kappa = 1, 2.")
 
@@ -433,13 +395,13 @@ def signal_bound(h):
                                                c["closed_lb_lemma"]["mean"]]
         lines.append(f"{100 * float(s):.0f}\\% & " + " & ".join(cells) + " \\\\")
     lines += ["\\bottomrule", "\\end{tabular}"]
-    h.write("signal_bound.tex", lines, ["R12_spread_bound.json"],
+    h.write("SignalBound.tex", lines, ["R12_spread_bound.json"],
             "\n% % of the Nash-to-planner gap closed by the static rule: "
             "measured mean and the mean of its lower bound; six seeds x five "
             "draws.")
 
 
 def run(h):
-    for f in (regions, specs, identification, thresholds, trace, ablation,
-              sweep, privacy, piecewise, signal_bound):
+    for f in (regions, specs, identification, thresholds, ablation, sweep,
+              privacy, piecewise, signal_bound):
         f(h)

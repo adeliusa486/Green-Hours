@@ -325,9 +325,9 @@ class Instance:
         return 1.0 - self.a / self.m
 
     def poa_bound(self, active=None) -> float:
-        """The price-of-anarchy bound 3/(2(1-eta)), eta = max over active slots."""
+        """The price-of-anarchy bound max(3/2, max MEF/AEF) over the active slots."""
         e = self.eta if active is None else self.eta[active]
-        return 1.5 / (1.0 - float(np.max(e)))
+        return max(1.5, 1.0 / (1.0 - float(np.max(e))))
 
     def pen(self, x) -> float:
         return float(np.sum(self.lam[:, None] * self.psi * x))

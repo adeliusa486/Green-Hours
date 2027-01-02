@@ -124,14 +124,6 @@ def test_exact_static_signal_with_a_delay_penalty(ba):
         assert v["summary"]["planner_certificate_rel_max"] <= 1e-7, f
 
 
-# ---------------------------------------------------------------- R10, learning
-@each_region
-def test_damped_adaptation_settles_at_the_equilibrium(ba):
-    r = load(f"R10_learning_dynamics_{ba}.json")["results"]
-    for rule in ("inertia_1/n", "fictitious"):
-        assert abs(r["rules"][rule]["final_ratio"] - r["nash_ratio"]) <= 1e-4, rule
-
-
 # ---------------------------------------------------------------- R11, R14, curtailment
 def test_measured_curtailment_raises_the_strategic_share():
     r = load("R11_measured_cliff.json")["results"]
@@ -217,3 +209,154 @@ def test_cambium_runs_use_the_instances_of_R1b(ba):
     assert abs(r["truth"]["static_closed"]["mean"]
                - ref["static_closed"]["mean"]) <= 1e-6
     assert r["flat"]["static_closed"]["mean"] <= r["truth"]["static_closed"]["mean"]
+
+
+# ---------------------------------------------------------------- N2 to N4, estimates, runs
+@each_region
+def test_shade_withstands_sampling_error_better_at_large_shares(ba):
+    """Median closure over the bootstrap draws, at 5% of demand."""
+    r = load("N2.json")["boot"][ba]["0.05"]
+    assert r["shade"]["q"][1] > r["static"]["q"][1]
+    assert r["shade"]["worse_than_nash"] <= r["static"]["worse_than_nash"]
+
+
+def test_every_run_reaches_the_certificate():
+    """Tighter levels take more rounds, and no run stops short of the last one."""
+    for key, v in load("N3.json")["scale"].items():
+        for stat in ("median", "max"):
+            a, b, c = v["rounds"][stat]
+            assert 0 < a <= b <= c, (key, stat)
+
+
+def test_loss_from_wrong_slopes_stays_below_the_bound():
+    for key, v in load("N4.json")["wrong"].items():
+        for slopes, r in v.items():
+            if isinstance(r, dict):
+                assert -1e-6 <= r["loss"] <= r["bound"] + 1e-6, (key, slopes)
+        assert abs(v["0.0"]["closed"] - v["static_closed"]) <= 2e-3, key
+
+
+# ---------------------------------------------------------------- N5, main comparison
+def test_no_rule_beats_the_certified_optimum():
+    for key, v in load("N5.json")["table"].items():
+        assert v["certificate"] <= 1e-6, key
+        for rule, c in v["cost"].items():
+            assert c["mean"] >= 1.0 - 1e-6, (key, rule)
+        assert v["cost"]["shade"]["mean"] <= 1.0 + 1e-5, key
+
+
+# ---------------------------------------------------------------- N6, settlement
+def test_pivotal_settlement():
+    """Reports cover all emissions, the surcharge stays below the bound for a lie, and
+    no lie pays under the pivotal rule."""
+    d = load("N6.json")
+    for key, v in d["calibrated"].items():
+        assert 1.0 <= v["reported_over_caused"] <= v["pivotal_over_caused"], key
+        assert 0.0 <= v["premium_mean"] <= v["premium_max"] <= v["lie_bound_max"], key
+    for n, v in d["attack"].items():
+        assert v["gain_pivotal"]["max"] <= 1e-6 < v["gain"]["mean"], n
+
+
+# ---------------------------------------------------------------- N7, N8, known curves
+def test_weekly_optima_are_certified():
+    d = load("N7.json")
+    assert max(r["proven_gap"] for r in d["rows"]) <= 1e-3
+    for r in d["rows"]:
+        assert min(r["cost"].values()) >= r["best"] * (1 - 1e-3), (r["week"], r["seed"])
+
+
+def test_dispatch_rules_against_the_proven_bound():
+    for share, v in load("N8.json")["day"].items():
+        assert v["n"] == 366
+        for rule, kg in v["ahead"].items():
+            assert kg >= v["bound"] * (1 - 1e-9), (share, rule)
+
+
+@pytest.mark.parametrize("name,part", (("N4.json", "signed"), ("N8.json", "day"),
+                                       ("N14.json", "table"), ("N15.json", "table")))
+def test_no_plan_undercuts_a_bound_of_the_solver(name, part):
+    """`undercut` is the largest amount, over single games, by which the plan of any rule
+    fell below the bound of the mixed-integer program.  src/gh/Milp.py says why this is
+    checked."""
+    for key, v in load(name)[part].items():
+        assert v["undercut"] <= 1e-6, key
+
+
+def test_second_solver_confirms_the_bounds():
+    """HiGHS and SCIP on the same programs: neither bound lies above a plan of the other."""
+    d = load("N16.json")
+    assert len(d["rows"]) == 40
+    for r in d["rows"]:
+        name = (r["experiment"], *r["game"])
+        assert r["cross"] <= 1e-6, name
+        if r["status"] in ("optimal", "gaplimit"):
+            assert r["distance"] <= 1.01 * r["gap"] + 1e-9, name
+
+
+# ---------------------------------------------------------------- N14, EPA's plant records
+def test_rules_against_the_bound_on_the_curves_of_epa():
+    """No rule beats the proven optimum.  On the smooth increasing curves the best plan is
+    proven almost exactly and SHADE is close to it."""
+    for key, v in load("N14.json")["table"].items():
+        assert min(v["cost"].values()) >= 1 - 1e-9, key
+        if key.startswith(("cubic", "quadratic")):
+            assert v["cost"]["planner"] <= 1 + 1e-5, key
+            assert v["closed"]["shade"] > 0.99, key
+
+
+def test_regional_files_give_the_rates_that_epa_publishes():
+    for ba, v in load("N14.json")["level"].items():
+        for k in ("wind", "solar"):
+            assert abs(v["rebuilt"][k] / v["yearly"][k] - 1) < 0.02, (ba, k)
+
+
+def test_games_of_single_days():
+    """No rule beats the proven optimum, SHADE on the curve of the day comes close to it,
+    and hardly any day is missing."""
+    for key, v in load("N15.json")["table"].items():
+        assert v["days"] >= 175, key
+        assert min(v["cost"].values()) >= 1 - 1e-9, key
+        assert v["interval"][0] <= v["cost"]["nash"] - 1 <= v["interval"][1], key
+        if key.startswith("ours"):
+            assert v["cost"]["planner"] <= 1 + 2e-5, key
+            assert v["closed"]["shade"] > 0.99, key
+
+
+# ---------------------------------------------------------------- N10 to N13, agents
+@pytest.mark.parametrize("share", ("0.0038", "0.02", "0.05"))
+@each_region
+def test_learning_theorem_on_the_stored_runs(ba, share):
+    """Average excess <= realized regret <= bound known in advance under SHADE.  The
+    learners on the average factor end nearer to the equilibrium than they began."""
+    d = load("N10.json")["smooth"][f"{ba}|{share}"]
+    r = d["runs"]["shade|gradient"]
+    for k in range(len(r["regret"])):
+        assert r["mean_excess"][k] <= r["regret"][k] * (1 + 1e-9), k
+        assert r["regret"][k] <= r["bound"][k] * (1 + 1e-9), k
+    r = d["runs"]["average|gradient"]
+    assert r["far"][-1] < r["far"][0]
+
+
+@each_region
+def test_adopters_cause_less_and_report_more(ba):
+    m = load("N11.json")["results"][f"{ba}|0.0038"]["mixes"]
+    assert abs(m["random|0.0"]["closed"]) <= 1e-6
+    assert abs(m["random|1.0"]["closed"] - 1.0) <= 1e-6
+    half = m["random|0.5"]
+    assert half["book_in"] > half["book_out"] and half["true_in"] < half["true_out"]
+
+
+def test_right_factor_works_for_every_mix_of_agents():
+    for key, v in load("N12.json")["results"].items():
+        assert abs(v["shade_closed"] - 1.0) <= 1e-4, key
+        if f"|{REFERENCE}|" in key:
+            assert v["static_closed"] >= 0.99, key
+
+
+def test_tampering_hurts_shade_less():
+    r = load("N13.json")["results"]
+    assert len(r) == 24
+    for key, v in r.items():
+        assert v["fixed"] < v["shade"], key
+        assert v["shade_bound"] <= v["shade"] <= v["shade_random"], key
+        assert v["fixed"] <= v["fixed_random"], key

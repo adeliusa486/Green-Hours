@@ -1,21 +1,22 @@
 <h1 align="center">Green Hours</h1>
 
-<p align="center"><em>What happens when competing datacenter operators all chase the same low-carbon hour,<br>and what it takes to fix it.</em></p>
+<p align="center"><em>What happens when many agents follow the same wrong signal,<br>and a mechanism that corrects it.</em></p>
 
 <p align="center">
   <img alt="Python 3.11" src="https://img.shields.io/badge/python-3.11-blue">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green">
-  <img alt="Dependencies: numpy, scipy" src="https://img.shields.io/badge/deps-numpy%20%2B%20scipy-lightgrey">
+  <img alt="Dependencies: numpy, scipy, numba, HiGHS" src="https://img.shields.io/badge/deps-numpy%20%7C%20scipy%20%7C%20numba%20%7C%20HiGHS-lightgrey">
   <img alt="CPU only" src="https://img.shields.io/badge/hardware-CPU%20only-informational">
 </p>
 
-<p align="center"><img src="figures/fig_shade.png" width="100%" alt="One round of SHADE: public factors reach a clearinghouse, operators plan privately with a price adder, and only a masked sum is returned"></p>
+<p align="center"><img src="figures/FigShade.png" width="100%" alt="One round of SHADE: public cost curves reach a clearinghouse, agents plan privately with an adder, and only masked sums are returned"></p>
 
 Carbon-aware schedulers move flexible jobs into hours with a low published emission
-factor. When several operators read the same number, they pile into the same hours. This
-repository models that as a game, calibrates it on hourly data from three U.S. grids
-(CAISO, ERCOT, PJM), and measures how much is lost and which fix works. It holds the
-simulator, the solvers, every experiment and all stored results.
+factor. When many agents read the same number, they crowd into the same hours, and the
+number itself does not show what extra load really causes. This repository models that as a
+game, calibrates it on hourly data from three U.S. grids (CAISO, ERCOT, PJM), and measures
+how much is lost and which fix works. It holds the simulator, the solvers, every experiment
+and all stored results.
 
 ## Contents
 
@@ -32,42 +33,50 @@ simulator, the solvers, every experiment and all stored results.
 
 ## Main findings
 
-Flexible load is simulated at 0.38% of regional demand unless stated otherwise. *Gap* means
-the extra emissions of the equilibrium compared with a central planner.
+*Flexible share* is the flexible load as a part of regional demand. 0.38% is today's
+estimate. *Gap* means the extra emissions of the equilibrium compared with a central planner.
 
 | Question | CAISO | ERCOT | PJM | Source |
 |---|---:|---:|---:|---|
-| Extra emissions of the equilibrium | 1.4% | 4.2% | 7.0% | `results/E3.json` |
-| Gap closed by an exact marginal factor | 99.3% | 100% | 100% | `results/R1b_*.json` |
-| The same with a 1% hourly error | 80.0% | 94.9% | 98.9% | `results/R1b_*.json` |
-| The same with a 5% hourly error | -5.5% | 61.4% | 68.5% | `results/R1b_*.json` |
-| Gap closed by SHADE with exact inputs | 100% | 100% | 100% | `results/E3.json` |
-| Flexible share at which an exact fixed factor closes less than 95% | 1.16% | 3.68% | 1.87% | `results/E9.json` |
+| Extra emissions of the equilibrium, share 0.38% | 1.38% | 4.23% | 6.96% | `results/N5.json` |
+| Extra emissions left by an exact fixed marginal factor, 0.38% | 0.01% | 0.00% | 0.00% | `results/N5.json` |
+| The same at a share of 5% | 1.13% | 0.32% | 2.21% | `results/N5.json` |
+| Extra emissions left by SHADE, both shares | 0.00% | 0.00% | 0.00% | `results/N5.json` |
+| Gap closed at 5% with estimated factors: fixed factor (median) | 19% | 81% | 5% | `results/N2.json` |
+| Gap closed at 5% with estimated factors: SHADE (median) | 85% | 91% | 89% | `results/N2.json` |
+| Share at which an exact fixed factor closes less than 95% | 1.16% | 3.68% | 1.87% | `results/E9.json` |
 
-- **The wrong number does most of the damage.** Feeds publish the average emission factor,
-  while extra load is served by the marginal generator. At today's scale this matters far
-  more than rivalry between operators.
-- **The simple fix is fragile.** A marginal factor with a 5% hourly error does worse in
-  CAISO than the average factor it replaces. SHADE inherits the same errors.
-- **A fixed signal has a ceiling.** With CAISO's measured curtailment, the best possible
-  fixed signal closes 94.9 to 96.2% of the gap (`results/R13b_exact_static.json`).
+- **At today's share, a correct number is usually enough.** Feeds publish the average
+  emission factor, while extra load is served by the marginal generator. An exact marginal
+  factor removes almost the whole gap at 0.38%.
+- **A fixed number stops working as load grows.** SHADE, which charges every agent for the
+  cost that it causes to the others, does not have this limit.
+- **The same holds on a test system with known marginal costs.** In RTS-GMLC in real time at
+  a share of 5%, the equilibrium emits 25% more than the optimum. SHADE closes 93% of that
+  gap, the best of five fixed factors 57% (`results/N8.json`).
+- **The limit comes sooner if load can also move between grids.** If all agents may run in
+  all three grids, an exact fixed factor closes 92% of the gap at 0.38% and 64% at 1%. SHADE
+  closes all of it (`results/N17.json`).
 
-<p align="center"><img src="figures/fig_regions.png" width="95%" alt="Average and marginal emission factors and the slope of the marginal factor by hour of day for CAISO, ERCOT and PJM"></p>
-<p align="center"><sub>Average (solid) and marginal (dashed) emission factors by hour of day, and the slope of the marginal factor. Hollow bars are negative estimates.</sub></p>
+<p align="center"><img src="figures/FigRegions.png" width="95%" alt="Average and marginal emission factors and the slope of the marginal factor by hour of day for CAISO, ERCOT and PJM"></p>
+<p align="center"><sub>Emission factors by hour of day, and the slope of the marginal factor, in the three grids.</sub></p>
 
-<p align="center"><img src="figures/fig_thresholds.png" width="70%" alt="Share of the gap that a fixed factor leaves open, and share caused by congestion, against the flexible share of demand"></p>
-<p align="center"><sub>(a) What an exact fixed factor leaves open as flexible load grows. (b) The part of the gap caused by congestion between operators.</sub></p>
+<p align="center"><img src="figures/FigLearning.png" width="70%" alt="Excess emissions of agents that learn from day to day, with the average factor, a fixed marginal factor and SHADE"></p>
+<p align="center"><sub>Agents that learn from day to day. On the average factor (thin) they end at the inefficient equilibrium. Settled by SHADE (thick) they approach the optimum.</sub></p>
+
+<p align="center"><img src="figures/FigThresholds.png" width="70%" alt="Share of the gap that a fixed factor leaves open against the flexible share of demand, and share closed when only some agents use SHADE"></p>
+<p align="center"><sub>(a) What an exact fixed factor leaves open as flexible load grows. (b) The part of the gap that is closed when only some agents use SHADE.</sub></p>
 
 ## How it works
 
-- **Game.** Each operator spreads a fixed amount of energy over the day, within a power
-  limit and deadlines, and minimizes the footprint it reports. The planner minimizes the
-  emissions that the load causes.
-- **Two sources of loss.** The accounting wedge is the difference between marginal and
-  average factor. The congestion externality is the effect on the other operators.
-- **SHADE.** Each operator adds the missing cost to its own objective. It needs the public
-  factors and the *sum* of all plans, which secure aggregation provides. No plan is
-  disclosed and no money moves. The fixed points are the planner's optima.
+- **Game.** Each agent spreads a fixed amount of energy over the day, within a power limit
+  and deadlines, and minimizes the footprint it reports. The planner minimizes the emissions
+  that the load causes.
+- **Two sources of loss.** The signal error is the difference between the marginal and the
+  published average factor. The congestion externality is the effect on the other agents.
+- **SHADE.** Each agent adds the missing cost to its own objective. It needs the public cost
+  curves and *sums* over all plans, which secure aggregation provides. No plan is disclosed
+  and no money moves. The fixed points are the planner's optima.
 
 ## Installation
 
@@ -139,25 +148,36 @@ python figsrc/make_plots.py            # rewrite the plot code from results/
 python figsrc/build_figures.py         # figures/*.pdf, needs pdflatex
 ```
 
-**2. From the raw data (minutes to hours per script)**
+**2. Run an experiment again (minutes to hours per script)**
+
+```bash
+python experiments/N5Rules.py 8        # main comparison, 8 worker processes
+python experiments/N17Regions.py 8     # load that can also change the grid
+```
+
+Scripts that start from the raw grid data need the EIA-930 files first:
 
 ```bash
 curl -o data/EIA930_BALANCE_2024_Jul_Dec.csv \
   https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_BALANCE_2024_Jul_Dec.csv
 python experiments/E1_calibrate.py     # emission factors, about 10 s
-python experiments/E3_main.py          # main comparison, about 1 h on one core
 ```
 
 > [!NOTE]
 > A script overwrites its own file in `results/`. `git diff results/` then shows what
 > changed, and `git checkout results/` restores the stored version.
 
-- These scripts read the raw EIA-930 files: all E scripts except E10, further R0, R11, R13,
-  R13b, R14, R15, V14, V15, V18, V20, V22 and two parts of V23. The others run on the files
-  included here.
+- These scripts read the raw EIA-930 files: all E scripts except E10, further N2, N7, N15,
+  one part of N10, R0, R11, R13, R13b, R14, R15, V14, V15, V18, V20, V22 and two parts of V23.
+  The others run on the files included here.
 - `data/README.md` lists every source with address, size and SHA-256 checksum. EIA revises
   past hours, so a new download can move the estimates slightly.
-- `E9_threshold.py` is the longest, at about 6.6 hours on one laptop core.
+- The scripts whose name starts with N take the number of worker processes as last argument.
+- N8 has three steps: `N8DispatchTable.py`, `N8DispatchTable.py realtime`, and then
+  `N8DispatchRules.py`, whose header lists the parts.
+- N16 checks the mixed-integer programs with a second solver. It is the only script that
+  needs SCIP, see its header.
+- `E9_threshold.py` takes about 6.6 hours on one laptop core.
 - Several scripts take a region (`CISO`, `ERCO`, `PJM`) or a part as argument, so pieces can
   run side by side. Their headers list the options.
 - Random numbers are seeded. With the pinned versions a rerun gives the stored values up to
@@ -169,38 +189,53 @@ python experiments/E3_main.py          # main comparison, about 1 h on one core
 |---|---|---|
 | Figure 1 | hourly emission factors | E1 |
 | Figure 2 | one round of SHADE | drawn by hand |
-| Figure 3 | thresholds | E9, R11 |
-| Table 1 | what the bounds allow | R12 |
-| Table 2 | main comparison | E3 |
-| Table 3 | wrong signals | R1b, R16 |
-| Table 4 | measured curtailment | R11, R13b |
+| Figure 3 | agents that learn from day to day | N10 |
+| Figure 4 | thresholds, partial adoption | E9, R11, N11 |
+| Table 1 | main comparison | N5 |
+| Table 2 | uncertain factors | N2 |
+| Table 3 | test system with known marginal cost | N8 |
 
 | Supplement | Content | Experiment |
 |---|---|---|
-| Table S1 | noise bound | R12 |
-| Table S2 | observed contraction rates | E10 |
-| Table S3 | rounds per variant | R5, E10 |
-| Table S4 | false plans | R17 |
-| Table S5 | privacy | V7 |
-| Table S6, Figure S2 | calibration | E1, R12 |
-| Table S7 | specifications | E8 |
-| Table S8 | identification checks | E8, V17, V18, V22 |
-| Table S9 | workload from the Azure trace | E11 |
-| Table S10 | tonnes per day | R3 |
-| Table S11 | robustness | R0, R2, R3, R6, R7, R10 |
-| Table S12 | ablation and operational metrics | E4_E7 |
-| Table S13 | thresholds per specification | E9, E11 |
-| Table S14 | Cambium factors | R16 |
-| Table S15 | sweep around a synthetic instance | V12 |
-| Table S16 | response with a kink | V10, V11 |
-| Tables S17 and S18 | curtailment, best static signal | R11, R13, R13b |
-| Table S19 | curtailment in 2025 | R14 |
-| Table S20 | one signal per day | R15 |
+| Table S1 | what the bounds allow | R12 |
+| Table S2 | noise bound for a fixed factor | R12 |
+| Table S3 | rounds of SHADE, missing agents, old and noisy broadcasts | N3 |
+| Tables S4 and S5 | settlement, false plans | N6 |
+| Table S6 | differential privacy | V7 |
+| Tables S7 and S8 | learning agents | N10 |
+| Table S9 | partial adoption | N11 |
+| Table S10 | four kinds of agents | N12 |
 | Figure S1 | noise with two slots | V2 |
+| Table S11, Figure S2 | calibration | E1, R12 |
+| Table S12 | specifications | E8 |
+| Table S13 | identification checks | E8, V17, V18, V22 |
+| Table S14 | wrong slopes | N4 |
+| Table S15 | estimates from another period | N2 |
+| Table S16 | tampered signal | N13 |
+| Table S17 | Cambium factors | R16 |
+| Figure S3, Table S18 | EPA's plant records as the truth | N14 |
+| Table S19 | one game per day on the real grids | N15 |
+| Table S25 | load that can also change the grid | N17 |
+| Table S20 | delay costs that differ between agents | N5 |
+| Tables S21 and S22 | test system, all rules | N8 |
+| Table S23 | shares up to 20% | N5 |
+| Figure S4, Table S24 | thresholds per specification | E9, E11 |
+| Table S26 | tonnes per day | R3 |
+| Table S27 | robustness | R0, R2, R3, R6, R7 |
+| Table S28 | ablation and shape of the load | E4_E7 |
+| Table S29 | sweep around a synthetic instance | V12 |
+| Table S30 | response with a kink | V10, V11 |
+| Tables S31 and S32 | curtailment, best fixed signal | R11, R13, R13b |
+| Table S33 | curtailment in 2025 | R14 |
+| Table S34 | curve from past curtailment | N7 |
+| Table S35 | one signal per day | R15 |
 
-Numbers in the text only: V5 (number of operators), V13 (general responses), V14 (hours
-with a negative slope), V15 and V16 (paired and equivalence tests), V20 (tightness of the
-bound), V23 (facts about the inputs, certificates of the main comparison).
+Numbers in the text only: R5 and E10 (convergence of the solvers), V5 (number of agents),
+V13 (general responses), V15 and V16 (paired and equivalence tests), V20 (tightness of the
+bound), V23 (facts about the inputs, certificates), N16 (a second solver for the
+mixed-integer programs, the only script that needs SCIP). E3 is an earlier run of the main
+comparison whose instance generator the other scripts use. R16 takes its rules from R1b. The scripts R1b, R10, R17 and V14
+belong to earlier runs and are kept with their results.
 
 ## Repository structure
 
@@ -210,7 +245,7 @@ experiments/   one script per experiment, each writes to results/
 results/       stored results, and results/tables/ with the generated tables
 scripts/       tables from results, and the data conversions
 tests/         solver, theorem, algorithm and number checks
-data/          small derived inputs, and README.md for the large downloads
+data/          small derived inputs, the RTS-GMLC test system, and README.md for the large downloads
 figsrc/        sources of the figures
 figures/       the figures as PDF and PNG
 ```
@@ -224,21 +259,28 @@ of an hour. `CISO`, `ERCO` and `PJM` are EIA's codes of the regions.
 python -m pytest -q tests
 ```
 
-The suite takes some minutes. It compares the solvers with SciPy, tries to break the
-theorems on random instances, runs the protocol from a line-by-line version of the
-pseudocode (`tests/test_algorithm_s1.py`), and checks the quoted numbers against `results/`.
+The suite takes some minutes. It compares the solvers with SciPy and HiGHS, tries to break
+the theorems on random instances, and checks the quoted numbers against `results/`. For a
+check in seconds:
+
+```bash
+python tests/test_claims.py
+python -m pytest -q tests/test_results.py
+```
 
 ## Limitations
 
-- Emission factors are estimated from measured grid data. Workloads are synthetic or derived
-  from the Azure 2019 trace, so all savings are simulated.
-- The slope of the marginal factor is a regression coefficient and not a causal estimate. It
-  changes sign between periods in ERCOT, and it decides when coordination is needed.
-- The quadratic grid response suits small flexible shares. Measured curtailment was studied in
-  CAISO only.
+- Workloads are generated or derived from the Azure 2019 trace, so all savings are simulated.
+- Emission factors and slopes are estimates from measured grid data, not causal effects. With
+  EPA's plant records as the truth, less is at stake, and our own estimated factors do harm in
+  most of these cases.
+- On the test system, a regression on its own dispatch data misses the true marginal cost.
+  The results there use the known cost.
+- Measured curtailment was studied in CAISO only.
 - SHADE is not strategy-proof, and it works only where the reporting rule asks for the adder.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The Azure trace files are CC BY 4.0. `data/README.md` names the
-source of every data file.
+MIT, see [LICENSE](LICENSE). The Azure trace files are CC BY 4.0. The RTS-GMLC files carry
+their own notice in `data/RtsGmlc/DataUseNotice.md`. `data/README.md` names the source of
+every data file.

@@ -2,73 +2,60 @@
  "provenance": "SYNTHETIC (random, adversarial) and REPLAY-GRID / SIM-WORKLOAD (calibrated).  Realized ratio against the bound of Theorem 4.3.",
  "random": {
   "n": 400,
-  "frac_of_bound_max": 0.66633412662077,
-  "frac_of_bound_median": 0.32359536948934814,
-  "poa_max": 5.315569875966678,
+  "frac_max": 0.9541057755920621,
+  "frac_median": 0.46123065531991625,
+  "poa_max": 4.567351812701836,
   "violations": 0,
-  "worst_case": {
-   "poa": 1.0,
-   "bound": 1.5007485885067522,
-   "eta_active": 0.0004988100688450015,
-   "n_active": 1,
-   "frac": 0.66633412662077
+  "best": {
+   "poa": 1.528203903820895,
+   "bound": 1.6017132931331237,
+   "ratio_active": 1.601713293133124,
+   "n_active": 2,
+   "frac": 0.9541057755920621
   }
  },
  "adversarial": {
   "n": 360,
+  "frac_max": 0.9998830140383154,
+  "frac_median": 0.1831565425781768,
+  "poa_max": 6.665886760255435,
+  "violations": 0,
   "best": {
-   "poa": 6.52511415525114,
-   "bound": 9.999999999999998,
-   "eta_active": 0.85,
+   "poa": 6.665886760255435,
+   "bound": 6.666666666666666,
+   "ratio_active": 6.666666666666665,
    "n_active": 2,
-   "delta_eta": 0.02,
-   "beta": 0.01,
+   "frac": 0.9998830140383154,
+   "delta": 0.0001,
+   "beta": 0.0001,
    "n": 2,
-   "cap_frac": 1.0,
-   "frac": 0.6525114155251142
-  },
-  "frac_max": 0.6525114155251142,
-  "poa_max": 6.52511415525114
+   "cap_frac": 1.0
+  }
  },
  "calibrated": {
   "CISO": {
    "seeds": 20,
    "poa": 1.0138494039323078,
-   "poa_sd": 0.0007280325901489222,
-   "bound": 4.560208927610244,
-   "eta_active": 0.6710677024208036,
-   "frac_of_bound": 0.2223252092231684,
-   "poa_accounting_only": 1.0119243898108705,
-   "poa_accounting_only_sd": 0.0007798649564431273,
-   "accounting_factor_bound": 3.040139285073494,
-   "strategic_factor_realised": 1.001902329997004,
-   "congestion_is_corrective": false
+   "bound": 3.040139285073495,
+   "frac_of_bound": 0.3334878138347527,
+   "poa_signal_only": 1.0119243898108705,
+   "gap_change": -0.13899617130428576
   },
   "ERCO": {
    "seeds": 20,
    "poa": 1.0423374387653985,
-   "poa_sd": 0.002811085880706196,
-   "bound": 2.952973518467274,
-   "eta_active": 0.4920374359541947,
-   "frac_of_bound": 0.352978931997473,
-   "poa_accounting_only": 1.0412202903701162,
-   "poa_accounting_only_sd": 0.0026376919392756917,
-   "accounting_factor_bound": 1.9686490123115163,
-   "strategic_factor_realised": 1.0010729222294403,
-   "congestion_is_corrective": false
+   "bound": 1.968649012311516,
+   "frac_of_bound": 0.5294683979962096,
+   "poa_signal_only": 1.0412202903701162,
+   "gap_change": -0.026386773216790393
   },
   "PJM": {
    "seeds": 20,
    "poa": 1.0695514442980474,
-   "poa_sd": 0.004379366830192889,
-   "bound": 2.5747744140784663,
-   "eta_active": 0.41729360013866124,
-   "frac_of_bound": 0.4153961754668317,
-   "poa_accounting_only": 1.0795087869289182,
-   "poa_accounting_only_sd": 0.004807539267774648,
-   "accounting_factor_bound": 1.7161301132748168,
-   "strategic_factor_realised": 0.9907760430008187,
-   "congestion_is_corrective": true
+   "bound": 1.7165162760523103,
+   "frac_of_bound": 0.6230942632002477,
+   "poa_signal_only": 1.0795087869289182,
+   "gap_change": 0.14316514533042302
   }
  }
 }

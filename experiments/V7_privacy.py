@@ -12,7 +12,7 @@ Two ways to compose the K releases:
              delta = 1e-5
 
 Rows of the output: `rounds` (K for each n), `composition` (noise per coordinate
-against K) and `sweep` (cost over the planner's), which is Table S5.
+against K) and `sweep` (cost over the planner's), which is Table S6.
 
 Synthetic instances, T = 32, kappa_0 = 1 (gh.instances).
 

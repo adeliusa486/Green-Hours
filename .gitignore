@@ -12,6 +12,7 @@ data/azure2019/*.csv.gz
 results/*_parts/
 !results/R13_parts/
 !results/R15_parts/
+results/N8Parts/
 
 # LaTeX by-products
 *.aux

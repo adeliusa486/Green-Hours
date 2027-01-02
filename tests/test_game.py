@@ -129,7 +129,7 @@ def test_planner_beats_nash():
 
 
 def test_two_slot_corner_window():
-    """Proposition S3.2.  Without noise all load sits in the cheap slot iff
+    """Proposition S4.2.  Without noise all load sits in the cheap slot iff
     Delta >= b*D*(1+1/n).  Noise that spreads the load helps iff
     Delta < 2*b*D*(1-1/n).  Both hold together only for n >= 4."""
     D, beta = 100.0, 1.0

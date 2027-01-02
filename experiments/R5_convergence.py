@@ -8,7 +8,7 @@ Variants
                     reveals each operator's move, and a sweep costs n
                     aggregation rounds
 The two plan-damped variants are descent methods on the social cost with a
-convergence guarantee (Proposition S2.2, gh.shade_jacobi).
+convergence guarantee (Theorem 5.2, gh.shade_jacobi).
 
 Instances
   random       E10's random instances, n = 2 to 64

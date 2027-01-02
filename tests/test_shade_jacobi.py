@@ -1,4 +1,4 @@
-"""SHADE with damped plans (gh.shade_jacobi, Proposition S2.2).
+"""SHADE with damped plans (gh.shade_jacobi, Theorem 5.2).
 
 On random instances with different operators, deadlines and, in half of the cases, a
 delay penalty:

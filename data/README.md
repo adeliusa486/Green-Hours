@@ -7,11 +7,13 @@ computed from.
 | File in this folder | Included | Read by |
 |---|---|---|
 | `EIA930_BALANCE_2024_Jul_Dec.csv` | no, 48 MB | the scripts that start from the grid data (list in `../README.md`) |
-| `EIA930_BALANCE_2025_Jan_Jun.csv` | no, 48 MB | R14, V18 |
-| `caiso_curtailment_hourly.json` | yes | R11, R13, R13b, R15, V23 |
-| `caiso_curtailment_hourly_2025.json` | yes | R14, V23 |
+| `EIA930_BALANCE_2025_Jan_Jun.csv` | no, 48 MB | N2, N7, R14, V18 |
+| `caiso_curtailment_hourly.json` | yes | N7, N10, R11, R13, R13b, R15, V23 |
+| `caiso_curtailment_hourly_2025.json` | yes | N7, R14, V23 |
 | `cambium2024_2025_monthhour.json` | yes | R16 |
-| `azure2019/derived_workload.json` | yes | E11 |
+| `AvertCurves.json` | yes | N14, N15 |
+| `RtsGmlc/*.csv` | yes | N8 |
+| `azure2019/derived_workload.json` | yes | E11, N5 |
 | `azure2019/azure2019_data_*.txt`, `schema.csv` | yes | derive_azure_workload |
 | `azure2019/vmtable.csv.gz` | no, 437 MB | derive_azure_workload |
 
@@ -91,6 +93,59 @@ The archive has 26,498,137 bytes and the SHA-256
 December 2026.  Cambium counts hours in local standard time and EIA-930 in local clock
 time.  R16 therefore shifts Cambium by one hour from July to October and also reports the
 result without the shift.
+
+## Fossil plants: EPA AVERT
+
+`AvertCurves.json` holds, for California (CISO), Texas (ERCO) and the Mid-Atlantic (PJM), the
+CO2 emissions of all fossil units as a function of the region's fossil load and the hourly
+fossil load of July to December, both for 2022 and 2023.  They come from the regional data
+files of AVERT 4.3, the model that the U.S. Environmental Protection Agency builds from the
+hourly reports of fossil units.  2023 is the most recent year available.  The file also has
+EPA's published avoided emission rates and, from EIA-930 for the same months, the average
+factor, net load and demand of every hour and our regression.  All downloads are public
+(<https://www.epa.gov/avert/download-avert>):
+
+```bash
+mkdir avert && cd avert
+D=https://www.epa.gov/system/files/documents/2024-04
+curl -O $D/avert-rdf-2023-epa_netgen_pmvocnh3-california-20240223-1159.xlsx
+curl -O $D/avert-rdf-2023-epa_netgen_pmvocnh3-texas-20240223-2023.xlsx
+curl -O $D/avert-rdf-2023-epa_netgen_pmvocnh3-mid-atlantic-20240223-1454.xlsx
+curl -O $D/avert_emission_rates_04-11-24_0.xlsx
+curl -O https://www.epa.gov/system/files/other-files/2024-04/avert_regional_data_files_2022_03-26-24.zip
+unzip avert_regional_data_files_2022_03-26-24.zip
+curl -O https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_BALANCE_2023_Jul_Dec.csv
+cd .. && python scripts/DeriveAvertCurves.py avert
+```
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| 2023 California | 1,380,953 | `aabc619611f8f09e729b033ab1269ec958135edaab0f6855dd6aa44fc7ce55fe` |
+| 2023 Texas | 1,983,033 | `02037e8f1202d8bc53d076a7b9284cea0c53264c815e0076036eecb269584204` |
+| 2023 Mid-Atlantic | 3,677,156 | `f1e3232e4ffe1c3b3e277b0fa16203a503cfb0c596bff6c59aa11ae8cf641c24` |
+| emission rates | 262,160 | `79a6039a5a2f69e75ffbd8281aac1f9d2dfc538663ce48021a39f6d2295f385e` |
+| 2022, all regions | 22,118,111 | `f355f67eb56c62520d823cfef438ac95f4ee845507b1254b5d27fcc2e3ba8a59` |
+| EIA-930, 2023 Jul-Dec | 42,574,041 | `c719fc1b513eec8982ce209b6e3173fc64b2d0d243f83d3bf0d8d1adf6222de2` |
+
+All were retrieved on 31 December 2026.  EPA counts hours in standard time, and the script
+moves them to clock time.  It prints EPA's published rates next to the same rates computed
+from the regional files, which agree within 2%.
+
+## Test system: RTS-GMLC
+
+`RtsGmlc/` holds the buses, branches and generators of the RTS-GMLC test system and its
+hourly load, wind, solar and hydro series, day ahead and in real time.  The day-ahead
+files are unchanged copies from <https://github.com/GridMod/RTS-GMLC> (commit
+`3ece0d3725c844056132393ee252b3083dd4eab4`, retrieved on 30 December 2026).  The real-time
+files are hourly means of the five-minute series:
+
+```bash
+git clone https://github.com/GridMod/RTS-GMLC.git
+python scripts/DeriveRtsRealtime.py RTS-GMLC/RTS_Data/timeseries_data_files
+```
+
+`RtsGmlc/DataUseNotice.md` has the terms of use and must stay with the data.  Credit:
+DOE/NREL/ALLIANCE.
 
 ## Workload: Azure 2019 trace
 

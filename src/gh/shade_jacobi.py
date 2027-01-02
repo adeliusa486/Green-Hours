@@ -1,5 +1,5 @@
 """SHADE with plan damping: simultaneous best responses that provably reach the
-optimum (Proposition S2.2).
+optimum (Theorem 5.2, for rounds in which every operator answers).
 
 mech.py and E3_main.py damp the published total and let every operator respond
 to it in full.  Their stability condition, gamma < 2/n, holds locally.  Here the

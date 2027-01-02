@@ -21,9 +21,9 @@ either profile and D = |y^ - y*|_1 / 2 the displaced energy,
 
 where osc is the largest minus the smallest value.  With D <= E_tot, osc over all
 hours and C* >= min_t MEF_t E_tot the bounds need no planner solution.  The first
-line is the spread bound of the paper (Proposition 4.4).  A wedge that is the
-same in every hour adds nothing to it, while the classical bound
-3 / (2 (1 - eta)) grows with the size of the wedge.
+line is the spread bound of the supplement.  A signal error that is the same in every
+hour adds nothing to it, while the bound max(3/2, max MEF/AEF) of Theorem 4.3 grows
+with the size of the error.
 
 The script checks (L) and both bounds on the instances of the main comparison
 (20 seeds per region).  It also repeats R1b's noise draws with the same generator
@@ -33,6 +33,7 @@ Run:  python experiments/R12_spread_bound.py [CISO|ERCO|PJM ...]
 """
 import sys
 import time
+from multiprocessing import Pool
 
 import numpy as np
 
@@ -163,9 +164,8 @@ def run_region(reg, ba):
 def main():
     reg = regions()
     want = [x for x in sys.argv[1:] if x in BAS] or BAS
-    res = {}
-    for ba in want:
-        res[ba] = run_region(reg, ba)
+    with Pool(len(want)) as p:
+        res = dict(zip(want, p.starmap(run_region, [(reg, ba) for ba in want])))
     save("R12_spread_bound.json",
          {"provenance": "REPLAY-GRID / SIM-WORKLOAD, reference share",
           "share": TODAY, "seeds_nash": SEEDS_NE, "seeds_noise": SEEDS_NOISE,

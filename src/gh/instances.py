@@ -6,13 +6,13 @@ shapes are plausible, the numbers are not measured.  Everything computed from
 these instances is marked SYNTHETIC in the result files.  The calibrated
 instances of the paper come from E1_calibrate and E3_main instead.
 
-`kappa` scales the slopes.  It is kappa_0 of the supplement (Section S6.7): in the
+`kappa` scales the slopes.  It is kappa_0 of the supplement (Section S8.7): in the
 slot with the largest eta_t, b_t times the load of a slot when all flexible energy
 falls into the cleanest tenth of the day equals kappa_0 times the mean wedge.
 Averaged over those cleanest slots, as the paper defines kappa for the measured
 regions, this gives about 0.54 kappa_0.
 
-two_slot builds the instance of Proposition S3.2.
+two_slot builds the instance of Proposition S4.2.
 """
 
 from __future__ import annotations
@@ -110,7 +110,7 @@ def make_instance(n=32, T=96, seed=0, kappa=1.0, eta_max=0.62, eta_min=0.14,
 
 
 def two_slot(n, D, delta, beta, cap=None):
-    """The two-slot instance of the thresholds in Proposition S3.2.
+    """The two-slot instance of the thresholds in Proposition S4.2.
 
     Two slots with a_1 = 0, a_2 = delta (so the gap is delta), common curvature
     beta, aggregate deferrable energy D split equally over n operators, and no

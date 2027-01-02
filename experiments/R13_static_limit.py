@@ -6,7 +6,7 @@ together with the singletons form a laminar family.  The greedy rule solves a
 linear program over such a set.  Under a load-independent signal s that all
 operators share, each schedule therefore depends only on the order of s over the
 hours, and all operators rank the hours alike.  The total is the greedy vertex of
-the sum of the operators' sets for that order (Proposition S7.1).  At most T!
+the sum of the operators' sets for that order (Proposition 4.4).  At most T!
 totals can occur.
 
 On R11's instances (CAISO, System curtailment, July-December 2024) the script

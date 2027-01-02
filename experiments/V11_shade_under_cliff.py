@@ -36,7 +36,7 @@ def _ne(inst):
 def shade_run(inst, cl=None, K=60, gamma=None, tol=1e-9):
     """SHADE with a damped broadcast.  The adder uses the piecewise marginal if
     `cl` is given and the smooth slope b_t otherwise.  It is held fixed at the
-    last published total, as in Algorithm S1."""
+    last published total (Section S6.5)."""
     n, Tt = inst.n, inst.T
     gamma = gamma or 1.8 / n
     x = inst.feasible_start()
@@ -50,7 +50,7 @@ def shade_run(inst, cl=None, K=60, gamma=None, tol=1e-9):
             # + lam psi.  At y = y_{-i} + x_i the adder therefore has to be
             #     pi = (social marginal at y) - a - b y - b x_i .
             # For the smooth response the social marginal is m + 2 b y, and
-            # pi = (m - a) + b y_{-i}, the adder of Eq. (10).
+            # pi = (m - a) + b y_{-i}, the adder of Eq. (9).
             if cl is None:
                 pi = (inst.m - inst.a) + inst.b * y_mi
             else:
